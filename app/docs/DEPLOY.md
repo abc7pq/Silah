@@ -98,6 +98,30 @@ so five is a deliberate ceiling, not a guess at the maximum.
 There is no local Postgres: the development database is the Supabase project itself, so `npm run seed` and the test
 suites write to the live project (the seed wipes it: run it only when the production data is still the seed data).
 
+## Running the test suites against the production database
+
+Every query from a developer PC to Frankfurt costs hundreds of milliseconds (570 ms measured from the owner's PC), which
+makes the engine test and the e2e suite time out for latency alone. Run them **on the server**, 10 ms from the database:
+
+```bash
+cd /opt/silah/repo/app
+# unit + engine tests (the engine test creates and deletes its own merchant)
+sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; set +a; npm run -s test:unit'
+# a development server on :3101 for Playwright, beside the live service: own build folder, scheduler off, throw-away
+# wallet credentials (never written to .env.local), and the test origin as the public URL so links and the offline
+# cache match what the tests expect
+sudo -u silah -H bash -c 'npx tsx scripts/wallet-dev-keys.ts > /tmp/wallet-dev.env; chmod 600 /tmp/wallet-dev.env'
+sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101 APP_URL=http://127.0.0.1:3101 NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1; nohup npx next dev -p 3101 -H 127.0.0.1 > /tmp/dev3101.log 2>&1 &'
+# the desktop suite on Playwright's own Chromium (Google Chrome has no arm64 Linux build): first time,
+# `npx playwright install-deps chromium` as root and `sudo -u silah -H npx playwright install chromium`
+sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; export E2E_BASE_URL=http://127.0.0.1:3101 E2E_CHANNEL=chromium NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101; npx playwright test tests/e2e --project=desktop --trace off'
+# afterwards: stop the :3101 server (kill the pid from `ss -ltnp "sport = :3101"`), delete .next-review and /tmp/wallet-dev.env
+```
+
+The suites create merchants ending in `@silah.test` and delete them; after a run that was killed, sweep the leftovers
+(`db.merchant.deleteMany({ where: { email: { endsWith: "@silah.test" } } })` from a `tsx` script with the env loaded).
+Round 9 ran the desktop suite this way: see `docs/rounds/CHANGES-ROUND9.md`.
+
 ## Lessons from the first deployment (2026-12-06)
 
 - **Zone-less ISO strings are a hydration bug waiting for a UTC server.** `new Date("2026-12-31T23:59:59")` is parsed in
