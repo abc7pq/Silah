@@ -7,7 +7,12 @@ import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
 const SLUG = "alrukn-stamps";
-const DEMO = "493060-481-582";
+// the serial of a seeded customer card on the demo stamp card: looked up, because the seed draws serials at random
+// (a hard-coded one only matched the database it was written against — round 9)
+let DEMO = "";
+test.beforeAll(async () => {
+  DEMO = (await db.customerCard.findFirstOrThrow({ where: { card: { slug: SLUG }, status: "active" }, orderBy: { createdAt: "asc" }, select: { code: true } })).code;
+});
 const NAME = "اختبار ج4 e2e";
 // dev-only noise (HMR socket, React DevTools banner), and WebKit reporting a same-origin request that the test's own
 // navigation cancelled (live refresh / "seen" ping) as "… due to access control checks"
