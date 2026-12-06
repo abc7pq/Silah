@@ -10,12 +10,12 @@ how to update it. Everything here is a plain Ubuntu box: no Docker, no third-par
 | Source checkout (branch `main` of `abc7pq/Silah`) | `/opt/silah/repo` (owner `silah`, a system user with no password) |
 | The app | `/opt/silah/repo/app` |
 | Production env | `/opt/silah/repo/app/.env` (`DATABASE_URL` + `DIRECT_URL`: read by the Prisma CLI, by `deploy.sh` and, as `EnvironmentFile`, by the systemd unit) and `.env.local` (everything else, read by Next). Both owned by `silah`, `chmod 600`, never committed |
-| Database | **Supabase Postgres** since round 9 (project `lrjtzfjdxktcbqhhvnwn`): the app connects through the transaction pooler (port 6543, `pgbouncer=true`), migrations and backups through the session pooler (port 5432). See "Database" below |
+| Database | **Supabase Postgres** since round 9 (project `ovjjwhoyvbdaegeutbmc`, Frankfurt / eu-central-1): the app connects through the transaction pooler (port 6543, `pgbouncer=true`), migrations and backups through the session pooler (port 5432). See "Database" below |
 | Old SQLite file | `/var/lib/silah/silah.db` (+ `-wal` / `-shm`) and `/var/lib/silah/backups/silah-2026-12-06.db`: kept as the pre-migration backup, no longer read by anything |
 | Nightly backups | `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 kept; `pg_dump` through the session pooler, `silah-backup.timer` at 03:00 UTC; [`deploy/backup.sh`](../../deploy/backup.sh)) |
 | App service | `systemd` unit `silah.service` ([copy](../../deploy/silah.service)): `next start -H 127.0.0.1 -p 3000` as user `silah`, `TZ=Asia/Riyadh`, `EnvironmentFile=/opt/silah/repo/app/.env`, restarts on failure, starts at boot, `ProtectSystem=strict` with write access only to the checkout and `/var/lib/silah` |
 | Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`): `silah.win` with automatic Let's Encrypt TLS, `www` → apex, the bare IP on http; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
-| Firewall | `ufw`: OpenSSH, 80, 443 only |
+| Firewall and SSH | `ufw`: OpenSSH, 80, 443 only. `fail2ban` (sshd jail: 5 failures in 10 min → 1 h ban; 4,447 password attempts were logged on 2026-12-06 alone). SSH is **key-only** (`/etc/ssh/sshd_config.d/10-silah-hardening.conf`: `PasswordAuthentication no`, `PermitRootLogin prohibit-password`); the owner's key is in `/root/.ssh/authorized_keys`, the Hetzner web console is the password fallback |
 
 Secrets are generated on the server (`AUTH_SECRET`, `SCHEDULER_TICK_SECRET`, the VAPID key pair with `web-push`). Wallet
 credentials (Apple certificate, Google service account) are not installed: install them with `npm run wallet:install`
@@ -32,9 +32,10 @@ sudo /opt/silah/deploy.sh
 ```
 
 The script (also kept in this repository as [`deploy/deploy.sh`](../../deploy/deploy.sh)) reads the two database URLs
-from `app/.env` and does, as user `silah`: `git pull --ff-only` → `npm ci` → `next build` → `prisma migrate deploy` →
-`systemctl restart silah`, and prints the build id and the service status. A failed build leaves the running service
-untouched. Postgres applies migrations while the app keeps serving; only a migration that drops or renames a column the
+from `app/.env` and does, as user `silah`: `git pull --ff-only` → `npm ci` → `next build` into `.next.new` (the live
+`.next` keeps serving; building into it in place made requests fail mid-build on 2026-12-06) → `prisma migrate deploy` →
+swap `.next.new` into `.next` → `systemctl restart silah`, and prints the build id and the service status. A failed build
+leaves the running service untouched. Postgres applies migrations while the app keeps serving; only a migration that drops or renames a column the
 running build still reads needs `systemctl stop silah` first.
 
 ## Useful commands
@@ -97,6 +98,15 @@ so five is a deliberate ceiling, not a guess at the maximum.
 **Local development** needs the same two variables in `app/.env` (the Prisma CLI reads `.env`, not `.env.local`).
 There is no local Postgres: the development database is the Supabase project itself, so `npm run seed` and the test
 suites write to the live project (the seed wipes it: run it only when the production data is still the seed data).
+
+### Row Level Security and the Supabase API
+
+Every table has RLS enabled with no policies (migration `20261206230000_rls_all_tables`, also applied through the
+Supabase MCP as `enable_rls_all_tables`), and the API roles `anon` / `authenticated` hold no grants on the schema. The
+application is the only client: it connects as the table owner (`postgres`, `BYPASSRLS`), so Prisma is unaffected,
+while Supabase's REST / Realtime API answers nothing even with the publishable key (the Data API is switched off in
+the project settings as well). Supabase's security advisor reports no issues; keep it that way after every migration
+(`get_issues` in the MCP, or the dashboard's Advisors page).
 
 ## Running the test suites against the production database
 

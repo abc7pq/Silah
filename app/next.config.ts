@@ -16,8 +16,10 @@ const nextConfig: NextConfig = {
   // A separate build folder lets a production build / `next start` run beside the dev server
   // (e.g. NEXT_DIST_DIR=.next-perf npx next build).
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  // Such side builds are for measuring only; `npx tsc --noEmit` stays the type gate (a normal build still type-checks).
-  typescript: { ignoreBuildErrors: !!process.env.NEXT_DIST_DIR && process.env.NEXT_DIST_DIR !== ".next" },
+  // `.next-*` side builds (perf / review) are for measuring only and skip the type check; `npx tsc --noEmit` stays the
+  // type gate there. Every other folder type-checks, including the production build into `.next.new` (deploy.sh builds
+  // beside the live `.next` and swaps it in before the restart).
+  typescript: { ignoreBuildErrors: /^.next-/.test(process.env.NEXT_DIST_DIR || "") },
   // Classic dynamic rendering: pages read the DB and session cookies per request.
   serverExternalPackages: ["@prisma/client", "bcryptjs"],
   compress: true,

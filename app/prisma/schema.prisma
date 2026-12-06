@@ -226,6 +226,7 @@ model Manager {
   transactions Transaction[]
 
   @@index([merchantId])
+  @@index([locationId]) // staff filtered by branch (Supabase lint: FK without a covering index)
 }
 
 model Location {
