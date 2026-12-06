@@ -27,7 +27,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
   // the month on the Riyadh calendar, not the server's
   const rp = riyadhParts(new Date());
   const monthStart = riyadhTime(rp.y, rp.m, 1);
-  const where = { merchantId: m.id, ...(q ? { name: { contains: q } } : {}) };
+  const where = { merchantId: m.id, ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}) };
   const [customers, total, rows, cards, pushThisMonth] = await Promise.all([
     db.customer.count({ where: { merchantId: m.id } }),
     db.campaign.count({ where }),

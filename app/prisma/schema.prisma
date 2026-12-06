@@ -3,8 +3,11 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Supabase (round 9): DATABASE_URL is the transaction pooler (port 6543, "?pgbouncer=true"), DIRECT_URL the session
+  // pooler / direct connection that the Prisma CLI uses for migrations. See docs/DEPLOY.md, "Database".
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Merchant {

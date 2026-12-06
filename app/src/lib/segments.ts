@@ -244,8 +244,9 @@ const CARD_SUMS: Record<string, string[]> = {
   rewardsRedeemed: ["rewardsRedeemed"], visits: ["visits"], totalSpend: ["totalSpend"], referralStamps: ["referralStamps"],
   rewardsEarned: ["rewardsAvailable", "rewardsRedeemed"],
 };
-/** SQLite LIKE folds ASCII case only: a pattern made of ASCII and caseless (e.g. Arabic) characters finds a superset
- * of JS's lowercase includes. */
+/** The SQL pre-filter is a case-insensitive LIKE (Postgres ILIKE, round 9; SQLite folded ASCII only before). A pattern
+ * of ASCII and caseless (e.g. Arabic) characters is guaranteed to find a superset of JS's lowercase includes, which the
+ * exact JS twin (matchRule) then narrows. */
 const likeSafe = (q: string) => [...q].every((ch) => ch.charCodeAt(0) < 128 || ch.toLowerCase() === ch.toUpperCase());
 const boolWant = (v: string) => v === "true" || v === "1" || v === "yes";
 /** computed-key filters (the column comes from the rule) */
@@ -274,11 +275,11 @@ function ruleWhere(r: Rule, cardId: string | undefined, now: number): Part {
     if (r.op === "empty" || (r.op === "eq" && v === "")) return { w: cw({ [col]: "" }), exact: true };
     if (r.op === "notEmpty" || (r.op === "neq" && v === "")) return { w: cw({ [col]: { not: "" } }), exact: true };
     if (r.op === "contains" && v === "") return all;
-    if ((r.op === "eq" || r.op === "contains") && likeSafe(v)) return { w: cw({ [col]: { contains: v } }), exact: false };
+    if ((r.op === "eq" || r.op === "contains") && likeSafe(v)) return { w: cw({ [col]: { contains: v, mode: "insensitive" } }), exact: false };
     return loose;
   }
   if (r.field === "utmSource" || r.field === "utmMedium" || r.field === "utmCampaign") {
-    if ((r.op === "eq" || r.op === "contains") && v && likeSafe(v)) return { w: { OR: [{ utm: { contains: v } }, some({ utm: { contains: v } })] }, exact: false };
+    if ((r.op === "eq" || r.op === "contains") && v && likeSafe(v)) return { w: { OR: [{ utm: { contains: v, mode: "insensitive" } }, some({ utm: { contains: v, mode: "insensitive" } })] }, exact: false };
     return loose;
   }
   if (r.field === "marketing") {

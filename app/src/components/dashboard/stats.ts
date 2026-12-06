@@ -26,6 +26,13 @@ const DAY = 864e5;
  * in: "today" starts at 00:00 Saudi time, months start on the 1st in Saudi time, chart buckets are Saudi hours / days.
  */
 const OFF = 3 * 3600 * 1000;
+/**
+ * A JS instant as the `timestamp(3)` Prisma stores on Postgres (UTC wall clock, no zone). The ISO text is cast
+ * explicitly so the comparison never depends on the connection's TimeZone setting.
+ */
+const ts = (d: Date) => Prisma.sql`(${d.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
+/** The Riyadh wall clock of a transaction's instant (alias t), for the chart buckets: createdAt + OFF. */
+const riyadhSql = Prisma.sql`(t."createdAt" + INTERVAL '3 hours')`;
 /** Riyadh wall-clock parts of an instant. */
 export const riyadhParts = (t: Date) => {
   const x = new Date(t.getTime() + OFF);
@@ -165,8 +172,10 @@ export function pct(cur: number, prev: number): number | null {
   return ((cur - prev) / Math.abs(prev)) * 100;
 }
 const safeDiv = (a: number, b: number) => (b > 0 && Number.isFinite(a) ? a / b : 0);
-/** SQLite returns COUNT / SUM as number or bigint depending on size; everything here fits a number. */
+/** Postgres returns COUNT as bigint (a BigInt in JS) and SUM(float8) as a number; everything here fits a number. */
 const num = (v: unknown) => (typeof v === "bigint" ? Number(v) : Number(v) || 0);
+/** A boolean column or expression (Postgres gives a real boolean; 0 / 1 are accepted too). */
+const bool = (v: unknown) => v === true || num(v) === 1;
 
 /**
  * Revenue split (docs/GLOSSARY-AR.md), three DISJOINT groups that always add up to the total:
@@ -213,8 +222,8 @@ export type DashStats = Awaited<ReturnType<typeof dashboardStats>>;
  * transactions and customer cards and reducing them in JS: the page used to read every transaction of the period twice
  * (current and comparison) and every customer card with its customer on each view. Where Prisma cannot express a group
  * (a bucket by Riyadh hour / day / month, a split by the card's referrer, RFM segments, ages inside the `extra` JSON)
- * a small raw SQLite query does it; every filter is the same as the Prisma one next to it. Dates are stored as integer
- * milliseconds, Riyadh is UTC+3 all year (OFF).
+ * a small raw Postgres query does it; every filter is the same as the Prisma one next to it. Dates are `timestamp(3)`
+ * columns holding UTC (Prisma's convention), Riyadh is UTC+3 all year (OFF), so the Riyadh wall clock is createdAt + 3 h.
  */
 export async function dashboardStats(m: { id: string; plan: string; settings: string; trial?: boolean; trialEndsAt?: Date | null }, r: Range, cardId: string | null) {
   const now = new Date();
@@ -231,8 +240,8 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
   });
   // the same filters for the raw queries (alias t = Transaction, cc = CustomerCard)
   const sqlTx = (from: Date, to: Date, visitsOnly: boolean) => Prisma.sql`
-    t."merchantId" = ${m.id} AND t."test" = 0 AND t."device" NOT LIKE '%:undo%'
-    AND t."createdAt" >= ${from.getTime()} AND t."createdAt" <= ${to.getTime()}
+    t."merchantId" = ${m.id} AND t."test" = false AND t."device" NOT LIKE '%:undo%'
+    AND t."createdAt" >= ${ts(from)} AND t."createdAt" <= ${ts(to)}
     ${cardId ? Prisma.sql`AND cc."cardId" = ${cardId}` : Prisma.empty}
     ${visitsOnly ? Prisma.sql`AND (t."kind" IN (${Prisma.join(VISIT_KINDS)}) OR (t."kind" = 'redeem' AND t."purchase" > 0))` : Prisma.empty}`;
   const sqlCc = Prisma.sql`k."merchantId" = ${m.id} AND cc."status" <> 'removed' ${cardId ? Prisma.sql`AND cc."cardId" = ${cardId}` : Prisma.empty}`;
@@ -246,25 +255,26 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
   type TxGroup = { b: number; isNew: boolean; referred: boolean; kind: string; managerId: string | null; visit: boolean; n: number; purchase: number; pos: number };
   const txGroups = async (from: Date, to: Date, detailed: boolean): Promise<TxGroup[]> => {
     const rows = await db.$queryRaw<{ b: unknown; isNew: unknown; referred: unknown; kind: string; managerId: string | null; visit: unknown; n: unknown; purchase: unknown; pos: unknown }[]>`
-      SELECT ${detailed ? bucketSql : Prisma.sql`0`} AS b, t."isNew" AS "isNew", (cc."referredById" IS NOT NULL) AS referred, t."kind" AS kind,
-        ${detailed ? Prisma.sql`t."managerId"` : Prisma.sql`NULL`} AS "managerId",
+      SELECT ${detailed ? bucketSql : Prisma.sql`0::int`} AS b, t."isNew" AS "isNew", (cc."referredById" IS NOT NULL) AS referred, t."kind" AS kind,
+        ${detailed ? Prisma.sql`t."managerId"` : Prisma.sql`NULL::text`} AS "managerId",
         (t."kind" IN (${Prisma.join(VISIT_KINDS)}) OR (t."kind" = 'redeem' AND t."purchase" > 0)) AS visit,
-        COUNT(*) AS n, CAST(COALESCE(SUM(t."purchase"), 0) AS REAL) AS purchase, CAST(COALESCE(SUM(CASE WHEN t."amount" > 0 THEN t."amount" ELSE 0 END), 0) AS REAL) AS pos
+        COUNT(*) AS n, COALESCE(SUM(t."purchase"), 0)::float8 AS purchase, COALESCE(SUM(CASE WHEN t."amount" > 0 THEN t."amount" ELSE 0 END), 0)::float8 AS pos
       FROM "Transaction" t JOIN "CustomerCard" cc ON cc."id" = t."customerCardId"
       WHERE ${sqlTx(from, to, false)}
       GROUP BY 1, 2, 3, 4, 5, 6`;
-    return rows.map((g) => ({ b: num(g.b), isNew: num(g.isNew) === 1, referred: num(g.referred) === 1, kind: g.kind, managerId: g.managerId, visit: num(g.visit) === 1, n: num(g.n), purchase: num(g.purchase), pos: num(g.pos) }));
+    return rows.map((g) => ({ b: num(g.b), isNew: bool(g.isNew), referred: bool(g.referred), kind: g.kind, managerId: g.managerId, visit: bool(g.visit), n: num(g.n), purchase: num(g.purchase), pos: num(g.pos) }));
   };
 
   // chart bucket of a transaction, in SQL, exactly as bucketIndex() computes it (Riyadh wall clock = createdAt + OFF)
   const bucketSql = (() => {
-    if (r.bucket === "hour") return Prisma.sql`CAST(((t."createdAt" + ${OFF}) % ${DAY}) / 3600000 AS INTEGER)`;
+    if (r.bucket === "hour") return Prisma.sql`EXTRACT(HOUR FROM ${riyadhSql})::int`;
     if (r.bucket === "month") {
       const a = riyadhParts(r.start);
-      return Prisma.sql`(CAST(strftime('%Y', (t."createdAt" + ${OFF}) / 1000, 'unixepoch') AS INTEGER) * 12 + CAST(strftime('%m', (t."createdAt" + ${OFF}) / 1000, 'unixepoch') AS INTEGER) - 1) - ${a.y * 12 + a.m}`;
+      return Prisma.sql`(EXTRACT(YEAR FROM ${riyadhSql})::int * 12 + EXTRACT(MONTH FROM ${riyadhSql})::int - 1) - ${a.y * 12 + a.m}::int`;
     }
+    // Riyadh day number since 1970-01-01, minus the range's first day
     const startDay = Math.floor((dayStart(r.start).getTime() + OFF) / DAY);
-    return Prisma.sql`CAST((t."createdAt" + ${OFF}) / ${DAY} AS INTEGER) - ${startDay}`;
+    return Prisma.sql`(${riyadhSql}::date - DATE '1970-01-01') - ${startDay}::int`;
   })();
 
   // RFM segments as one CASE: the first matching segment in the merchant's order, -1 = none (counted as «خامل»)
@@ -274,10 +284,10 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
   const nowMs = now.getTime();
   const segCase = segs.map((s, i) => {
     // f = min(visits, maxF) within [fFrom, fTo]; r = min(days since last visit (or issue), maxR) within [rFrom, rTo]
-    const fOk = s.fFrom > maxF ? Prisma.sql`0` : s.fTo >= maxF ? Prisma.sql`cc."visits" >= ${s.fFrom}` : Prisma.sql`cc."visits" >= ${s.fFrom} AND cc."visits" <= ${s.fTo}`;
+    const fOk = s.fFrom > maxF ? Prisma.sql`FALSE` : s.fTo >= maxF ? Prisma.sql`cc."visits" >= ${s.fFrom}::int` : Prisma.sql`cc."visits" >= ${s.fFrom}::int AND cc."visits" <= ${s.fTo}::int`;
     const last = Prisma.sql`COALESCE(cc."lastVisitAt", cc."createdAt")`;
     const rOk =
-      s.rFrom > maxR ? Prisma.sql`0` : s.rTo >= maxR ? Prisma.sql`${last} <= ${nowMs - s.rFrom * DAY}` : Prisma.sql`${last} <= ${nowMs - s.rFrom * DAY} AND ${last} > ${nowMs - (s.rTo + 1) * DAY}`;
+      s.rFrom > maxR ? Prisma.sql`FALSE` : s.rTo >= maxR ? Prisma.sql`${last} <= ${ts(new Date(nowMs - s.rFrom * DAY))}` : Prisma.sql`${last} <= ${ts(new Date(nowMs - s.rFrom * DAY))} AND ${last} > ${ts(new Date(nowMs - (s.rTo + 1) * DAY))}`;
     return Prisma.sql`WHEN (${fOk}) AND (${rOk}) THEN ${i}`;
   });
 
@@ -295,10 +305,10 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
       FROM "Transaction" t JOIN "CustomerCard" cc ON cc."id" = t."customerCardId"
       WHERE ${sqlTx(r.start, r.end, true)}`,
     db.$queryRaw<{ id: string; name: string; spend: unknown; visits: unknown }[]>`
-      SELECT cc."customerId" AS id, c."name" AS name, CAST(COALESCE(SUM(t."purchase"), 0) AS REAL) AS spend, COUNT(*) AS visits
+      SELECT cc."customerId" AS id, c."name" AS name, COALESCE(SUM(t."purchase"), 0)::float8 AS spend, COUNT(*) AS visits
       FROM "Transaction" t JOIN "CustomerCard" cc ON cc."id" = t."customerCardId" JOIN "Customer" c ON c."id" = cc."customerId"
       WHERE ${sqlTx(r.start, r.end, true)}
-      GROUP BY cc."customerId" ORDER BY spend DESC, visits DESC LIMIT 5`,
+      GROUP BY cc."customerId", c."name" ORDER BY spend DESC, visits DESC LIMIT 5`,
     db.transaction.aggregate({ where: { ...txLive(new Date(0), r.end) }, _sum: { purchase: true } }),
     db.transaction.aggregate({ where: { ...txLive(new Date(0), r.prevEnd) }, _sum: { purchase: true } }),
     db.customer.count({ where: { merchantId: m.id, createdAt: { lte: r.end }, ...(cardId ? { cards: { some: { cardId } } } : {}) } }),
@@ -312,13 +322,16 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
     db.customerCard.count({ where: { ...ccLive, createdAt: { gte: r.start, lte: r.end } } }),
     db.customerCard.groupBy({ by: ["installedVia"], where: ccLive, _count: { _all: true } }),
     db.customer.count({ where: { cards: { some: ccLive } } }),
-    // gender and birth year of every member, grouped (the `extra` JSON itself never leaves the database)
+    // gender and birth year of every member, grouped (the `extra` JSON itself never leaves the database). Only a JSON
+    // string counts as dob and only a JSON number as birthYear, like ageFrom() on the parsed object; text that is not
+    // valid JSON (pg_input_is_valid, Postgres 16+) gives NULL for both instead of an error.
     db.$queryRaw<{ gender: string; dob: unknown; by: unknown; n: unknown }[]>`
       SELECT c."gender" AS gender,
-        CASE WHEN json_valid(c."extra") THEN json_extract(c."extra", '$.dob') END AS dob,
-        CASE WHEN json_valid(c."extra") THEN json_extract(c."extra", '$.birthYear') END AS by,
+        CASE WHEN jsonb_typeof(x.j -> 'dob') = 'string' THEN x.j ->> 'dob' END AS dob,
+        CASE WHEN jsonb_typeof(x.j -> 'birthYear') = 'number' THEN (x.j ->> 'birthYear')::float8 END AS by,
         COUNT(*) AS n
       FROM "Customer" c
+      CROSS JOIN LATERAL (SELECT CASE WHEN pg_input_is_valid(c."extra", 'jsonb') THEN c."extra"::jsonb END AS j) x
       WHERE EXISTS (SELECT 1 FROM "CustomerCard" cc JOIN "Card" k ON k."id" = cc."cardId" WHERE cc."customerId" = c."id" AND ${sqlCc})
       GROUP BY 1, 2, 3`,
     db.$queryRaw<{ seg: unknown; n: unknown }[]>`

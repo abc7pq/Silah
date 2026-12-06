@@ -77,8 +77,9 @@ export async function findCards(merchantId: string, q: string, opts: { codeOnly?
     if (!opts.codeOnly) or.push({ customer: { phone: { contains: digits.length > 9 ? digits.slice(-9) : digits } } });
   }
   if (!isDigits && raw.length >= 2 && !opts.codeOnly) {
-    or.push({ customer: { name: { contains: raw } } });
-    or.push({ customer: { email: { contains: raw.toLowerCase() } } });
+    // Postgres LIKE is case-sensitive (SQLite folded ASCII case): ILIKE keeps «ahmad» finding «Ahmad»
+    or.push({ customer: { name: { contains: raw, mode: "insensitive" } } });
+    or.push({ customer: { email: { contains: raw.toLowerCase(), mode: "insensitive" } } });
   }
   if (!or.length) return [];
   return db.customerCard.findMany({
@@ -422,11 +423,11 @@ export class CardBusyError extends Error {
 }
 class VersionConflict extends Error {}
 
-/* In-process locks, kept on globalThis so every route bundle (and HMR copy) shares them. SQLite in rollback-journal
- * mode deadlocks two write transactions that wait for each other's locks (the loser only fails after the 5 s busy
- * timeout), so the short write transaction runs one at a time per process, and operations on the SAME card run one
- * at a time (no version conflict at all in a single process). The version guard still protects against a second
- * process and against writers that do not take these locks. */
+/* In-process locks, kept on globalThis so every route bundle (and HMR copy) shares them. Written for SQLite, where two
+ * write transactions waiting for each other's lock deadlocked until the 5 s busy timeout; kept on Postgres because
+ * operations on the SAME card still run one at a time per process (no version conflict at all in a single process,
+ * no retry round trip to the database). The version guard still protects against a second process and against
+ * writers that do not take these locks. */
 const G = globalThis as unknown as { __silahLocks?: Map<string, Promise<void>> };
 async function locked<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const locks = (G.__silahLocks ??= new Map());

@@ -1,5 +1,5 @@
 /**
- * Automation engine + scheduler time-zone checks — runs without a browser, against the dev SQLite DB.
+ * Automation engine + scheduler time-zone checks — runs without a browser, against the development database (DATABASE_URL).
  *
  *   npx tsx --conditions=react-server tests/automations/branches.test.ts
  *
