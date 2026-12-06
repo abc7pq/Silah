@@ -9,10 +9,11 @@ how to update it. Everything here is a plain Ubuntu box: no Docker, no third-par
 | --- | --- |
 | Source checkout (branch `main` of `abc7pq/Silah`) | `/opt/silah/repo` (owner `silah`, a system user with no password) |
 | The app | `/opt/silah/repo/app` |
-| Production env | `/opt/silah/repo/app/.env` (only `DATABASE_URL`, read by the Prisma CLI) and `.env.local` (everything else, read by Next). Both `chmod 600`, never committed |
-| SQLite database | `/var/lib/silah/silah.db` (+ `-wal` / `-shm`, WAL mode) |
-| Nightly backups | `/var/lib/silah/backups/silah-YYYY-MM-DD.db` (14 kept; `sqlite3 .backup`, consistent while the app runs) |
-| App service | `systemd` unit `silah.service`: `next start -H 127.0.0.1 -p 3000` as user `silah`, `TZ=Asia/Riyadh`, restarts on failure, starts at boot, `ProtectSystem=strict` with write access only to the checkout and `/var/lib/silah` |
+| Production env | `/opt/silah/repo/app/.env` (`DATABASE_URL` + `DIRECT_URL`: read by the Prisma CLI, by `deploy.sh` and, as `EnvironmentFile`, by the systemd unit) and `.env.local` (everything else, read by Next). Both owned by `silah`, `chmod 600`, never committed |
+| Database | **Supabase Postgres** since round 9 (project `lrjtzfjdxktcbqhhvnwn`): the app connects through the transaction pooler (port 6543, `pgbouncer=true`), migrations and backups through the session pooler (port 5432). See "Database" below |
+| Old SQLite file | `/var/lib/silah/silah.db` (+ `-wal` / `-shm`) and `/var/lib/silah/backups/silah-2026-12-06.db`: kept as the pre-migration backup, no longer read by anything |
+| Nightly backups | `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 kept; `pg_dump` through the session pooler, `silah-backup.timer` at 03:00 UTC; [`deploy/backup.sh`](../../deploy/backup.sh)) |
+| App service | `systemd` unit `silah.service` ([copy](../../deploy/silah.service)): `next start -H 127.0.0.1 -p 3000` as user `silah`, `TZ=Asia/Riyadh`, `EnvironmentFile=/opt/silah/repo/app/.env`, restarts on failure, starts at boot, `ProtectSystem=strict` with write access only to the checkout and `/var/lib/silah` |
 | Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`): `silah.win` with automatic Let's Encrypt TLS, `www` → apex, the bare IP on http; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
 | Firewall | `ufw`: OpenSSH, 80, 443 only |
 
@@ -30,9 +31,11 @@ merchant signs up at `/signup`.
 sudo /opt/silah/deploy.sh
 ```
 
-The script (also kept in this repository as [`deploy/deploy.sh`](../../deploy/deploy.sh)) does, as user `silah`:
-`git pull --ff-only` → `npm ci` → `prisma migrate deploy` → `next build` → `systemctl restart silah`, and prints the
-build id and the service status. A failed build leaves the running service untouched.
+The script (also kept in this repository as [`deploy/deploy.sh`](../../deploy/deploy.sh)) reads the two database URLs
+from `app/.env` and does, as user `silah`: `git pull --ff-only` → `npm ci` → `next build` → `prisma migrate deploy` →
+`systemctl restart silah`, and prints the build id and the service status. A failed build leaves the running service
+untouched. Postgres applies migrations while the app keeps serving; only a migration that drops or renames a column the
+running build still reads needs `systemctl stop silah` first.
 
 ## Useful commands
 
@@ -40,7 +43,8 @@ build id and the service status. A failed build leaves the running service untou
 systemctl status silah            # service state, recent log lines
 journalctl -u silah -f            # live application log (scheduler ticks, requests)
 systemctl reload caddy            # after editing /etc/caddy/Caddyfile
-sqlite3 /var/lib/silah/silah.db ".tables"
+(set -a; . /opt/silah/repo/app/.env; psql "$DIRECT_URL" -c '\dt')   # open the database (postgresql-client is installed)
+sudo -u silah /opt/silah/backup.sh && ls -la /var/lib/silah/backups  # take a backup now
 ```
 
 ## Domain and https
@@ -56,18 +60,43 @@ origin), and `http://167.235.253.163` (the bare IP stays on plain http; no certi
 To move to another hostname: update DNS, replace the hostname in the Caddyfile, set `NEXT_PUBLIC_APP_URL`, then
 `sudo /opt/silah/deploy.sh` and `systemctl reload caddy`.
 
-## Database: why SQLite here, and when to move
+## Database: Supabase Postgres (since round 9, 2026-12-06)
 
-SQLite in WAL mode on the same disk is the right fit for one server: no network round trip per query (the dashboard home
-runs about thirty small queries), the app's raw statistics queries are written for it, and round 7 measured 5,000
-customers / 100,000 transactions answering in well under a second. What it lacks is off-site durability, which the nightly
-backup covers locally; copy `/var/lib/silah/backups/` to a Storage Box or object storage for an off-site copy (or run
-Litestream for continuous replication).
+The launch ran on SQLite in WAL mode on the server's disk; the owner chose Supabase, and round 9
+([`docs/rounds/CHANGES-ROUND9.md`](../../docs/rounds/CHANGES-ROUND9.md)) moved the schema, the six raw statistics queries
+and the server to it. Two connection strings, both from the Supabase dashboard («Connect» → ORMs → Prisma), live in
+`/opt/silah/repo/app/.env`:
 
-Move to Postgres (Supabase or a managed instance) when there is more than one app server, when point-in-time recovery
-must be managed for you, or when a team needs to browse the data in a hosted UI. That is a round of its own: a new
-migration baseline, the six raw SQLite queries in `src/components/dashboard/stats.ts` rewritten, and the full
-verification set re-run.
+| Variable | What | Used by |
+| --- | --- | --- |
+| `DATABASE_URL` | transaction pooler, port 6543, `?pgbouncer=true&connection_limit=5` | the app (Prisma Client); `pgbouncer=true` turns prepared statements off, which the pooler cannot pin to one connection |
+| `DIRECT_URL` | session pooler, port 5432 | `prisma migrate deploy` (`directUrl` in `schema.prisma`), `pg_dump` in the nightly backup, `psql` by hand |
+
+Pooler hosts answer over IPv4 (the direct host `db.<ref>.supabase.co` is IPv6-only on the free plan; the server has
+IPv6, but the pooler is the documented route for Prisma). `connection_limit=5` keeps one app process at five pooled
+connections: the free plan's pooler allows 200 clients, and the dashboard home fans out about thirty queries per view,
+so five is a deliberate ceiling, not a guess at the maximum.
+
+**What to watch**
+
+- **Pausing.** A free-plan project is paused after seven days without activity. The scheduler ticks every minute while
+  the service runs, so an idle site still counts as active; after a long outage of the server, open the Supabase
+  dashboard and «Restore» the project before starting the service.
+- **Connection limits.** Prisma errors `P2024` (pool timeout) or Postgres "too many clients" in `journalctl -u silah`
+  mean the pooled connections are exhausted: raise `connection_limit` in `DATABASE_URL` (then `systemctl restart silah`)
+  or move the project to a larger compute size.
+- **Backups.** The free plan keeps no backups of its own: `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 days) is
+  the only copy outside Supabase. Copy that folder off the server (Storage Box, object storage) for an off-site copy.
+  Restore into an empty database with `gunzip -c <file> | psql "$DIRECT_URL"`. Paid plans add daily backups and
+  point-in-time recovery in the dashboard.
+- **Latency.** Every query is now a network round trip to the Supabase region instead of a file read; the dashboard
+  home batches its queries in `Promise.all`, so a view costs a few round trips, not thirty in a row.
+- **Secrets.** The database password is only in `app/.env` on the server (and in the owner's local `app/.env`). Rotate
+  it in the Supabase dashboard (Settings → Database) and update both files if it ever reaches a chat or a log.
+
+**Local development** needs the same two variables in `app/.env` (the Prisma CLI reads `.env`, not `.env.local`).
+There is no local Postgres: the development database is the Supabase project itself, so `npm run seed` and the test
+suites write to the live project (the seed wipes it: run it only when the production data is still the seed data).
 
 ## Lessons from the first deployment (2026-12-06)
 
@@ -75,8 +104,8 @@ verification set re-run.
   the machine's zone: the server (UTC) printed «01/01/2027» where a Riyadh browser printed «31/12/2026», and React threw
   error #418 on every page that shows the landing samples. Sample dates now carry `+03:00`; the service also runs with
   `TZ=Asia/Riyadh`, but the rule stands: timestamps in source are absolute instants (`Z` or `+03:00`).
-- **`prisma migrate deploy` cannot write while the app holds the SQLite file** («database is locked»). The update script
-  builds first, then stops the service only when `prisma migrate status` reports a pending migration.
+- ~~`prisma migrate deploy` cannot write while the app holds the SQLite file~~ — gone with SQLite (round 9); the
+  update script now builds, migrates and restarts in that order.
 - **Prisma Client does not read `.env`** (the CLI does): every `node` invocation outside Next gets `DATABASE_URL` from
-  the environment, and the systemd unit sets it explicitly.
+  the environment; the systemd unit reads `app/.env` as `EnvironmentFile` and `deploy.sh` sources it.
 - The browser pane's console buffer is cumulative across navigations: judge a page in a fresh tab.

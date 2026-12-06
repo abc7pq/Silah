@@ -1,0 +1,6 @@
+[Unit]
+Description=Silah nightly Postgres backup (pg_dump through the Supabase session pooler)
+[Service]
+Type=oneshot
+User=silah
+ExecStart=/opt/silah/backup.sh

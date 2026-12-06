@@ -2,7 +2,7 @@
 
 A local, working build of Silah: merchants design loyalty cards (8 types), customers install them as a web card (PWA), and staff scan them with a mobile scanner app.
 
-Stack: Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind v4 · Prisma 6 + SQLite · `qrcode` · `html5-qrcode` · `@xyflow/react` · Leaflet (OpenStreetMap).
+Stack: Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind v4 · Prisma 6 + Postgres (Supabase) · `qrcode` · `html5-qrcode` · `@xyflow/react` · Leaflet (OpenStreetMap).
 
 ## Run it
 
@@ -12,13 +12,20 @@ npm install
 # npm 11 blocks install scripts by default. Allow Prisma/esbuild once, then rebuild:
 npm install-scripts approve prisma @prisma/client @prisma/engines esbuild
 npm rebuild
-npx prisma migrate dev      # creates prisma/dev.db and generates the client
+cp .env.example .env        # then put the two Postgres URLs in it (see below)
+npx prisma migrate deploy   # applies prisma/migrations to that database
+npx prisma generate         # generates the client
 npm run seed                # demo data (wipes and re-creates everything)
 npm run dev                 # http://localhost:3000
 ```
 
 Other scripts: `npm run build` (production build), `npm run db:reset` (migrate reset + seed).
-`.env` holds `DATABASE_URL="file:./dev.db"` and `AUTH_SECRET`. The checked-in value is the `.env.example` placeholder: `next dev` accepts it, but `npm start` (production) refuses to start until `AUTH_SECRET` is a real random value, e.g. `AUTH_SECRET=$(openssl rand -hex 32) npm start`.
+**Database (since round 9):** Postgres. `.env` holds `DATABASE_URL` (a pooled connection, `?pgbouncer=true` on
+Supabase), `DIRECT_URL` (the direct / session connection the Prisma CLI migrates through) and `AUTH_SECRET`; the
+Prisma CLI reads `.env` only, so the URLs do not belong in `.env.local`. The owner's Supabase project doubles as the
+development database (no local Postgres is installed), so the seed and the test suites write to it; a local Postgres
+(`postgresql://postgres:postgres@localhost:5432/silah` for both variables) works just as well. The SQLite history is kept in
+`prisma/migrations-sqlite/` and is not applied. The checked-in `AUTH_SECRET` value is the `.env.example` placeholder: `next dev` accepts it, but `npm start` (production) refuses to start until `AUTH_SECRET` is a real random value, e.g. `AUTH_SECRET=$(openssl rand -hex 32) npm start`.
 
 ## Demo logins (local seed data only)
 
@@ -67,7 +74,7 @@ npx playwright test tests/e2e --project=desktop --trace off        # end-to-end,
 NEXT_DIST_DIR=.next-perf SCHEDULER_DISABLED=1 npx next build       # production build beside the dev server
 ```
 
-The e2e projects `iphone`, `iphone15-webkit` and `pixel7` run the same specs on phones (see `playwright.config.ts`). The engine test and the e2e specs create their own throw-away merchants in `prisma/dev.db` and delete them afterwards. `E2E_BASE_URL=http://localhost:3100` points the suite at another server (for example the side build started with `NEXT_DIST_DIR=.next-perf npx next start -p 3100`). `tests/e2e/concurrency.spec.ts` fires bursts of parallel adds and redeems at one card and checks the balance against the transaction log. `tests/perf/compare-stats.ts` checks the dashboard home numbers (aggregate queries) against the row-based copy in `tests/perf/legacy-stats.ts` for every merchant, period and card filter, and `tests/perf/bench-stats.ts [customers] [txPerCustomer]` times both on a throw-away merchant.
+The e2e projects `iphone`, `iphone15-webkit` and `pixel7` run the same specs on phones (see `playwright.config.ts`). The engine test and the e2e specs create their own throw-away merchants in the database named by `DATABASE_URL` and delete them afterwards. `E2E_BASE_URL=http://localhost:3100` points the suite at another server (for example the side build started with `NEXT_DIST_DIR=.next-perf npx next start -p 3100`). `tests/e2e/concurrency.spec.ts` fires bursts of parallel adds and redeems at one card and checks the balance against the transaction log. `tests/perf/compare-stats.ts` checks the dashboard home numbers (aggregate queries) against the row-based copy in `tests/perf/legacy-stats.ts` for every merchant, period and card filter, and `tests/perf/bench-stats.ts [customers] [txPerCustomer]` times both on a throw-away merchant.
 
 ## What is real and what is a local stub
 

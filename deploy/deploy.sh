@@ -5,8 +5,11 @@
 set -euo pipefail
 REPO=/opt/silah/repo
 APP=$REPO/app
-export DATABASE_URL="file:/var/lib/silah/silah.db"
-AS_SILAH="sudo -u silah -H env DATABASE_URL=$DATABASE_URL"
+# Postgres (Supabase) since round 9: DATABASE_URL (transaction pooler) and DIRECT_URL (session pooler, for the Prisma
+# CLI) live in $APP/.env, owned by silah, mode 600. The systemd unit reads the same file (EnvironmentFile).
+set -a; . "$APP/.env"; set +a
+: "${DATABASE_URL:?DATABASE_URL missing in $APP/.env}"; : "${DIRECT_URL:?DIRECT_URL missing in $APP/.env}"
+AS_SILAH="sudo -u silah -H env DATABASE_URL=$DATABASE_URL DIRECT_URL=$DIRECT_URL"
 cd "$APP"
 echo "== pull =="
 sudo -u silah git -C "$REPO" pull --ff-only
@@ -17,19 +20,12 @@ echo "== build =="
 $AS_SILAH NODE_ENV=production npm run -s build 2>&1 | grep -E "Compiled|Generating static pages.*[)]|rror" | tail -3
 echo "build id: $(cat .next/BUILD_ID)"
 echo "== migrations =="
-# The migration engine cannot write while the live app holds the SQLite file ("database is locked"), so the service is
-# stopped only when a migration is pending; a code-only or docs-only update never interrupts it.
-if sudo -u silah -H npx prisma migrate status >/dev/null 2>&1; then
-  echo "no pending migrations"
-  echo "== restart =="
-  systemctl restart silah
-else
-  echo "pending migrations: stopping the service for the migration"
-  systemctl stop silah
-  sudo -u silah -H npx prisma migrate deploy 2>&1 | grep -vE "^warn|pris.ly|^$" | tail -3
-  echo "== start =="
-  systemctl start silah
-fi
+# Postgres applies migrations while the app keeps serving (no file lock to wait for). Additive migrations are safe with
+# the running build; a migration that drops or renames a column the running code still reads should stop the service
+# first (systemctl stop silah) — say so in the round report when that happens.
+$AS_SILAH npx prisma migrate deploy 2>&1 | grep -vE "^warn|pris.ly|^$" | tail -3
+echo "== restart =="
+systemctl restart silah
 sleep 3
 systemctl --no-pager --lines=0 status silah | sed -n 1,3p
 curl -s -o /dev/null -w "local http %{http_code} in %{time_total}s\n" http://127.0.0.1:3000/

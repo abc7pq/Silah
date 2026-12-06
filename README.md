@@ -35,7 +35,8 @@ By hand:
 ```bash
 cd app
 npm install
-npx prisma migrate dev     # first time only: creates prisma/dev.db
+cp .env.example .env       # first time only: put the Postgres URLs in it (Supabase since round 9)
+npx prisma migrate deploy  # first time only: creates the tables; then npx prisma generate
 npm run seed               # first time only: demo data (wipes the database)
 npm run dev                # http://localhost:3000
 ```

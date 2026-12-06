@@ -1,0 +1,31 @@
+# /etc/systemd/system/silah.service — the Silah app on the production server (see app/docs/DEPLOY.md).
+# Since round 9 the database URLs come from /opt/silah/repo/app/.env (EnvironmentFile), never from this file.
+[Unit]
+Description=Silah (Next.js) on 127.0.0.1:3000
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=silah
+Group=silah
+WorkingDirectory=/opt/silah/repo/app
+Environment=NODE_ENV=production
+Environment=TZ=Asia/Riyadh
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+# DATABASE_URL (Supabase transaction pooler) and DIRECT_URL (session pooler): owned by silah, mode 600
+EnvironmentFile=/opt/silah/repo/app/.env
+ExecStart=/usr/bin/npx next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+# hardening: the app only needs its checkout, the backup directory and the network
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/silah/repo/app /var/lib/silah
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
