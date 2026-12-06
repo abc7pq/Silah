@@ -114,5 +114,8 @@ working before writing.**
   «الإعدادات › المحافظ الرقمية» (status lights only). Set it to the owner's dashboard e-mail when there is one.
 - **Contact details on the landing page** (`NEXT_PUBLIC_CONTACT_*`) stay empty by the owner's choice until Silah has its
   own (non-personal) e-mail and number.
-- **Backups exist only on the server** — copy `/var/lib/silah/backups/` off it.
+- ~~Backups exist only on the server~~ — **done:** the owner's PC pulls them daily (Windows task "Silah backup copy",
+  `deploy/pull-backups.ps1` → `C:\Users\Agent\Silah-backups`, 30 days, owner-only ACL; first run's file has the same
+  SHA-256 as the server's). Under Task Scheduler, Windows `ssh.exe` hung waiting on stdin until it got `-n`. A cloud copy
+  would also survive losing the PC.
 - **A development database + development issuer** for the PC, before the first real merchant (round 9 §6).

@@ -95,10 +95,15 @@ so five is a deliberate ceiling, not a guess at the maximum.
 - **Connection limits.** Prisma errors `P2024` (pool timeout) or Postgres "too many clients" in `journalctl -u silah`
   mean the pooled connections are exhausted: raise `connection_limit` in `DATABASE_URL` (then `systemctl restart silah`)
   or move the project to a larger compute size.
-- **Backups.** The free plan keeps no backups of its own: `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 days) is
-  the only copy outside Supabase. Copy that folder off the server (Storage Box, object storage) for an off-site copy.
-  Restore into an empty database with `gunzip -c <file> | psql "$DIRECT_URL"`. Paid plans add daily backups and
-  point-in-time recovery in the dashboard.
+- **Backups.** The free plan keeps no backups of its own: `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 days,
+  mode 600; `backup.sh` writes `.partial`, checks gzip + pg_dump's "dump complete" trailer, then renames).
+  **Off-server copy (since 2026-12-06):** the owner's PC pulls them daily with the Windows scheduled task
+  **"Silah backup copy"** (10:00 Riyadh, catches up after the PC was off) running
+  [`deploy/pull-backups.ps1`](../../deploy/pull-backups.ps1) from `C:\Users\Agent\Silah-backups\` into that folder
+  (ACL: the owner's account + SYSTEM only; 30 days kept; one line per run in `pull-backups.log`, "FAILED: …" on errors).
+  It copies only new or changed files and checks each file's size. A cloud copy (Storage Box, object storage) would also
+  survive the loss of this PC. Restore into an empty database with `gunzip -c <file> | psql "$DIRECT_URL"`. Paid plans
+  add daily backups and point-in-time recovery in the dashboard.
 - **Latency.** Every query is now a network round trip to the Supabase region instead of a file read; the dashboard
   home batches its queries in `Promise.all`, so a view costs a few round trips, not thirty in a row.
 - **Secrets.** The database password is only in `app/.env` on the server (and in the owner's local `app/.env`). Rotate
