@@ -5,6 +5,7 @@
 # Restore (into an EMPTY database): gunzip -c silah-YYYY-MM-DD.sql.gz | psql "$DIRECT_URL"
 set -euo pipefail
 D=/var/lib/silah/backups
+cd "$D" # find -delete needs a start directory the silah user can re-enter (sudo from /root cannot)
 set -a; . /opt/silah/repo/app/.env; set +a
 : "${DIRECT_URL:?DIRECT_URL missing in /opt/silah/repo/app/.env}"
 pg_dump --no-owner --no-privileges --schema=public "$DIRECT_URL" | gzip -9 > "$D/silah-$(date +%F).sql.gz"

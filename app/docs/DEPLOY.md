@@ -109,3 +109,6 @@ suites write to the live project (the seed wipes it: run it only when the produc
 - **Prisma Client does not read `.env`** (the CLI does): every `node` invocation outside Next gets `DATABASE_URL` from
   the environment; the systemd unit reads `app/.env` as `EnvironmentFile` and `deploy.sh` sources it.
 - The browser pane's console buffer is cumulative across navigations: judge a page in a fresh tab.
+- **Never pass a real database as `--shadow-database-url`** to `prisma migrate diff` (round 9): Prisma re-applies the
+  migrations there without recording them, and the next `migrate deploy` fails with P3005. If it happens, `prisma migrate
+  resolve --applied <migration>` records the baseline; the data is untouched.
