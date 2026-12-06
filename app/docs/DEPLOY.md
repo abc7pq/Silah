@@ -100,8 +100,10 @@ so five is a deliberate ceiling, not a guess at the maximum.
   **Off-server copy (since 2026-12-06):** the owner's PC pulls them daily with the Windows scheduled task
   **"Silah backup copy"** (10:00 Riyadh, catches up after the PC was off) running
   [`deploy/pull-backups.ps1`](../../deploy/pull-backups.ps1) from `C:\Users\Agent\Silah-backups\` into that folder
-  (ACL: the owner's account + SYSTEM only; 30 days kept; one line per run in `pull-backups.log`, "FAILED: …" on errors).
-  It copies only new or changed files and checks each file's size. A cloud copy (Storage Box, object storage) would also
+  (ACL: the owner's account + SYSTEM only; 30 days kept; one line per run in `pull-backups.log`).
+  Every file is compared with the server's `sha256sum`; a missing or differing copy is fetched to `.partial`, checked
+  again and renamed. "FAILED: …" (exit 1) on errors; "STALE: …" (exit 2) when the server's newest dump is more than 2
+  days old, i.e. the nightly timer stopped. A cloud copy (Storage Box, object storage) would also
   survive the loss of this PC. Restore into an empty database with `gunzip -c <file> | psql "$DIRECT_URL"`. Paid plans
   add daily backups and point-in-time recovery in the dashboard.
 - **Latency.** Every query is now a network round trip to the Supabase region instead of a file read; the dashboard

@@ -22,9 +22,9 @@ to one state — then evaluate and critique everything and improve it.
 
 | Step | Result |
 | --- | --- |
-| Pay & Wallet Console | Owner chose the existing Google account of his other project (Haliwah) and to **rename its business profile to Silah**. Wallet API terms accepted → issuer `3388000000023256076`. Business information: name *Silah*, logo (1024 px PNG rendered from `app/public/icon.svg`), website `https://silah.win`, support URL `https://silah.win/#contact`, support e-mail and phone given by the owner, category **Computer Software Stores (5734)** — Google's list has no 7372; a first pick of 4816 turned out to be labelled «Internet Cafes» once saved and was corrected. Payments profile (legal identity) filled **by the owner**. Publishing request submitted with a 175-character use-case text |
+| Pay & Wallet Console | The owner chose an existing Google account of theirs (its business profile had another name) and to **rename that business profile to Silah**. Wallet API terms accepted → issuer `3388000000023256076`. Business information: name *Silah*, logo (1024 px PNG rendered from `app/public/icon.svg`), website `https://silah.win`, support URL `https://silah.win/#contact`, support e-mail and phone given by the owner, category **Computer Software Stores (5734)** — Google's list has no 7372; a first pick of 4816 turned out to be labelled «Internet Cafes» once saved and was corrected. Payments profile (legal identity) filled **by the owner**. Publishing request submitted with a 175-character use-case text |
 | Google Cloud | Cloud terms accepted, project `silah-wallet` (no billing account — the Wallet API is free), Google Wallet API enabled, service account `silah-wallet@silah-wallet.iam.gserviceaccount.com` with **no IAM roles**, one JSON key, the service account added as **Developer** (not Admin) in the Wallet console |
-| Issuer record | Still said «Haliwah» with no homepage (separate from the business profile); renamed to **Silah** + `https://silah.win` through the Wallet API (`PATCH issuer`, read back) |
+| Issuer record | Still carried the account's old name with no homepage (separate from the business profile); renamed to **Silah** + `https://silah.win` through the Wallet API (`PATCH issuer`, read back) |
 
 ### B. Credentials installed
 
@@ -82,7 +82,7 @@ account at `https://silah.win/join/demo-stamp` → «إضافة إلى Google Wa
   publish a personal Gmail and mobile on the public site (not done — see §6). Everything mechanical went ahead.
 - Keys stayed where they belong: the Apple private key was generated on the server and never left it; the Google key
   went from Chrome's download straight into git-ignored `certs/` folders with mode 600, never through chat.
-- Checking Google's own record of the issuer instead of stopping at our preflight found the «Haliwah» issuer name that
+- Checking Google's own record of the issuer instead of stopping at our preflight found the stale issuer name that
   no local check could see.
 
 **Reflection.** The code for both wallets was finished in rounds 4–6; this round was all accounts, terms, keys and
@@ -93,8 +93,8 @@ working before writing.**
 
 ## 5. Decisions made
 
-- **Google account:** the owner's choice — the existing Haliwah Google account, with its business profile and issuer
-  renamed to Silah (Haliwah does not use Google Pay / Wallet). Customers see the merchant's brand on each pass in any case.
+- **Google account:** the owner's choice — an existing Google account of theirs that had no other Pay / Wallet use, with
+  its business profile and issuer renamed to Silah. Customers see the merchant's brand on each pass in any case.
 - **Service account with no IAM roles**, Developer (not Admin) in the Wallet console: it can create and update passes,
   nothing else.
 - **No billing account** on the Cloud project: nothing used there costs money, so there is nothing to be charged.
@@ -116,6 +116,13 @@ working before writing.**
   own (non-personal) e-mail and number.
 - ~~Backups exist only on the server~~ — **done:** the owner's PC pulls them daily (Windows task "Silah backup copy",
   `deploy/pull-backups.ps1` → `C:\Users\Agent\Silah-backups`, 30 days, owner-only ACL; first run's file has the same
-  SHA-256 as the server's). Under Task Scheduler, Windows `ssh.exe` hung waiting on stdin until it got `-n`. A cloud copy
-  would also survive losing the PC.
+  SHA-256 as the server's). Under Task Scheduler, Windows `ssh.exe` hung waiting on stdin until it got `-n`. Second pass:
+  each copy is now checked against the server's `sha256sum` (a same-size corrupted copy was re-fetched in a test), and a
+  `STALE` line + exit 2 flags a server whose newest dump is over 2 days old. A cloud copy would also survive losing the PC.
+- **No alerting.** A failed backup or a stopped service shows up only in logs (`pull-backups.log`, the journal). An alert
+  channel (e-mail, Telegram, an uptime monitor) needs the owner to pick one.
+- **`npm audit --omit=dev`: 4 high**, all in the Prisma CLI's dependency chain (`@prisma/config` → `effect`,
+  `deepmerge-ts`); none is reachable from visitor input. The fix is Prisma 7 — a major upgrade for its own round.
+- **Google publishing review** read in the console on 2026-12-07 00:05 Riyadh: business profile complete, publishing
+  request «قيد المراجعة» (under review).
 - **A development database + development issuer** for the PC, before the first real merchant (round 9 §6).
