@@ -13,7 +13,7 @@ how to update it. Everything here is a plain Ubuntu box: no Docker, no third-par
 | SQLite database | `/var/lib/silah/silah.db` (+ `-wal` / `-shm`, WAL mode) |
 | Nightly backups | `/var/lib/silah/backups/silah-YYYY-MM-DD.db` (14 kept; `sqlite3 .backup`, consistent while the app runs) |
 | App service | `systemd` unit `silah.service`: `next start -H 127.0.0.1 -p 3000` as user `silah`, `TZ=Asia/Riyadh`, restarts on failure, starts at boot, `ProtectSystem=strict` with write access only to the checkout and `/var/lib/silah` |
-| Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`), ports 80 / 443; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
+| Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`): `silah.win` with automatic Let's Encrypt TLS, `www` → apex, the bare IP on http; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
 | Firewall | `ufw`: OpenSSH, 80, 443 only |
 
 Secrets are generated on the server (`AUTH_SECRET`, `SCHEDULER_TICK_SECRET`, the VAPID key pair with `web-push`). Wallet
@@ -43,23 +43,18 @@ systemctl reload caddy            # after editing /etc/caddy/Caddyfile
 sqlite3 /var/lib/silah/silah.db ".tables"
 ```
 
-## Adding the domain (https)
+## Domain and https
 
-1. Point an `A` record (and `AAAA` if you use IPv6) at the server.
-2. In `/etc/caddy/Caddyfile` replace the `:80` site with the hostname (Caddy then obtains and renews the certificate):
+Since 2026-12-06 evening the site is served at **https://silah.win** (A records for the apex and `www` point at the
+server; no AAAA record). `/etc/caddy/Caddyfile` has three sites: `silah.win` (Caddy obtained the Let's Encrypt
+certificate itself and renews it), `www.silah.win` (permanent redirect to the apex, so cookies, passes and push have one
+origin), and `http://167.235.253.163` (the bare IP stays on plain http; no certificate is possible for an IP). Plain
+`http://silah.win` is redirected to https by Caddy. `NEXT_PUBLIC_APP_URL="https://silah.win"` is set in `.env.local`
+(inlined at build time, so a change needs `sudo /opt/silah/deploy.sh`), and the app sends HSTS because Caddy forwards
+`X-Forwarded-Proto: https`.
 
-   ```
-   app.example.sa {
-       encode gzip
-       reverse_proxy 127.0.0.1:3000
-   }
-   ```
-
-3. Set `NEXT_PUBLIC_APP_URL="https://app.example.sa"` in `.env.local`, then `sudo /opt/silah/deploy.sh` (the value is
-   inlined at build time) and `systemctl reload caddy`.
-
-Until then the site is served over plain http on the IP: the dashboard, scanner and the web card work; Apple / Google
-Wallet passes and Web Push require https.
+To move to another hostname: update DNS, replace the hostname in the Caddyfile, set `NEXT_PUBLIC_APP_URL`, then
+`sudo /opt/silah/deploy.sh` and `systemctl reload caddy`.
 
 ## Database: why SQLite here, and when to move
 

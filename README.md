@@ -23,7 +23,7 @@ This folder is a working local build, not a deployed product.
 | [`docs/reference/`](docs/reference/) | Reference material: [COMPARISON.md](docs/reference/COMPARISON.md), the reference screenshots (`screens/`, layout study only, never used in the product) and the app-tour notes. |
 | [`docs/design/`](docs/design/) | Early HTML mockups. |
 | [`app/docs/WALLETS.md`](app/docs/WALLETS.md) | Step-by-step Apple Wallet / Google Wallet setup. |
-| [`app/docs/DEPLOY.md`](app/docs/DEPLOY.md) | How the production VPS is set up and updated (`deploy/deploy.sh`). |
+| [`app/docs/DEPLOY.md`](app/docs/DEPLOY.md) | How the production server behind <https://silah.win> is set up and updated (`deploy/deploy.sh`). |
 | [`compare/`](compare/) | Before/after screenshots of every round; open [`compare/index.html`](compare/index.html) in a browser. |
 
 ## Run it
