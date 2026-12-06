@@ -1,0 +1,99 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requireMerchant, hashPassword } from "@/lib/auth";
+import { checkLimit, hasFeature } from "@/lib/limits";
+import { ALL_PERMISSIONS, serializePermissions, type PermissionKey } from "@/lib/permissions";
+import { logSend } from "@/lib/outbox";
+import { origin } from "@/lib/origin";
+
+export type ManagerInput = {
+  id?: string;
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  password2: string;
+  locationId: string;
+  notes: string;
+  sendEmail: boolean;
+  /** Business plan («صلاحيات مخصصة لكل موظف»); ignored on other plans, where every manager has every permission. */
+  permissions?: PermissionKey[];
+};
+
+export type MgrResult = { ok: true; id: string; emailed?: boolean } | { ok: false; error: string; field?: keyof ManagerInput };
+
+export async function saveManager(input: ManagerInput): Promise<MgrResult> {
+  const m = await requireMerchant();
+  const name = String(input.name ?? "").trim().slice(0, 80);
+  const email = String(input.email ?? "").trim().toLowerCase().slice(0, 120);
+  const phone = String(input.phone ?? "").trim().slice(0, 30);
+  const notes = String(input.notes ?? "").trim().slice(0, 200);
+  const pw = String(input.password ?? "");
+  const pw2 = String(input.password2 ?? "");
+  if (!name) return { ok: false, error: "أدخل الاسم الكامل.", field: "name" };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "أدخل بريدًا إلكترونيًا صحيحًا.", field: "email" };
+  if (phone.replace(/\D/g, "").length < 7) return { ok: false, error: "أدخل رقم جوال صحيحًا.", field: "phone" };
+  const isNew = !input.id;
+  if (isNew || pw) {
+    if (pw.length < 8) return { ok: false, error: "كلمة المرور 8 أحرف على الأقل.", field: "password" };
+    if (pw !== pw2) return { ok: false, error: "كلمتا المرور غير متطابقتين.", field: "password2" };
+  }
+  let locationId: string | null = String(input.locationId ?? "") || null;
+  if (locationId && !(await db.location.findFirst({ where: { id: locationId, merchantId: m.id }, select: { id: true } }))) locationId = null;
+
+  const clash = await db.manager.findUnique({ where: { email } });
+  if (clash && clash.id !== input.id) return { ok: false, error: "هذا البريد مستخدم لحساب موظف آخر.", field: "email" };
+
+  // per-manager permissions only on plans with staff_roles; otherwise the stored value is left as it is
+  const roles = hasFeature(m, "staff_roles");
+  const perms = roles && Array.isArray(input.permissions) ? serializePermissions(ALL_PERMISSIONS.filter((k) => input.permissions!.includes(k))) : null;
+
+  let id = input.id ?? "";
+  if (isNew) {
+    const n = await db.manager.count({ where: { merchantId: m.id } });
+    const over = checkLimit(m, "scanners", n);
+    if (over) return { ok: false, error: over };
+    // "" (all permissions) is the column default, so it is only written when the owner narrowed it
+    id = (await db.manager.create({ data: { merchantId: m.id, name, email, phone, notes, locationId, passwordHash: await hashPassword(pw), ...(perms ? { permissions: perms } : {}) } })).id;
+  } else {
+    const r = await db.manager.updateMany({
+      where: { id, merchantId: m.id },
+      // a new password ends this manager's open scanner sessions (tokens carry Manager.sessionVersion)
+      data: { name, email, phone, notes, locationId, ...(pw ? { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } : {}), ...(perms !== null ? { permissions: perms } : {}) },
+    });
+    if (!r.count) return { ok: false, error: "الموظف غير موجود." };
+  }
+
+  let emailed = false;
+  if (input.sendEmail) {
+    const url = `${await origin()}/scanner`;
+    await logSend({
+      merchantId: m.id,
+      channel: "email",
+      to: email,
+      subject: `بيانات الدخول إلى تطبيق الماسح — ${m.companyName || "صِلة"}`,
+      body: `مرحبًا ${name}،\nأضافك ${m.companyName || "صاحب النشاط"} كموظف في تطبيق الماسح.\nرابط التطبيق: ${url}\nالبريد: ${email}\nكلمة المرور: يزوّدك بها صاحب النشاط مباشرة (لا نرسلها بالبريد).`,
+      source: `manager:${id}`,
+    });
+    emailed = true;
+  }
+  revalidatePath("/dashboard/managers");
+  return { ok: true, id, emailed };
+}
+
+export async function setManagerActive(id: string, active: boolean): Promise<MgrResult> {
+  const m = await requireMerchant();
+  // deactivating signs the manager out of every scanner at once (tokens carry Manager.sessionVersion)
+  const r = await db.manager.updateMany({ where: { id, merchantId: m.id }, data: { active: !!active, ...(active ? {} : { sessionVersion: { increment: 1 } }) } });
+  revalidatePath("/dashboard/managers");
+  return r.count ? { ok: true, id } : { ok: false, error: "الموظف غير موجود." };
+}
+
+export async function deleteManager(id: string): Promise<MgrResult> {
+  const m = await requireMerchant();
+  const r = await db.manager.deleteMany({ where: { id, merchantId: m.id } });
+  revalidatePath("/dashboard/managers");
+  return r.count ? { ok: true, id } : { ok: false, error: "الموظف غير موجود." };
+}

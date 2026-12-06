@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 300" width="900" height="300" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#cfe0d4"/>
+      <stop offset="0.5" stop-color="#9fbfae"/>
+      <stop offset="1" stop-color="#5f8576"/>
+    </linearGradient>
+    <radialGradient id="sp-light" cx="0.2" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#fffbea" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#fffbea" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sp-slab" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4ddcf"/>
+      <stop offset="0.4" stop-color="#c3b9a6"/>
+      <stop offset="1" stop-color="#7e7666"/>
+    </linearGradient>
+    <radialGradient id="sp-stone" cx="0.38" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#6b7875"/>
+      <stop offset="0.55" stop-color="#363f3d"/>
+      <stop offset="1" stop-color="#171c1b"/>
+    </radialGradient>
+    <linearGradient id="sp-jar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.25"/>
+      <stop offset="0.25" stop-color="#ffffff" stop-opacity="0.7"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="sp-wax" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9dcc4"/>
+      <stop offset="0.4" stop-color="#fff6e4"/>
+      <stop offset="1" stop-color="#cbb998"/>
+    </linearGradient>
+    <radialGradient id="sp-flame" cx="0.5" cy="0.7" r="0.6">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="0.5" stop-color="#ffd36b"/>
+      <stop offset="1" stop-color="#ff9a2e"/>
+    </radialGradient>
+    <radialGradient id="sp-halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe7a8" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sp-towel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#ece7dc"/>
+      <stop offset="1" stop-color="#b9b2a3"/>
+    </linearGradient>
+    <linearGradient id="sp-towel2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c9dccd"/>
+      <stop offset="0.6" stop-color="#9dbaa6"/>
+      <stop offset="1" stop-color="#6e8f7b"/>
+    </linearGradient>
+    <linearGradient id="sp-leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9cc29f"/>
+      <stop offset="1" stop-color="#3f6b52"/>
+    </linearGradient>
+    <radialGradient id="sp-mid" cx="0.5" cy="1" r="0.6">
+      <stop offset="0" stop-color="#0d1f19" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#0d1f19" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sp-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.4" stop-color="#0d1f19" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0d1f19" stop-opacity="0.45"/>
+    </linearGradient>
+    <radialGradient id="sp-vig" cx="0.5" cy="0.45" r="0.8">
+      <stop offset="0.6" stop-color="#0d1f19" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0d1f19" stop-opacity="0.4"/>
+    </radialGradient>
+    <filter id="sp-b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="sp-b6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="sp-b14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <path id="sp-spiral" d="M0 0 A3 3 0 0 1 6 0 A6 6 0 0 1 -6 0 A9 9 0 0 1 12 0 A12 12 0 0 1 -12 0 A15 15 0 0 1 18 0 A18 18 0 0 1 -18 0 A21 21 0 0 1 24 0 A24 24 0 0 1 -24 0 A27 27 0 0 1 30 0 A30 30 0 0 1 -30 0" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse id="sp-lf" rx="13" ry="9"/>
+  </defs>
+
+  <rect width="900" height="300" fill="url(#sp-bg)"/>
+  <rect width="900" height="300" fill="url(#sp-light)"/>
+
+  <!-- out-of-focus foliage and window light -->
+  <g filter="url(#sp-b14)">
+    <path d="M520 -20 C600 40 640 100 600 170 C560 120 520 60 520 -20 Z" fill="#577d66" opacity="0.6"/>
+    <path d="M640 -30 C700 30 760 40 840 10 C780 80 700 80 640 -30 Z" fill="#4c7560" opacity="0.55"/>
+    <path d="M330 -10 C380 40 430 60 470 40 C430 100 360 80 330 -10 Z" fill="#6c947c" opacity="0.5"/>
+    <rect x="40" y="10" width="90" height="120" rx="8" fill="#ffffff" opacity="0.35"/>
+  </g>
+  <g filter="url(#sp-b6)">
+    <circle cx="420" cy="60" r="14" fill="#ffffff" opacity="0.35"/>
+    <circle cx="470" cy="100" r="9" fill="#fffbe6" opacity="0.4"/>
+    <circle cx="780" cy="110" r="16" fill="#e9f5ee" opacity="0.35"/>
+    <circle cx="260" cy="40" r="10" fill="#ffffff" opacity="0.4"/>
+  </g>
+
+  <!-- stone slab surface -->
+  <path d="M0 196 L900 184 L900 300 L0 300 Z" fill="url(#sp-slab)"/>
+  <path d="M0 196 L900 184 L900 188 L0 200 Z" fill="#fffaf0" opacity="0.55"/>
+
+  <!-- candle in glass -->
+  <ellipse cx="92" cy="238" rx="56" ry="12" fill="#2a2a20" opacity="0.4" filter="url(#sp-b6)"/>
+  <circle cx="92" cy="140" r="70" fill="url(#sp-halo)"/>
+  <rect x="58" y="160" width="68" height="78" rx="10" fill="url(#sp-wax)"/>
+  <ellipse cx="92" cy="166" rx="30" ry="7" fill="#f4e6cc"/>
+  <ellipse cx="92" cy="166" rx="18" ry="4" fill="#ffe7a8" opacity="0.8"/>
+  <path d="M92 166 L92 156" stroke="#3a2c20" stroke-width="2"/>
+  <path d="M92 124 C100 138 102 150 92 158 C82 150 84 138 92 124 Z" fill="url(#sp-flame)"/>
+  <rect x="54" y="146" width="76" height="94" rx="12" fill="url(#sp-jar)" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+  <rect x="62" y="154" width="6" height="72" rx="3" fill="#ffffff" opacity="0.6" filter="url(#sp-b2)"/>
+
+  <!-- stacked basalt stones -->
+  <ellipse cx="252" cy="252" rx="96" ry="16" fill="#1f241f" opacity="0.5" filter="url(#sp-b6)"/>
+  <ellipse cx="250" cy="226" rx="82" ry="28" fill="url(#sp-stone)"/>
+  <ellipse cx="244" cy="184" rx="64" ry="22" fill="url(#sp-stone)"/>
+  <ellipse cx="252" cy="148" rx="48" ry="18" fill="url(#sp-stone)"/>
+  <ellipse cx="246" cy="118" rx="32" ry="13" fill="url(#sp-stone)"/>
+  <g fill="#ffffff" opacity="0.28" filter="url(#sp-b2)">
+    <ellipse cx="226" cy="212" rx="32" ry="6"/>
+    <ellipse cx="226" cy="174" rx="24" ry="5"/>
+    <ellipse cx="238" cy="140" rx="18" ry="4"/>
+    <ellipse cx="238" cy="112" rx="11" ry="3"/>
+  </g>
+  <g fill="#000" opacity="0.25">
+    <ellipse cx="246" cy="204" rx="56" ry="5" filter="url(#sp-b2)"/>
+    <ellipse cx="250" cy="164" rx="42" ry="4" filter="url(#sp-b2)"/>
+    <ellipse cx="248" cy="130" rx="28" ry="3" filter="url(#sp-b2)"/>
+  </g>
+
+  <!-- eucalyptus sprig across the slab -->
+  <g transform="translate(330 250) rotate(-8)">
+    <path d="M0 0 C60 -10 120 -6 210 -22" stroke="#5a7a66" stroke-width="2.5" fill="none"/>
+    <g fill="url(#sp-leaf)" opacity="0.95">
+      <use xlink:href="#sp-lf" transform="translate(20 -12) rotate(-30)"/>
+      <use xlink:href="#sp-lf" transform="translate(40 8) rotate(20)"/>
+      <use xlink:href="#sp-lf" transform="translate(70 -16) rotate(-20) scale(1.1)"/>
+      <use xlink:href="#sp-lf" transform="translate(96 4) rotate(15) scale(1.05)"/>
+      <use xlink:href="#sp-lf" transform="translate(126 -22) rotate(-25) scale(1.15)"/>
+      <use xlink:href="#sp-lf" transform="translate(154 -2) rotate(10) scale(1.1)"/>
+      <use xlink:href="#sp-lf" transform="translate(186 -32) rotate(-15) scale(1.2)"/>
+    </g>
+  </g>
+
+  <!-- rolled towels -->
+  <ellipse cx="712" cy="262" rx="150" ry="18" fill="#26281f" opacity="0.45" filter="url(#sp-b6)"/>
+  <g>
+    <circle cx="676" cy="210" r="40" fill="#b8b1a2"/>
+    <path d="M652 223 L684 177 L716 198 L686 247 Z" fill="#cfc8ba"/>
+    <circle cx="648" cy="222" r="40" fill="url(#sp-towel)"/>
+    <use xlink:href="#sp-spiral" transform="translate(646.5 222)" stroke="#a69e8d" opacity="0.7"/>
+  </g>
+  <g>
+    <circle cx="776" cy="210" r="40" fill="#5e7e6a"/>
+    <path d="M752 223 L784 177 L816 198 L786 247 Z" fill="#7d9c87"/>
+    <circle cx="748" cy="222" r="40" fill="url(#sp-towel2)"/>
+    <use xlink:href="#sp-spiral" transform="translate(746.5 222)" stroke="#4d6d59" opacity="0.7"/>
+  </g>
+  <g>
+    <circle cx="726" cy="140" r="40" fill="#b8b1a2"/>
+    <path d="M702 153 L734 107 L766 128 L736 177 Z" fill="#cfc8ba"/>
+    <circle cx="698" cy="152" r="40" fill="url(#sp-towel)"/>
+    <use xlink:href="#sp-spiral" transform="translate(696.5 152)" stroke="#a69e8d" opacity="0.7"/>
+  </g>
+
+  <!-- large soft foreground leaf -->
+  <g filter="url(#sp-b6)" opacity="0.85">
+    <path d="M900 120 C840 140 810 200 830 300 L900 300 Z" fill="#3e6a52"/>
+    <path d="M900 140 C860 170 850 230 860 300" stroke="#7fa98d" stroke-width="3" fill="none"/>
+  </g>
+
+  <!-- pebbles -->
+  <ellipse cx="452" cy="276" rx="16" ry="7" fill="url(#sp-stone)"/>
+  <ellipse cx="486" cy="282" rx="11" ry="5" fill="url(#sp-stone)"/>
+  <ellipse cx="560" cy="268" rx="13" ry="6" fill="url(#sp-stone)"/>
+
+  <rect width="900" height="300" fill="url(#sp-mid)"/>
+  <rect width="900" height="300" fill="url(#sp-shade)"/>
+  <rect width="900" height="300" fill="url(#sp-vig)"/>
+</svg>

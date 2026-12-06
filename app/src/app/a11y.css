@@ -1,0 +1,75 @@
+/* Keyboard focus rings (Silah). Shown only for keyboard focus (:focus-visible), never on mouse click.
+   Amber reads on both the white canvas and the navy header / sub-bar. Text fields are left out on purpose:
+   browsers match :focus-visible on every click into a text field, and .inp already has its own focus border. */
+
+:where(a, button, summary, select, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [tabindex]:not([tabindex="-1"]),
+  input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"], input[type="color"], input[type="submit"], input[type="button"], input[type="reset"]):focus-visible {
+  outline: 2px solid #D9A441 !important;
+  outline-offset: 2px !important;
+}
+
+/* On amber controls (amber buttons, the trial chip, the floating tour button) an amber ring would blend in:
+   use a navy ring with a white gap, which reads on the white canvas and on the navy header alike. */
+:where(.bg-amber, .btn-am):focus-visible {
+  outline-color: #0E3B43 !important;
+  box-shadow: 0 0 0 2px #fff !important;
+}
+
+:where(a, button):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Skip link: hidden until focused by keyboard. */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: -60px;
+  z-index: 100;
+  border-radius: 4px;
+  background: #D9A441;
+  color: #0E3B43;
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  transition: top 0.15s;
+}
+.skip-link:focus {
+  top: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skip-link { transition: none; }
+}
+
+/* Touch targets (phones, < 768px): every control in the app shell and its lists is at least 44px tall.
+   .tap-list marks pop-over menus / lists whose rows are links or buttons. */
+@media (max-width: 767px) {
+  .hc .tap-list a,
+  .hc .tap-list button,
+  .hc .tap-list [role="option"] {
+    min-height: 44px;
+  }
+  .hc .btn,
+  .hc .chip {
+    min-height: 44px;
+  }
+}
+
+
+/* Counts inside filter chips (e.g. the template categories) are often dimmed with .opacity-70, which drops muted
+   text below 4.5:1 on white. In the app the chip's muted ink is already lighter than its label, so keep it opaque. */
+.hc .chip:not(.chip-on) .opacity-70 {
+  opacity: 1;
+}
+
+/* Phones: text fields and selects are 44px tall too (they are tap targets). */
+@media (max-width: 767px) {
+  .hc .inp {
+    min-height: 44px;
+  }
+}
+
+/* Touch screens: Leaflet zoom buttons and the skip link meet the 44 px target size. */
+@media (pointer: coarse), (max-width: 767px) {
+  .leaflet-container.leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+  .skip-link { min-height: 44px; display: inline-flex; align-items: center; }
+}

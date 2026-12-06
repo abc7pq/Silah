@@ -1,0 +1,102 @@
+# Silah (صِلة): digital loyalty cards, Arabic-first
+
+A local, working build of Silah: merchants design loyalty cards (8 types), customers install them as a web card (PWA), and staff scan them with a mobile scanner app.
+
+Stack: Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind v4 · Prisma 6 + SQLite · `qrcode` · `html5-qrcode` · `@xyflow/react` · Leaflet (OpenStreetMap).
+
+## Run it
+
+```bash
+cd app
+npm install
+# npm 11 blocks install scripts by default. Allow Prisma/esbuild once, then rebuild:
+npm install-scripts approve prisma @prisma/client @prisma/engines esbuild
+npm rebuild
+npx prisma migrate dev      # creates prisma/dev.db and generates the client
+npm run seed                # demo data (wipes and re-creates everything)
+npm run dev                 # http://localhost:3000
+```
+
+Other scripts: `npm run build` (production build), `npm run db:reset` (migrate reset + seed).
+`.env` holds `DATABASE_URL="file:./dev.db"` and `AUTH_SECRET`. The checked-in value is the `.env.example` placeholder: `next dev` accepts it, but `npm start` (production) refuses to start until `AUTH_SECRET` is a real random value, e.g. `AUTH_SECRET=$(openssl rand -hex 32) npm start`.
+
+## Demo logins (local seed data only)
+
+| Who | Where | Email | Password |
+| --- | --- | --- | --- |
+| Merchant (owner) "قهوة الرُّكن" | `/login` → `/dashboard` | `demo@silah.sa` | `Demo1234!` |
+| Scanner manager (cashier) | `/scanner` | `cashier@silah.sa` | `Scan1234!` |
+| Second scanner manager | `/scanner` | `barista@silah.sa` | `Scan1234!` |
+
+The owner can also sign in to `/scanner` with the dashboard credentials.
+
+Demo cards:
+- `alrukn-stamps`: active stamp card, visit mode.
+- `alrukn-cashback`: inactive, so it shows test mode.
+- `demo-<type>`: showcase cards used by the landing page, one per type.
+
+## Routes
+
+| Area | Route |
+| --- | --- |
+| Landing (14 sections, lead modal) | `/` |
+| Legal drafts | `/privacy`, `/terms`, `/data-protection` |
+| Auth | `/signup`, `/login` (onboarding modal after the first login), `/forgot-password`, `/reset-password` |
+| Dashboard | `/dashboard` (period chips, hero chart, KPIs, collapsible sections) |
+| Cards | `/dashboard/cards`, `/dashboard/cards/templates`, `/dashboard/cards/new`, `/dashboard/cards/{id}/edit?step=settings\|design\|info`, `/poster`, `/kit`, `/dashboard/cards/promotions`, `/dashboard/cards/settings` |
+| Customers | `/dashboard/customers` (pills, filter drawer, import/export, bulk actions), `/dashboard/customers/{id}?tab=…`, `/dashboard/customers/feedback` |
+| Messages | `/dashboard/messages` (inbox), `/campaigns`, `/push`, `/auto-push`, `/custom-push` |
+| Automations | `/dashboard/automations`, `/dashboard/automations/{id}` (flow editor); inbound webhook `POST /api/automations/hook/{id}?token=…` (token shown in the editor) |
+| Locations / managers | `/dashboard/locations`, `/dashboard/managers` |
+| Settings | `/dashboard/settings` (plan), `/personal`, `/integrations`, `/services`, `/webhooks`, `/rfm`, `/notifications`, `/wallets` |
+| Customer short link | `/c/{cardSlug}` → `/join/{cardSlug}?utm_source=qr` |
+| Issue page | `/join/{cardSlug}` (`?ref={serial}` for referrals, `utm_*` params stored) |
+| Customer card (PWA) | `/app/{serial}`, `/app/{serial}/push`, `/app/{serial}/details` (old `/p/{id}` redirects) |
+| Scanner (staff PWA) | `/scanner` (search, card screen, settings, kiosk mode) |
+
+Customer card serials use the format `NNNNNN-NNN-NNN`.
+
+## Checks
+
+```bash
+cd app
+npx tsc --noEmit                                                   # types
+npx eslint .                                                       # lint (build folders are ignored)
+npx tsx --conditions=react-server tests/automations/branches.test.ts   # automation engine + Riyadh time-zone checks (58)
+npx playwright test tests/e2e --project=desktop --trace off        # end-to-end, against the running dev server
+NEXT_DIST_DIR=.next-perf SCHEDULER_DISABLED=1 npx next build       # production build beside the dev server
+```
+
+The e2e projects `iphone`, `iphone15-webkit` and `pixel7` run the same specs on phones (see `playwright.config.ts`). The engine test and the e2e specs create their own throw-away merchants in `prisma/dev.db` and delete them afterwards. `E2E_BASE_URL=http://localhost:3100` points the suite at another server (for example the side build started with `NEXT_DIST_DIR=.next-perf npx next start -p 3100`). `tests/e2e/concurrency.spec.ts` fires bursts of parallel adds and redeems at one card and checks the balance against the transaction log. `tests/perf/compare-stats.ts` checks the dashboard home numbers (aggregate queries) against the row-based copy in `tests/perf/legacy-stats.ts` for every merchant, period and card filter, and `tests/perf/bench-stats.ts [customers] [txPerCustomer]` times both on a throw-away merchant.
+
+## What is real and what is a local stub
+
+- **Push notifications are real.** Customers opt in on `/app/{serial}/push` (or the bar on the card); the browser subscription is stored in `PushSubscription` and every push path (send push, automatic rules, automation steps, customer profile, promotions, welcome) delivers through Web Push (`src/lib/webpush.ts`, VAPID keys in `.env.local`, service worker `public/sw.js`). A 404/410 from the push service removes the subscription, as do a 401/403 (key rotation) or five failures in a row. Only endpoints of the browser push services are accepted (FCM, Apple, Mozilla, Windows, Huawei, Samsung; loopback outside production), at most five devices per card. Headless browsers cannot receive pushes.
+- **Email, SMS, HTTP webhooks and Meta conversions are log-only.** Each send is written to the `OutboxLog` table and printed to the server console (`[outbox:<channel>:<status>] …`); the send-log panels on the Messages pages show them. Connect real providers before launch.
+- **Background scheduler.** `src/instrumentation.ts` starts `src/lib/scheduler.ts` once per server start (every 60 s): due jobs with retries, parked automation waits, push rules (every 15 min), scheduled pushes, promotion start/end pushes, birthday / scheduled triggers once per customer per Riyadh day, and once an hour per stamp card with a stamp life a re-sync of the wallet passes whose stamps expired since their last sync. `SCHEDULER_DISABLED=1` turns it off (used for side builds); `SCHEDULER_INTERVAL_MS` changes the interval. Once a day (step h) it removes finished jobs older than 30 days, send-log rows older than `OUTBOX_KEEP_DAYS` (default 180) and finished automation runs older than 90 days. With `NEXT_PUBLIC_SILAH_DEV_TOOLS=1` (never in production) «تقديم الوقت ⏩» in the editor log and the «المهام المجدولة» panel fast-forward waits, and `POST /api/scheduler/tick` runs a tick now. A dashboard «إرسال الآن» push queues one job per recipient (no recipient cap) and the first tick runs at once.
+- **Automations:** product events (issue, install, scan, coupon redeem, review, card removed, customer created) fire matching flows; waits really park the run and the scheduler resumes them (parallel paths keep their own time). Test runs fast-forward waits unless «انتظار حقيقي» is chosen.
+- **Barcodes:** QR (default), PDF417 and Code128 are real, scannable codes (`bwip-js`, loaded on demand). The scanner reads them with the camera (`html5-qrcode`, or the browser's barcode detector when available).
+- **Enforced card settings:** stamp life (each stamp expires N days after it was earned), number and date formats, happy hours, daily limits, once-per-day (Riyadh day), multi-rewards, auto-redeem, UTM welcome stamps and expiry overrides, referral bonuses. Stored but not yet used: the install-via-shared-link toggle.
+- **Merchant analytics tags load only after consent.** The GA4 / GTM / Meta Pixel / TikTok Pixel ids stored on a card (builder → «معرّفات التحليلات») are validated on the server (`src/lib/analytics.ts`) and loaded on the issue page and the card page by `src/components/customer/Analytics.tsx`: nothing third-party is requested before the visitor taps «موافق», «رفض» is just as easy and both are remembered on the device per merchant (adding a provider re-asks; a browser that sends Global Privacy Control counts as «رفض»). The card page's URL holds the serial (the card's bearer key), so only GA4 runs there, reporting `/app/card` instead of the real URL; Meta, TikTok and GTM run on the issue page only. After consent one sign-up is counted per newly issued card (GA4 `sign_up` on the card page; `CompleteRegistration` / `silah_signup` on the issue page as the form leaves). The free-form custom script setting is never injected.
+- **Wallet passes are real; they need your credentials.** Apple: a signed `.pkpass` per customer card (`GET /api/pass/{serial}/apple`), the Wallet web service under `/api/wallet/apple` (device registration, `passesUpdatedSince`, 304) and APNs pushes after every scan. Google: a `LoyaltyClass` per card and a `LoyaltyObject` per customer card through the Wallet Objects API, signed "Save to Google Wallet" links, object patches after every scan, `addMessage` for pushes, and Google's signed save/delete callback (`/api/wallet/google/callback`, ECv2SigningOnly) so «installed via Google» is a fact, not a guess. Logo/icon/strip PNGs (with the live stamp grid) are rendered on the server with sharp. Both switch on when the env vars are set (`docs/WALLETS.md`; dashboard › الإعدادات › المحافظ الرقمية shows the status). Without them the join/card buttons fall back to the web card (PWA) and say so. Deleting a customer or a whole card voids the passes in wallets first (Google at once; iPhones get a refresh push). `npm run wallet:dev-keys -- --write` adds self-signed dev credentials (phones reject them) and `npm run wallet:selftest` verifies the whole pipeline (OpenSSL signature check, Google JWT, APNs over HTTP/2, callback signatures); `tests/e2e/wallet.spec.ts` runs the routes against the dev server. When the real files arrive, `npm run wallet:install -- --apple-cert … --apple-key … --wwdr … --google … --issuer …` converts and installs them (Team ID / Pass Type ID read from the certificate) and `npm run wallet:preflight -- --live` proves Apple's push gateway and Google's API accept them; the dashboard page has the same checklist («جاهزية الربط»).
+- **Geo-push** on iPhone is real through the Apple pass: locations assigned to a card become `locations` + `relevantText` on the pass (lock-screen message near the branch). Google Wallet no longer supports location notifications, and the web card does not deliver them.
+- **No payments.** Plans can be switched, but there is no checkout (the trial-extension button was removed in round 6).
+- **Security:** sessions are HMAC-signed cookies; `AUTH_SECRET` is required in production (the server refuses to start without it) and cookies are `secure` there. The owner login, scanner login, kiosk exit (the owner-password branch counts toward the login lockout), sign-up, password reset, lead form, public join, feedback, the card-link SMS, every `/api/pass/{serial}/*` route (download, install, remove, push, subscribe, seen, version), the Apple device log and the wallet images are rate limited per account / card and, behind a reverse proxy that sets `x-forwarded-for`, per address (`src/lib/rateLimit.ts`, in-memory; swap for a shared store when running more than one instance). The client address is read from the right end of `x-forwarded-for` (`TRUSTED_PROXY_HOPS`, default 1, see `.env.example`), so a caller cannot escape the limits by sending its own header. The inbound automation webhook `POST /api/automations/hook/{id}` requires a token (`?token=` or the `x-silah-token` header) derived from the automation id and `AUTH_SECRET`; the editor shows the full URL in the Webhook trigger panel, and wrong tokens are rate limited per address. Since round 8 `src/proxy.ts` refuses a cross-site `POST` / `PUT` / `PATCH` / `DELETE` to `/api/*` (an `Origin` header naming another site → 403; the Apple web service, inbound automation hooks and the scheduler tick are exempt because third parties call them), card JSON is validated field by field on save (`src/lib/cardApi.ts`: known keys only, bounded strings and numbers, raster images only, 600 K cap), and the wallet credential details are shown only to the e-mails in `WALLET_ADMIN_EMAILS`.
+- Maps use OpenStreetMap tiles. Address search calls Nominatim only when you press search.
+
+The full checklist is in `../docs/SPEC.md`. Screen-by-screen gaps are in `../docs/GAPS.md`. The comparison with the reference screenshots is in `../docs/reference/COMPARISON.md` and `../compare/index.html`; each review round has its own `../docs/rounds/CHANGES-ROUND*.md`.
+
+## Code map
+
+- `prisma/schema.prisma`: data model.
+- `prisma/seed.ts` builds the core demo, then runs every `prisma/seeds/*.ts` area module. To re-run one module: `npx tsx prisma/seeds/run-one.ts customers.ts`.
+- `src/config/`: plans (prices and limits in one place), card types, templates (8 base + 118 industry templates: 52 in `templates.ts`, 66 Saudi in `industries-sa.ts`).
+- `src/lib/cardModel.ts`: card config and defaults, `passView`, `applyScan` (earn/redeem rules for all 8 types), validation.
+- `src/lib/segments.ts`: customer filter/segment engine, used by Customers and Messages.
+- `src/lib/automations.ts` + `src/components/automations/`: flow model, validation, runner. `src/lib/events.ts` fires triggers.
+- `src/lib/outbox.ts`: the outbox (real push via `webpush.ts`, log-only email / SMS / HTTP / Meta) and `{placeholder}` filling.
+- `src/lib/scheduler.ts` (started by `src/instrumentation.ts`): background jobs, automation resumes, push rules, scheduled and promotion pushes. `src/lib/pushRules.ts`: when each automatic push is due.
+- `src/lib/scanner.ts`: scanner lookup, guards, daily limits, undo, referral bonus.
+- `src/lib/auth.ts`: sessions (owner and scanner cookies); `src/lib/rateLimit.ts`: per-account / per-address limits on the password endpoints.
+- `src/lib/hijri.ts`: Umm al-Qura dates and the seasonal occasions.
+- `src/components/`: `builder/`, `customer/`, `scanner/`, `customers/`, `messages/`, `dashboard/`, `locations/`, `landing/`, `dash/` (shell).

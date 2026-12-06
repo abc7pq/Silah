@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صِلة | Silah — Mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shipped product mock-up, calm and businesslike
+   IDEA: a structural mirror of the reference loyalty dashboard, mirrored RTL
+   PICTURE: each screen is the product itself, with the wallet-pass phone preview
+   COLOUR/TYPE: Silah navy + amber on white/slate, IBM Plex Sans Arabic + Inter
+   LAYOUT: top bar, icon rail, sub-tab bar, grey canvas, preview column */
+:root{--navy:#0B192C;--navy2:#132842;--amber:#F59E0B;--amberS:#FEF3C7;--w:#fff;--bg:#F1F5F9;--surf:#F8FAFC;--ink:#1E293B;--mut:#64748B;--line:#E2E8F0;--ok:#16A34A;--okS:#DCFCE7;--red:#DC2626;--redS:#FEE2E2;--blue:#2563EB}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font:14px/1.5 "IBM Plex Sans Arabic","Inter",sans-serif;background:#DCE3EC;color:var(--ink)}
+.en{font-family:Inter,sans-serif;direction:ltr;unicode-bidi:isolate}
+button{font:inherit;border:0;cursor:pointer}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sw{position:sticky;top:0;z-index:9;background:var(--w);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:6px;flex-wrap:wrap}
+.sw b{font-size:12px;color:var(--mut);align-self:center;margin-inline-start:8px}
+.sw button{padding:6px 11px;border-radius:999px;background:var(--surf);border:1px solid var(--line);font-size:12px}
+.sw button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.stage{padding:20px;display:flex;justify-content:center}
+.frame{width:1280px;max-width:100%;background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(11,25,44,.18)}
+.note{max-width:1280px;margin:0 auto;color:var(--mut);font-size:13px;padding:14px 20px 0}
+.top{height:62px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:19px}
+.mk{width:32px;height:32px;border-radius:9px;background:var(--amber);color:var(--navy);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.hi{font-size:11px;opacity:.65;margin-inline-start:26px;line-height:1.2}.hi b{display:block;opacity:1;font-size:14px;color:#fff}
+.tico{display:flex;gap:12px}.tico span{width:32px;height:32px;border:1.5px solid rgba(255,255,255,.55);border-radius:50%;display:grid;place-items:center;font-size:11px}
+.subbar{background:var(--navy2);display:flex;align-items:center;gap:8px;padding:10px 18px;min-height:56px}
+.subbar .sic{width:40px;display:grid;place-items:center;color:#fff;opacity:.8;margin-inline-end:8px}
+.tab{padding:8px 16px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#CBD5E1;font-size:13px;white-space:nowrap}
+.tab.on{background:#fff;color:var(--navy);font-weight:600}
+.wrap{display:flex;min-height:620px}
+.rail{width:58px;background:#fff;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:14px;flex:none}
+.rail span{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--mut)}
+.rail span.on{background:var(--navy);color:var(--amber)}
+.main{flex:1;padding:22px 26px;position:relative;padding-bottom:110px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 400px;flex:1}
+.pv{background:#fff;border-inline-start:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:22px 16px}
+h1{font-size:23px;color:var(--navy);font-weight:700}
+h2{font-size:15px;color:var(--navy);font-weight:600}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.sub{color:var(--mut);font-size:12px;margin-top:4px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.btn{background:var(--navy);color:#fff;padding:9px 16px;border-radius:9px;font-weight:600;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.am{background:var(--amber);color:var(--navy)}.btn.gh{background:#F1F5F9;color:var(--ink);border:1px solid var(--line)}.btn.full{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--mut);white-space:nowrap}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bd{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.bd.ok{background:var(--okS);color:var(--ok)}.bd.am{background:var(--amberS);color:#92400E}.bd.red{background:var(--redS);color:var(--red)}.bd.gr{background:#F1F5F9;color:var(--mut)}.bd.bl{background:var(--blue);color:#fff;vertical-align:middle;font-size:12px}
+.kv{font-size:26px;font-weight:700;color:var(--navy)}.kl{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{font-size:11px;color:var(--mut);text-align:start;padding:12px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mut);font-size:12px}
+.pager i{font-style:normal;display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:6px;margin-inline-start:4px;background:#fff}
+.in{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lb{font-size:12px;color:var(--mut);margin:12px 0 6px}
+.search{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:12px 12px 0 0;border-bottom:0}
+.empty{display:grid;place-items:center;color:var(--mut);gap:8px;text-align:center;padding:40px 0}
+.fab{position:absolute;bottom:18px;inset-inline-end:18px;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.fab .t{background:var(--blue);color:#fff;border-radius:999px;padding:8px 18px}.fab .c{width:46px;height:46px;border-radius:50%;background:var(--blue);display:grid;place-items:center;color:#fff}
+.tg{display:inline-block;width:34px;height:20px;border-radius:999px;background:#CBD5E1;position:relative;vertical-align:middle;flex:none}.tg::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tg.on{background:var(--navy)}.tg.on::after{inset-inline-start:16px}
+.rad{display:flex;gap:10px;padding:10px 0;align-items:flex-start}.rad>i{width:16px;height:16px;border-radius:50%;border:2px solid #CBD5E1;margin-top:3px;flex:none}.rad>i.on{border:5px solid var(--navy)}
+.ph{width:264px;height:540px;border-radius:40px;background:#111827;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.18);flex:none}
+.ps{height:100%;border-radius:32px;background:#F1F5F9;overflow:hidden;position:relative;padding:40px 12px 12px}
+.ps::before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:86px;height:22px;border-radius:12px;background:#111827;z-index:2}
+.pass{background:var(--navy);color:#fff;border-radius:14px;padding:12px;box-shadow:0 6px 18px rgba(11,25,44,.25)}
+.pass .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:600}
+.pass .h small{display:block;font-size:9px;opacity:.6;font-weight:400;text-align:end}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:9px;background:linear-gradient(135deg,#1c3557,#0B192C);border-radius:10px}
+.s{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.25);display:grid;place-items:center;font-size:12px}
+.s.on{background:var(--amber);border-color:var(--amber);color:var(--navy)}
+.pf{display:flex;justify-content:space-between;margin-top:10px;font-size:9px;opacity:.75}.pf b{display:block;font-size:15px;opacity:1;font-weight:600}
+.code{margin:14px auto 2px;background:#fff;border-radius:8px;padding:8px;width:170px;height:62px}
+.code div{height:100%;background:repeating-linear-gradient(90deg,#0B192C 0 2px,transparent 2px 4px,#0B192C 4px 7px,transparent 7px 9px)}
+.tap{text-align:center;font-size:9px;opacity:.6}
+.notif{background:rgba(255,255,255,.92);border-radius:14px;padding:9px 11px;font-size:11.5px;color:var(--ink)}
+.notif .nh{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-bottom:3px}
+.lock{position:absolute;inset:0;background:linear-gradient(170deg,#24456e,#0B192C);padding:80px 12px 12px;color:#fff}
+.lock .t{text-align:center;font-size:54px;font-weight:300;font-family:Inter}
+.osw{display:flex;flex-direction:column;gap:8px}.osw span{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut)}.osw span.on{background:var(--navy);color:#fff}
+.steps{display:flex;align-items:center;gap:6px;flex:1}
+.st{padding:8px 18px;border-radius:9px;border:1px solid rgba(255,255,255,.14);color:#94A3B8;font-size:13px;white-space:nowrap}
+.st.on{background:var(--amber);color:var(--navy);border-color:var(--amber);font-weight:600}.st.dn{color:#fff;border-color:rgba(255,255,255,.4)}
+.dash{color:#475569}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ty{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 10px;text-align:center;display:grid;justify-items:center;gap:6px}
+.ty.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sec{border-bottom:1px solid var(--line);padding:14px 0}.sec:last-child{border:0}
+.sec h3{font-size:13.5px;color:var(--navy);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sec p{color:var(--mut);font-size:12px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.promo{background:var(--amber);color:var(--navy);text-align:center;padding:9px;font-size:13px;font-weight:500}
+.lnav{display:flex;align-items:center;justify-content:space-between;padding:16px 60px;background:#fff;border-bottom:1px solid var(--line)}
+.lnav nav{display:flex;gap:28px;color:var(--ink)}
+.lhero{text-align:center;padding:56px 20px 36px;background:var(--surf)}
+.lhero .ey{color:var(--mut);font-size:16px}
+.lhero h1{font-size:44px;line-height:1.35;margin:10px 0 18px}
+.stats{display:flex;gap:46px;justify-content:center;margin-bottom:22px;color:var(--mut)}
+.stats b{display:block;font-size:52px;font-family:Inter;line-height:1.1;color:var(--amber)}
+.band{padding:46px 60px}
+.cardsg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.cg{background:#fff;border-radius:22px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:6px;height:430px;overflow:hidden}
+.cg .ft{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:auto}.cg .ft b{font-size:22px;color:var(--navy)}
+.mini{transform:scale(.62);transform-origin:top center;height:340px}
+.pt{display:inline-flex;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.pt span{padding:10px 22px}.pt span.on{background:var(--navy);color:#fff}
+.price{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.price .p{font-size:34px;font-weight:700;color:var(--navy)}.price li{list-style:none;padding:5px 0;font-size:13px}
+.price li.no{color:#94A3B8}
+.how{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.how div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.how b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--amber);color:var(--navy);margin-bottom:8px}
+.mobs{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;padding:30px}
+.mobs .cap{text-align:center;color:var(--mut);margin-top:10px;font-size:13px}
+.scan{position:absolute;inset:0;background:#0b0f17}
+.sq{position:absolute;top:110px;left:50%;transform:translateX(-50%);width:170px;height:170px;border:3px solid var(--amber);border-radius:16px}
+.sheet{position:absolute;bottom:0;left:0;right:0;background:#fff;border-radius:20px 20px 0 0;padding:14px}
+.stp{display:flex;justify-content:space-between;align-items:center;background:var(--surf);border-radius:10px;padding:7px}
+.stp span{width:34px;height:34px;border-radius:9px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
+.bars{display:flex;align-items:flex-end;gap:7px;height:150px}.bars i{flex:1;background:var(--navy);border-radius:5px 5px 0 0;opacity:.85}.bars i.a{background:var(--amber);opacity:1}
+.lgd{display:flex;gap:28px;margin:6px 0 10px}.lgd div{font-size:12px;color:var(--mut)}.lgd b{display:block;font-size:22px;color:var(--navy)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px}
+.inbox{display:grid;grid-template-columns:220px 240px 1fr 220px;min-height:560px;background:#fff}
+.inbox>div{border-inline-end:1px solid var(--line);padding:16px}
+.fold{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px}.fold.on{background:#F1F5F9}
+</style>
+</head>
+<body>
+<div class="sw" id="sw"></div>
+<p class="note" id="note"></p>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<script>
+{
+const ic={
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+card:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 6h6M9 18h6"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.4 3.5 5.5"/>',
+chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+flow:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5V13a5 5 0 0 0 5 5h4.5"/>',
+pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+mgr:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+stamp:'<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/>',
+gift:'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1.5S10 8 12 8zm0 0c2-4 6-4 6-1.5S14 8 12 8z"/>',
+crown:'<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+pct:'<path d="M5 19L19 5"/><circle cx="7" cy="7" r="2.3"/><circle cx="17" cy="17" r="2.3"/>',
+coin:'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.9 2.5 2.1-1.1 2-2.5 2c-1.1 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5"/>',
+ticket:'<path d="M3 8a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 0 0-4V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+pass:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 20h4v-3"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+apple:'<path d="M12 7c0-2 1.5-4 3.5-4M8 7.5c-2.5 0-4.5 2-4.5 5.5 0 4 2.5 8 4.5 8 1.3 0 1.8-.7 4-.7s2.7.7 4 .7c2 0 4.5-4 4.5-8 0-3.5-2-5.5-4.5-5.5-1.6 0-2.6 1-4 1s-2.4-1-4-1z"/>',
+watch:'<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',play:'<path d="M7 5l12 7-12 7z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',share:'<path d="M4 12v7h16v-7M12 3v12M7 8l5-5 5 5"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+chev:'<path d="M6 9l6 6 6-6"/>',cam:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'};
+const I=(n,s)=>`<svg class="i" viewBox="0 0 24 24" ${s?`style="width:${s}px;height:${s}px"`:''}>${ic[n]}</svg>`;
+const rail=a=>`<div class="rail">${['home','card','users','chat','flow','pin','mgr','gear'].map((n,i)=>`<span class="${i===a?'on':''}">${I(n)}</span>`).join('')}</div>`;
+const top=`<div class="top"><div style="display:flex;align-items:center"><div class="brand"><div class="mk">ص</div>صِلة</div><div class="hi">مرحباً،<b>مقهى الرَّكن ▾</b></div></div><div class="tico"><span>${I('bell',15)}</span><span>${I('info',15)}</span><span class="en">AR</span><span>${I('mgr',15)}</span></div></div>`;
+const sub=(icn,tabs,on,extra='')=>`<div class="subbar"><span class="sic">${I(icn,20)}</span>${tabs.map((t,i)=>`<span class="tab ${i===on?'on':''}">${t}</span>`).join('')}<span style="flex:1"></span>${extra}</div>`;
+const fab=`<div class="fab"><span class="t">جولة</span><span class="c">${I('chat',20)}</span></div>`;
+const pager=(n,w)=>`<div class="pager"><span>عرض<i style="background:#E2E8F0">10</i><i>20</i><i>50</i><i>100</i></span><span>${n} من ${w}</span></div>`;
+const app=(a,subbar,body)=>top+subbar+`<div class="wrap">${rail(a)}${body}</div>`;
+const stamps=(n,t=10)=>Array.from({length:t},(_,i)=>`<div class="s ${i<n?'on':''}">${i===t-1&&i>=n?I('gift',13):(i<n?'★':'')}</div>`).join('');
+const passStamp=(name,n,left,rew)=>`<div class="pass"><div class="h"><span style="display:flex;align-items:center;gap:7px"><span class="mk" style="width:24px;height:24px;font-size:13px">ص</span>${name}</span><span><small>المكافآت</small>${rew}</span></div><div class="strip">${stamps(n)}</div><div class="pf"><div>متبقي للمكافأة<b>${left} أختام</b></div><div style="text-align:end">المكافآت المتاحة<b>${rew}</b></div></div><div class="code"><div></div></div><div class="tap">اضغط ••• للتفاصيل</div></div>`;
+const phone=inner=>`<div class="ph"><div class="ps">${inner}</div></div>`;
+const lockInner=`<div class="lock"><div class="t">9:41</div><div class="notif" style="margin-top:46px"><div class="nh"><span>اسم النشاط</span><span>الآن</span></div>نص التنبيه يظهر هنا كما سيصل للعميل.</div></div>`;
+const pvPush=(extra='')=>`<div class="pv"><span class="bd ok" style="margin-bottom:12px">● مفعّلة</span>${phone(lockInner)}${extra}</div>`;
+
+const S=[];
+const add=(g,name,note,html)=>S.push({g,name,note,html});
+
+add('الموقع','الصفحة الرئيسية','نفس تسلسل صفحتهم: شريط العرض، القائمة، العنوان مع رقمين، زر البدء، الجوال بالمحفظة، أنواع البطاقات الثمانية مع "جرّبها"، الأدوات، الباقات، خطوات البدء، الأسئلة، ثم دعوة أخيرة.',
+`<div class="promo">اجمع 30 عضواً خلال التجربة المجانية (14 يوماً) واحصل على شهر إضافي مجاناً. <u>سجّل الآن</u></div>
+<div class="lnav"><div style="display:flex;align-items:center;gap:40px"><div class="brand" style="color:var(--navy)"><div class="mk">ص</div>صِلة</div><nav><span>المنتج</span><span>الباقات</span><span>العرض التوضيحي</span><span>ابدأ</span><span>الأسئلة</span></nav></div><div style="display:flex;gap:16px;align-items:center"><span>تسجيل الدخول</span><button class="btn gh" style="background:#fff">جرّبها مجاناً</button></div></div>
+<div class="lhero"><div class="ey">برنامج ولاء رقمي</div><h1>بطاقة ولاء لمتجرك داخل محفظة عميلك<br>— بدون تطبيقات.</h1>
+<div class="stats"><div><b>×2</b>تكرار الزيارة</div><div><b>+30%</b>من الإيرادات</div></div>
+<div style="display:flex;gap:12px;justify-content:center;align-items:center"><button class="btn am" style="padding:14px 34px;font-size:16px">ابدأ الآن</button><span class="mk" style="width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px">عرض</span></div>
+<p class="sub" style="margin-top:10px">تجربة مجانية 14 يوماً، بدون بطاقة ائتمان.</p>
+<div style="display:flex;justify-content:center;margin-top:28px">${phone(`<div style="display:grid;gap:6px">${['#0f766e','#7c3aed','#be123c'].map((c,i)=>`<div style="height:46px;border-radius:10px;background:${c};color:#fff;padding:8px 10px;font-size:11px">بطاقة ${i+1}</div>`).join('')}${passStamp('مقهى الرَّكن',6,4,1)}</div>`)}</div>
+<div class="pt" style="margin-top:20px"><span class="on">iPhone</span><span>Android مع Google Wallet</span><span>Android بدون Google Wallet</span></div></div>
+<div class="band" style="background:var(--navy)"><h1 style="color:#fff;font-size:34px;margin-bottom:22px">حوّل الزائر لمرة واحدة إلى عميل دائم</h1><div class="cardsg">${['الأختام','الكاش باك','الخصم','الكوبون','المكافآت','العضوية','بطاقة الهدية','باقة الزيارات'].map((n,k)=>`<div class="cg"><div class="mini">${phone(passStamp('نشاط تجريبي',k+2,8-k,1))}</div><div class="ft"><b>${n}</b><span style="display:flex;gap:8px;align-items:center"><button class="btn">جرّبها</button><span class="mk" style="background:var(--navy);color:#fff;border-radius:50%">${I('plus',16)}</span></span></div></div>`).join('')}</div></div>
+<div class="band"><h1 style="font-size:32px;margin-bottom:18px">أدوات تزيد ولاء عملائك</h1><div class="grid3">${[['تنبيهات مجانية','أرسل العروض والأخبار مباشرة إلى جوال العميل بدون تكلفة رسائل.'],['تقييمات تلقائية','اطلب التقييم من البطاقة، واستلم تنبيهاً بالتقييمات السلبية.'],['تهنئة عيد الميلاد','رسالة تلقائية مع عرض خاص قبل الموعد بأيام.'],['برنامج الإحالة','رابط شخصي ومكافأة للطرفين بعد أول عملية.'],['تنبيهات قرب المتجر','رسالة عندما يكون العميل على بعد 100 متر.'],['شرائح العملاء','تقسيم تلقائي حسب التكرار وآخر زيارة.']].map(([a,b])=>`<div class="box"><h2>${a}</h2><p class="sub" style="font-size:13px">${b}</p></div>`).join('')}</div></div>
+<div class="band" style="background:#fff"><div class="hd"><h1 style="font-size:32px">أي باقة تناسبك؟</h1><div class="pt"><span>شهري</span><span class="on">سنوي</span></div></div><div class="grid3">${[['البداية','59',['بطاقة نشطة واحدة','حساب ماسح واحد','موقع واحد للتنبيه الجغرافي'],3],['النمو','119',['حتى 3 بطاقات نشطة','10 حسابات ماسح','3 مواقع'],6],['الأعمال','229',['حتى 10 بطاقات نشطة','50 حساب ماسح','10 مواقع'],9]].map(([n,p,l,k])=>`<div class="price"><h2 style="font-size:18px">${n}</h2><div class="p">${p} <small style="font-size:14px">ر.س / شهرياً</small></div><button class="btn full" style="margin:12px 0">اشترك</button><ul>${l.map(x=>`<li><b>${x}</b></li>`).join('')}${['عملاء بلا حدود','تنبيهات مجانية بلا حدود','جمع التقييمات','أسماء حقول مخصصة','برنامج الإحالة','4 تنبيهات تلقائية','منشئ التنبيهات التلقائية','API','صلاحيات الموظفين'].map((x,i)=>`<li class="${i<k?'':'no'}">${i<k?'＋':'－'} ${x}</li>`).join('')}</ul></div>`).join('')}</div><p class="sub" style="margin-top:10px">الأسعار مقترحة للنقاش.</p></div>
+<div class="band"><h1 style="font-size:32px;margin-bottom:18px">أطلق برنامج الولاء في 15 دقيقة</h1><div class="how">${['أنشئ البطاقة','اطبع رمز QR','سجّل العملاء في أقل من 30 ثانية','امسح بطاقات العملاء','أدر عملاءك من لوحة التحكم'].map((t,i)=>`<div><b>${i+1}</b>${t}</div>`).join('')}</div></div>
+<div class="band" style="background:#fff"><h1 style="font-size:32px;margin-bottom:14px">أسئلة شائعة</h1>${['ما هي صِلة؟','كيف أستخدم صِلة؟','هل تعمل في بلدي؟','ماذا لو لم تكن Google Wallet متاحة؟','ما النتائج المتوقعة؟','هل يحتاج العميل للدفع عبر Apple Pay؟','كيف أحصل على شهر مجاني؟'].map(q=>`<div style="display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line)">${q}${I('plus')}</div>`).join('')}</div>
+<div class="band" style="background:var(--navy);color:#fff;text-align:center"><p style="opacity:.7">الولاء متاح للجميع</p><h1 style="color:#fff;font-size:34px;margin:6px 0 16px">ابدأ مجاناً.</h1><button class="btn am">سجّل مجاناً</button></div>`);
+
+add('لوحة التحكم','الرئيسية','نفس الترتيب: فلتر الفترة، رسم الإيرادات أو الزيارات بالساعة، ثلاثة أرقام جانبية، أربع بطاقات مؤشرات، شريط العائد، ثم الأقسام القابلة للطي.',
+app(0,'',`<div class="main"><div class="hd"><h1>لوحة التحكم</h1><div style="display:flex;gap:6px;flex-wrap:wrap">${['اليوم','آخر 7 أيام','آخر 4 أسابيع','آخر 6 أشهر','آخر 12 شهراً','الشهر الحالي','فترة'].map((t,i)=>`<span class="chip ${i?'':'on'}">${t}</span>`).join('')}</div></div>
+<div class="box" style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:0;padding:0"><div style="padding:16px"><div class="hd" style="margin-bottom:6px"><h2>اليوم – 5 ديسمبر 2026</h2><span><span class="chip on">الإيرادات</span> <span class="chip">الزيارات</span></span></div><div class="lgd"><div><span class="dot" style="background:var(--navy)"></span>إجمالي الإيرادات<b>4,820 ر.س</b></div><div><span class="dot" style="background:var(--amber)"></span>إيرادات الولاء<b>3,140 ر.س</b></div><div><span class="dot" style="background:#94A3B8"></span>إيرادات الإحالة<b>260 ر.س</b></div></div><div class="bars">${[10,8,6,12,30,55,70,90,64,48,40,58,82,66,44,30,22,16,10,8,6,4].map(h=>`<i class="${h>80?'a':''}" style="height:${h}%"></i>`).join('')}</div></div>
+<div style="border-inline-start:1px solid var(--line);display:grid">${[['38','زيارات جديدة','var(--ok)'],['112','زيارات متكررة','var(--blue)'],['9','إحالات','var(--red)']].map(([v,l,c])=>`<div style="padding:16px;border-bottom:1px solid var(--line)"><div class="kv">${v}</div><div class="kl"><span class="dot" style="background:${c}"></span>${l}</div></div>`).join('')}</div></div>
+<div class="grid4" style="margin-top:14px">${[['4,820 ر.س','إجمالي الإيرادات','+12%'],['3,140 ر.س','إيرادات الولاء','+8%'],['186 ر.س','القيمة الدائمة للعميل','+4%'],['1 ← 6.4','العائد على الاستثمار','+3%']].map(([v,l,d])=>`<div class="box"><div style="display:flex;justify-content:space-between"><div class="kv">${v}</div><span class="bd ok">${d}</span></div><div class="kl" style="margin-top:6px">${I('info',13)} ${l}</div></div>`).join('')}</div>
+<div class="box" style="margin-top:14px;background:var(--okS);border-color:#86EFAC;color:var(--ok)">كل ريال تستثمره يعود عليك بـ 6.4 ريال</div>
+${['المالية','الزيارات','الأداء','أعضاء البرنامج','إدارة السمعة','شرائح العملاء (RFM)','تحليلات النقاط','تحليلات الإحالة','الخط الزمني المباشر'].map((t,i)=>`<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="chip" style="color:var(--navy);font-weight:600">${t}</span><span style="flex:1;height:1px;background:var(--line)"></span>${I(i?'plus':'chev')}</div>${i===0?`<div class="f2" style="margin-top:12px;gap:14px"><div class="box"><h2>إجمالي الإيرادات</h2>${[['المتكررون','2,410'],['الجدد','1,880'],['الإحالات','260'],['غير معروف','270']].map(([a,b])=>`<div style="display:flex;justify-content:space-between;padding:6px 0">${a}<b>${b} ر.س</b></div>`).join('')}</div><div class="box"><h2>متوسط قيمة الطلب</h2><div class="empty">${I('star',28)}لا توجد بيانات كافية بعد</div></div></div>`:''}`).join('')}${fab}</div>`));
+
+add('البطاقات','القوالب','قائمة البطاقات مع حالتها، وبطاقة "إنشاء بطاقة" بخيارين: من قالب أو من الصفر.',
+app(1,sub('card',['القوالب','العروض','الإعدادات'],0),`<div class="main"><div style="display:flex;gap:30px;flex-wrap:wrap">
+<div><span class="bd ok" style="margin-bottom:8px">● مفعّلة</span><div style="height:450px"><div style="transform:scale(.82);transform-origin:top right">${phone(passStamp('مقهى الرَّكن',6,4,1))}</div></div></div>
+<div><span class="bd gr" style="margin-bottom:8px">إنشاء</span><div style="width:218px;height:444px;border:2px dashed #CBD5E1;border-radius:34px;display:grid;place-items:center;text-align:center;color:var(--mut);background:#fff"><div>${I('plus',34)}<div style="margin:10px 0;font-weight:600;color:var(--navy)">إنشاء بطاقة</div><div style="display:grid;gap:8px"><button class="btn">من قالب</button><button class="btn gh">من الصفر</button></div><p class="sub" style="max-width:160px;margin-top:10px">اختر قالباً جاهزاً حسب نشاطك أو صمم بطاقتك</p></div></div></div></div>${fab}</div>`));
+add('البطاقات','العروض','جدول العروض مع العملاء والاستخدام والإيرادات.',
+app(1,sub('card',['القوالب','العروض','الإعدادات'],1),`<div class="main"><div class="hd"><h1>العروض</h1><button class="btn">إنشاء عرض</button></div><div class="search">بحث ${I('search')}</div><table><tr><th>الاسم</th><th>الوصف</th><th>الحالة</th><th>التاريخ</th><th>العملاء</th><th>مرات الاستخدام</th><th>الإيرادات</th></tr><tr><td>ساعة الهدوء</td><td>نقاط مضاعفة 3–5 عصراً</td><td><span class="bd ok">نشط</span></td><td>01/12 – 31/12</td><td>214</td><td>380</td><td>5,240 ر.س</td></tr></table>${pager(1,1)}${fab}</div>`));
+add('البطاقات','إعدادات البطاقات','قاعدة مكافأة عيد الميلاد عندما يملك العميل أكثر من بطاقة.',
+app(1,sub('card',['القوالب','العروض','الإعدادات'],2),`<div class="main"><h1 style="margin-bottom:14px">الإعدادات</h1><div class="box"><h2>مكافأة عيد الميلاد</h2><p class="sub">اختر البطاقة التي تحصل على مكافأة عيد الميلاد إذا كان لدى العميل بطاقات في أكثر من برنامج.</p>${[['أقدم برنامج','مكافأة واحدة لكل عميل، على بطاقة البرنامج الذي أُنشئ أولاً.'],['آخر بطاقة استُخدمت','مكافأة واحدة على البطاقة المستخدمة مؤخراً.'],['برنامج محدد','مكافأة واحدة على بطاقة برنامج تختاره، وإن لم توجد فعلى آخر بطاقة استُخدمت.'],['كل البرامج','مكافأة منفصلة على كل بطاقة حسب إعداد كل برنامج.']].map(([a,b],i)=>`<div class="rad"><i class="${i?'':'on'}"></i><div><b>${a}</b><div class="sub" style="margin:0">${b}</div></div></div>`).join('')}<button class="btn" style="margin-top:8px">حفظ</button></div>${fab}</div>`));
+
+const bTop=on=>top+`<div class="subbar"><span class="sic">${I('edit',20)}</span><span class="in" style="width:190px;color:var(--ink)">بطاقة أختام ١</span><div class="steps" style="margin-inline-start:14px">${['نوع البطاقة','الإعدادات','التصميم','المعلومات'].map((t,i)=>`<span class="st ${i===on?'on':i<on?'dn':''}">${t}</span>${i<3?'<span class="dash">—</span>':''}`).join('')}</div><span class="tab" style="padding:8px">${I('info',16)}</span><button class="btn am">حفظ ومعاينة</button><span class="tab" style="padding:8px">${I('qr',16)}</span></div>`;
+const pvB=`<div class="pv"><span class="bd gr" style="margin-bottom:12px">● غير مفعّلة</span><div style="display:flex;gap:10px">${phone(passStamp('بطاقة أختام ١',2,8,2))}<div class="osw"><span class="on">${I('apple',16)}</span><span>${I('watch',16)}</span><span>${I('chat',16)}</span></div></div><button class="btn" style="margin-top:14px;width:264px">تفعيل</button><p class="sub">يمكن إصدار 10 بطاقات قبل تفعيل القالب</p></div>`;
+const bBody=inner=>`<div class="wrap">${rail(1)}<div class="cols"><div class="main">${inner}<div style="margin-top:16px;display:flex;gap:8px"><button class="btn gh">رجوع</button><button class="btn">متابعة</button></div>${fab}</div>${pvB}</div></div>`;
+add('منشئ البطاقة','١. نوع البطاقة','ثمانية أنواع بنفس التصنيف (ولاء عالٍ / جذب عملاء)، ومعاينة حية على الجوال مع زر التفعيل.',
+bTop(0)+bBody(`<h1 style="margin-bottom:14px">نوع البطاقة</h1><div class="types">${[['stamp','أختام',1],['crown','مكافآت',1],['mgr','عضوية',1],['pct','خصم',1],['coin','كاش باك',1],['ticket','كوبون',0],['pass','باقة زيارات',0],['gift','بطاقة هدية',0]].map(([i,n,h],k)=>`<div class="ty ${k?'':'on'}">${I(i,26)}<b>${n}</b><span class="bd ${h?'ok':'am'}">${h?'ولاء عالٍ':'جذب عملاء'}</span></div>`).join('')}</div>`));
+add('منشئ البطاقة','٢. الإعدادات','كل إعدادات بطاقة الأختام كما في ملفات المساعدة، بنفس الترتيب.',
+bTop(1)+bBody(`<h1>الإعدادات</h1><div class="box" style="margin-top:12px;padding:4px 16px">
+<div class="sec"><h3>نوع الباركود</h3><div class="in">QR Code ${I('chev')}</div></div>
+<div class="sec"><h3>طريقة جمع الأختام</h3><div style="display:flex;gap:8px"><span class="chip">حسب المبلغ</span><span class="chip on">حسب الزيارة</span><span class="chip">أختام يدوية</span></div><p style="margin-top:8px">ختم واحد عن كل زيارة بغض النظر عن المبلغ.</p></div>
+<div class="sec"><h3>زيارة واحدة فقط في اليوم <span class="tg on"></span></h3></div>
+<div class="sec"><h3>المكافأة</h3><div class="f2"><div class="in" style="color:var(--ink)">قهوة مجانية</div><div class="in">قيمة المكافأة</div></div></div>
+<div class="sec"><h3>الساعات السعيدة <span class="tg"></span></h3><p>فترة تتضاعف فيها الأختام (مع المبلغ أو الزيارة فقط).</p></div>
+<div class="sec"><h3>صلاحية البطاقة</h3><div style="display:flex;gap:8px"><span class="chip on">غير محدودة</span><span class="chip">تاريخ انتهاء</span><span class="chip">مدة بعد الإصدار</span></div></div>
+<div class="sec"><h3>صلاحية الختم</h3><div class="in">غير محدودة ${I('chev')}</div></div>
+<div class="sec"><h3>المواقع</h3><div class="in">أضف عنواناً للتنبيه الجغرافي ${I('plus')}</div></div>
+<div class="sec"><h3>اللغة وصيغة التاريخ</h3><div class="f2"><div class="in" style="color:var(--ink)">العربية ${I('chev')}</div><div class="in" style="color:var(--ink)">DD/MM/YYYY ${I('chev')}</div></div></div>
+<div class="sec"><h3>إدخال مبلغ الشراء عند المسح <span class="tg"></span></h3></div>
+<div class="sec"><h3>نموذج إصدار البطاقة</h3><table style="font-size:12px"><tr><th>الحقل</th><th>إلزامي</th><th>فريد</th><th></th></tr>${[['الاسم',1,0],['رقم الجوال',1,1],['البريد',0,0],['تاريخ الميلاد',0,0]].map(([a,b,c])=>`<tr><td>${a}</td><td><span class="tg ${b?'on':''}"></span></td><td><span class="tg ${c?'on':''}"></span></td><td>${I('trash',15)}</td></tr>`).join('')}</table><button class="btn gh" style="margin-top:8px">${I('plus',14)} إضافة حقل</button></div>
+<div class="sec"><h3>روابط UTM</h3><p>أنشئ رابط تثبيت ورمز QR لكل مصدر تسويقي.</p></div>
+<div class="sec"><h3>رمز الدولة الافتراضي</h3><div class="in en" style="color:var(--ink)">+966</div></div>
+<div class="sec"><h3>سياسة الخصوصية <span class="tg on"></span></h3></div>
+<div class="sec"><h3>الموافقة على التسويق <span class="tg on"></span></h3></div>
+<div class="sec"><h3>زر Google Wallet <span class="tg on"></span></h3></div>
+<div class="sec"><h3>زر التثبيت على الشاشة الرئيسية <span class="tg on"></span></h3></div>
+<div class="sec"><h3>الحدود والمكافآت الترحيبية</h3><div class="f2"><div><div class="lb">أقصى عدد بطاقات (0 = بلا حد)</div><div class="in">0</div></div><div><div class="lb">أقصى أختام يومياً</div><div class="in">0</div></div><div><div class="lb">أختام ترحيبية</div><div class="in">1</div></div><div><div class="lb">أختام عيد الميلاد</div><div class="in">1</div></div></div></div>
+<div class="sec"><h3>كود تحليلات مخصص</h3><div class="in en" style="height:60px">&lt;script&gt;</div></div></div>`));
+add('منشئ البطاقة','٣. التصميم','عدد الأختام، أيقونات الختم، الشعار، الخلفية، وسبعة ألوان، مع معاينة فورية.',
+bTop(2)+bBody(`<h1>التصميم</h1><div class="box" style="margin-top:12px;padding:4px 16px">
+<div class="sec"><h3>عدد الأختام</h3><div class="in" style="color:var(--ink)">10 ${I('chev')}</div></div>
+<div class="sec"><h3>الختم المفعّل وغير المفعّل</h3><div class="f2"><div class="in">${I('star')} اختر أيقونة أو ارفع ملفاً</div><div class="in">${I('star')} اختر أيقونة أو ارفع ملفاً</div></div></div>
+<div class="sec"><h3>الشعار والأيقونة</h3><div class="f2"><div class="in" style="height:80px;justify-content:center">${I('plus')} الشعار</div><div class="in" style="height:80px;justify-content:center">${I('plus')} أيقونة التنبيهات</div></div></div>
+<div class="sec"><h3>خلفية الأختام</h3><div class="in" style="height:70px;justify-content:center">${I('plus')} ارفع صورة</div></div>
+<div class="sec"><h3>الألوان</h3>${[['خلفية البطاقة','#0B192C'],['النص','#FFFFFF'],['خلفية الأختام','#13253D'],['الإطار','#FFFFFF'],['الختم المفعّل','#F59E0B'],['الختم غير المفعّل','#334155'],['خلفية الشريط','#1C3557']].map(([a,c])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">${a}<span style="display:flex;gap:8px;align-items:center"><span class="en sub" style="margin:0">${c}</span><i style="width:26px;height:26px;border-radius:7px;background:${c};border:1px solid var(--line)"></i></span></div>`).join('')}</div>
+<div class="sec"><h3>أسماء الحقول على البطاقة</h3><div class="f2"><div class="in" style="color:var(--ink)">متبقي للمكافأة ${I('chev')}</div><div class="in" style="color:var(--ink)">المكافآت المتاحة ${I('chev')}</div></div></div>
+<div class="sec"><h3>إظهار الشعار في نموذج الإصدار <span class="tg on"></span></h3></div>
+<div class="sec"><h3>إظهار لون الخلفية في نموذج الإصدار <span class="tg on"></span></h3></div></div>`));
+add('منشئ البطاقة','٤. المعلومات','الوصف، الرسائل، المكافآت المتعددة، الإحالة، الروابط، الشروط، وبيانات المُصدر على ظهر البطاقة.',
+bTop(3)+bBody(`<h1>المعلومات</h1><div class="box" style="margin-top:12px;padding:4px 16px">
+${[['وصف البطاقة','اجمع 10 أختام واحصل على قهوة مجانية.'],['طريقة كسب الختم','ختم مع كل زيارة.'],['اسم النشاط','مقهى الرَّكن'],['تفاصيل المكافأة','أي مشروب ساخن بحجم وسط.'],['رسالة كسب ختم','تم إضافة ختم! باقي {n} على مكافأتك.'],['رسالة كسب مكافأة','مبروك! مكافأتك جاهزة.']].map(([a,b])=>`<div class="sec"><h3>${a}</h3><div class="in" style="color:var(--ink)">${b}</div></div>`).join('')}
+<div class="sec"><h3>مكافآت متعددة</h3><div class="in en">3,6,9</div><p style="margin-top:6px">مكافأة عند كل رقم من هذه الأرقام.</p></div>
+<div class="sec"><h3>صرف المكافأة تلقائياً <span class="tg"></span></h3></div>
+<div class="sec"><h3>برنامج الإحالة <span class="tg on"></span></h3><div class="f2"><div><div class="lb">أختام للمُحيل</div><div class="in">1</div></div><div><div class="lb">أختام للعميل الجديد</div><div class="in">1</div></div></div></div>
+<div class="sec"><h3>روابط البطاقة</h3><div class="f2" style="grid-template-columns:120px 1fr 1fr"><div class="in">رابط ${I('chev')}</div><div class="in en">silah.sa/alrukn</div><div class="in">الموقع</div></div></div>
+<div class="sec"><h3>روابط التقييم</h3><div class="f2" style="grid-template-columns:120px 1fr"><div class="in">Google ${I('chev')}</div><div class="in en">g.page/...</div></div></div>
+<div class="sec"><h3>شروط الاستخدام <span class="tg on"></span></h3><div class="in" style="height:60px">نص الشروط</div></div>
+<div class="sec"><h3>بيانات المُصدر</h3><div class="grid3"><div class="in">اسم الشركة</div><div class="in">البريد</div><div class="in">الجوال</div></div></div></div>`));
+add('منشئ البطاقة','حفظ ومعاينة','بعد الحفظ: نافذة فيها رمز QR للبطاقة وزر نسخ الرابط وملف PDF للطباعة.',
+bTop(3)+`<div class="wrap" style="position:relative">${rail(1)}<div class="main"><h1>المعلومات</h1></div><div style="position:absolute;inset:0;background:rgba(11,25,44,.5);display:grid;place-items:center"><div class="box" style="width:420px;text-align:center;padding:26px"><h2 style="font-size:18px">بطاقتك جاهزة</h2><p class="sub">امسح الرمز لتجربة البطاقة على جوالك، أو انسخ الرابط وشاركه.</p><div style="width:180px;height:180px;margin:18px auto;background:repeating-conic-gradient(var(--navy) 0 25%,#fff 0 50%) 0 0/22px 22px;border:10px solid #fff;outline:1px solid var(--line)"></div><div class="in en" style="color:var(--ink)">silah.sa/c/alrukn-stamps</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn full">نسخ الرابط</button><button class="btn gh full">تحميل PDF للطباعة</button></div></div></div></div>`);
+
+add('العملاء','قاعدة العملاء','نفس الأرقام الأربعة، فلاتر الشرائح، والجدول بنفس الأعمدة.',
+app(2,sub('users',['العملاء','التقييمات'],0,`<span class="tab" style="padding:8px">${I('info',16)}</span>`),`<div class="main"><div class="hd"><h1>قاعدة العملاء</h1><div style="display:flex;gap:8px"><button class="btn gh">تصدير</button><button class="btn gh">استيراد</button><button class="btn">إضافة عملاء</button></div></div>
+<div class="grid4"><div class="box"><div class="kv">1,248</div><div class="kl">إجمالي العملاء</div></div><div class="box"><div class="kv">1,102</div><div class="kl">بطاقات مثبتة</div></div><div class="box"><div class="kv">5,930</div><div class="kl">عمليات على البطاقات</div></div><div class="box"><div class="kv" style="color:var(--amber)">★★★★★</div><div class="kl">تقييم العملاء</div></div></div>
+<div class="box" style="margin:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="chip">فلاتري</span><span class="chip">شرائحي</span><span class="chip">الحالة</span><span class="chip">الولاء</span><span class="chip">شرائح RFM</span><span class="chip">التواصل</span><span class="chip">${I('plus',14)}</span>${I('gear',16)}</div>
+<div style="display:flex;gap:10px;margin-bottom:10px"><button class="btn gh">إجراءات ${I('chev',14)}</button><div class="in" style="flex:1">بحث ${I('search')}</div></div>
+<div style="overflow-x:auto"><table><tr><th></th><th>الاسم</th><th>تاريخ الإضافة</th><th>الميلاد</th><th>الجوال</th><th>التقييم</th><th>UTM</th><th>الجهاز</th><th>بطاقات العميل</th><th>الشريحة</th></tr>
+${[['سارة العتيبي','02/12/2026','14/03','+966 55 *** 4410','★5','instagram','iPhone','أختام 6/10','أبطال','ok'],['فهد القحطاني','28/11/2026','02/08','+966 50 *** 2281','—','store','Android','كاش باك 42 ر.س','يحتاج اهتمام','am'],['نورة الشمري','20/11/2026','21/01','+966 54 *** 9032','★4','referral','iPhone','أختام 2/10','مبتدئ','gr']].map(r=>`<tr><td><input type="checkbox"></td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="en">${r[3]}</td><td>${r[4]}</td><td class="en">${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td><span class="bd ${r[9]}">${r[8]}</span></td></tr>`).join('')}</table></div>${pager(3,3)}${fab}</div>`));
+add('العملاء','التقييمات','تقييمات العملاء بعد الزيارة.',
+app(2,sub('users',['العملاء','التقييمات'],1),`<div class="main"><h1 style="margin-bottom:14px">التقييمات</h1><table><tr><th>العميل</th><th>التاريخ</th><th>التقييم</th><th>التعليق</th><th>البطاقة</th></tr><tr><td>سارة العتيبي</td><td>03/12/2026</td><td style="color:var(--amber)">★★★★★</td><td>خدمة سريعة وقهوة ممتازة</td><td>أختام</td></tr><tr><td>خالد الدوسري</td><td>01/12/2026</td><td style="color:var(--amber)">★★☆☆☆</td><td>الانتظار طويل وقت الذروة</td><td>أختام</td></tr></table>${pager(2,2)}${fab}</div>`));
+
+const mTabs=['الوارد','الحملات','إرسال تنبيه','تنبيهات تلقائية','قواعد تنبيه مخصصة'];
+add('الرسائل','الوارد','أربعة أعمدة: المجلدات، المحادثات، المحادثة، التفاصيل.',
+app(3,sub('chat',mTabs,0),`<div class="main" style="padding:0"><div class="inbox"><div><div class="hd"><h1>الوارد</h1>${I('search')}</div>${['محادثاتك','المفضلة','المرسلة','المستلمة','المقروءة','غير المقروءة','تم الرد'].map((a,i)=>`<div class="fold ${i?'':'on'}">${a}<span>0</span></div>`).join('')}</div><div><h2>محادثاتك</h2><div class="empty">${I('chat',26)}لا توجد محادثات</div></div><div><div class="empty" style="height:100%">${I('chat',26)}اختر محادثة</div></div><div><div class="empty" style="height:100%">${I('chat',26)}لا توجد تفاصيل</div></div></div>${fab}</div>`));
+add('الرسائل','الحملات','أرصدة القنوات، تنبيه ربط مزود الرسائل، وجدول الحملات.',
+app(3,sub('chat',mTabs,1),`<div class="main"><div class="hd"><h1>الحملات</h1><button class="btn gh">إنشاء حملة</button></div><div class="grid4"><div class="box"><div class="kv">1,248</div><div class="kl">عملاء في القاعدة</div></div><div class="box"><div class="kv">مجاني</div><div class="kl">التنبيهات وتنبيهات الويب</div></div><div class="box"><div class="kv" style="color:#94A3B8">لا بيانات</div><div class="kl">رصيد SMS</div></div><div class="box"><div class="kv" style="color:var(--red)">0/0</div><div class="kl">رصيد البريد</div></div></div><div class="box" style="margin:14px 0;background:var(--amber);border-color:var(--amber);color:var(--navy)">لإنشاء حملات، اربط مزود SMS أو بريد من الإعدادات. <u>ربط</u></div><div class="search">بحث ${I('search')}</div><table><tr><th>الاسم</th><th>تاريخ الإنشاء</th><th>المستلمون</th><th>نوع الحملة</th><th>الحالة</th></tr></table>${pager(0,0)}${fab}</div>`));
+add('الرسائل','إرسال تنبيه','اختيار البطاقة والجمهور والجدولة والنص، ومعاينة على شاشة القفل.',
+app(3,sub('chat',mTabs,2),`<div class="cols"><div class="main"><h1>إرسال تنبيه <span class="bd bl">مجاني!</span></h1><p class="sub">تظهر الرسالة على شاشة قفل جوال العميل وفي ظهر البطاقة.</p><div class="box" style="margin-top:14px"><h2>إرسال تنبيه</h2><div class="in" style="margin-top:12px">البطاقة ${I('chev')}</div><div class="f2" style="margin-top:12px"><button class="btn">كل العملاء</button><button class="btn gh">شريحة محددة</button></div><p class="sub" style="text-align:center">سيستلم 1,102 عميل رسالتك.</p><div class="rad"><i></i>جدولة</div><div class="in" style="height:90px;align-items:flex-start">نص الرسالة *</div><button class="btn am" style="margin-top:12px">إرسال</button></div><div class="box" style="margin-top:14px"><h2>السجل</h2><div class="empty">أرسل أول تنبيه</div></div>${fab}</div>${pvPush()}</div>`));
+add('الرسائل','تنبيهات تلقائية','اختر البطاقة ثم فعّل الرسائل الجاهزة: عيد الميلاد، طلب التقييم، دعوة العودة، اكتمال المكافأة.',
+app(3,sub('chat',mTabs,3),`<div class="cols"><div class="main"><h1>تنبيهات تلقائية <span class="bd bl">مجاني!</span></h1><p class="sub">رسائل تلقائية تكافئ العميل في المناسبات، وتجمع التقييمات، وتدعوه للعودة.</p><div class="in" style="margin:14px 0">بطاقة أختام ١ ${I('chev')}</div>${[['تهنئة عيد الميلاد','قبل 3 أيام'],['طلب تقييم بعد الزيارة','بعد ساعتين'],['دعوة للعودة','بعد 21 يوماً بلا زيارة'],['المكافأة جاهزة','فور اكتمال الأختام']].map(([a,b],i)=>`<div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center"><div><b>${a}</b><div class="sub" style="margin:0">${b}</div></div><span class="tg ${i<2?'on':''}"></span></div>`).join('')}${fab}</div>${pvPush()}</div>`));
+add('الرسائل','قواعد تنبيه مخصصة','الحدث ← المدة بعده ← الرسالة، بنفس الأحداث الثلاثة عشر.',
+app(3,sub('chat',mTabs,4),`<div class="cols"><div class="main"><h1>قواعد تنبيه مخصصة <span class="bd bl">مجاني!</span></h1><p class="sub">أضف قواعدك الخاصة: اختر الحدث، والوقت بعده، والرسالة التي تُرسل.</p><div class="box" style="margin-top:14px"><h2>إضافة قاعدة</h2><p class="sub">إعداد قاعدة التنبيه</p><div class="in" style="margin-top:10px;color:var(--ink);border-color:var(--navy)">اختر الحدث الذي يبدأ التنبيه ${I('chev')}</div><div style="border:1px solid var(--line);border-radius:9px;margin-top:4px">${['دخول شريحة RFM','ترقية مستوى البطاقة','الوصول لعدد نقاط','نقاط قاربت على الانتهاء','انتهاء مدة البطاقة','تثبيت البطاقة','إرسال تقييم','إضافة إحالة','الوصول لعدد مكافآت','استخدام عدد مكافآت','الوصول لعدد أختام','أختام قاربت على الانتهاء','تذكير بالزيارة القادمة'].map((t,i)=>`<div style="padding:8px 12px;${i===5?'background:#F1F5F9':''}">${t}</div>`).join('')}</div></div>${fab}</div>${pvPush()}</div>`));
+
+add('الأتمتة','الأتمتة','قائمة الأتمتة مع الحالة وأزرار: تعديل، تشغيل، نسخ، مشاركة، حذف.',
+app(4,'',`<div class="main"><div class="hd"><h1>الأتمتة</h1><button class="btn">إنشاء أتمتة</button></div><div class="search">بحث ${I('search')}</div><table><tr><th>الاسم</th><th>تاريخ الإنشاء</th><th>عدد المحفزات</th><th>الحالة</th><th></th></tr><tr><td>توصيل البطاقة</td><td>05/12/2026 13:32</td><td>0</td><td><span class="bd red">تحتاج إعداد</span></td><td><span style="display:flex;gap:6px">${['edit','play','copy','share','trash'].map(n=>`<span class="chip" style="padding:6px">${I(n,15)}</span>`).join('')}</span></td></tr></table>${pager(1,1)}${fab}</div>`));
+add('المواقع','المواقع','تنبيه جغرافي ضمن 100 متر، حد المواقع حسب الباقة، ومعاينة.',
+app(5,'',`<div class="cols"><div class="main"><h1>المواقع <span class="bd bl">تنبيه جغرافي ضمن 100 متر</span></h1><p class="sub">باقتك تتيح <b>10 مواقع</b>. ضمن 100 متر من الموقع يرى العميل رسالتك على شاشة القفل.</p><button class="btn full" style="margin-top:16px">إضافة موقع</button><div class="box" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center"><div><b>فرع العليا</b><div class="sub" style="margin:0">طريق الملك فهد، الرياض</div></div><span style="display:flex;gap:6px"><span class="chip" style="padding:6px">${I('edit',15)}</span><span class="chip" style="padding:6px">${I('trash',15)}</span></span></div>${fab}</div>${pvPush('<p class="sub" style="margin-top:10px">التنبيه الجغرافي متاح لأجهزة iPhone فقط</p>')}</div>`));
+add('الموظفون','الموظفون','حسابات الماسح لكل موظف أو جهاز، مع رابط تطبيق الماسح والتقرير.',
+app(6,'',`<div class="main"><div class="hd"><h1>الموظفون</h1><div style="display:flex;gap:10px;align-items:center"><span style="display:flex;gap:6px;align-items:center;text-decoration:underline">${I('card',16)} تطبيق الماسح</span><button class="btn gh">تحميل التقرير</button><button class="btn">إضافة موظف</button></div></div><div class="search">بحث ${I('search')}</div><table><tr><th>الاسم</th><th>تاريخ الإنشاء</th><th>ملاحظات</th><th>الموقع</th><th>الحالة</th><th></th></tr><tr><td>كاشير ١</td><td>05/12/2026</td><td>جهاز الكاشير الرئيسي</td><td>فرع العليا</td><td><span class="bd ok">نشط</span></td><td>${I('edit',15)}</td></tr></table>${pager(1,1)}${fab}</div>`));
+
+const sTabs=['الباقة','الإعدادات الشخصية','التكاملات','الخدمات','Webhooks','RFM','الإشعارات'];
+add('الإعدادات','الباقة','الباقة الحالية وموعد الدفع، ثم بطاقات الباقات.',
+app(7,sub('gear',sTabs,0),`<div class="main"><div class="hd"><h1>الباقة</h1><span class="chip">سجل المدفوعات</span></div><div class="f2" style="gap:14px"><div class="box"><div style="display:flex;justify-content:space-between" class="kl"><span>الباقة</span><span>السعر</span></div><div style="display:flex;justify-content:space-between;margin-top:10px"><div><div class="kv">الأعمال (تجربة)</div><div class="kl">دفع سنوي</div></div><div><div class="kv">229 ر.س</div><div class="kl">شهرياً</div></div></div></div><div class="box"><div class="kl">موعد الدفع القادم</div><div style="display:flex;gap:30px;margin:10px 0"><div><div class="kv en">19/12/2026</div><div class="kl">التاريخ</div></div><div><div class="kv">14</div><div class="kl">يوماً متبقياً</div></div></div><button class="btn">تمديد</button></div></div><div class="grid3" style="margin-top:14px">${[['البداية','للمشاريع الصغيرة التي تخطط للنمو','59'],['النمو','للمشاريع التي لديها أكثر من نقطة بيع','119'],['الأعمال','للمشاريع التي تريد الريادة في سوقها','229']].map(([a,b,p])=>`<div class="box"><h2 style="font-size:18px">${a}</h2><p class="sub">${b}</p><div class="kv" style="margin:10px 0">من ${p} ر.س <small class="kl">/ شهرياً</small></div><button class="btn full">اشترك</button></div>`).join('')}</div>${fab}</div>`));
+add('الإعدادات','الإعدادات الشخصية','بيانات الحساب والشركة واللغة والمنطقة الزمنية والعملة.',
+app(7,sub('gear',sTabs,1),`<div class="main"><h1 style="margin-bottom:14px">الإعدادات الشخصية</h1><div style="display:grid;grid-template-columns:260px 1fr;gap:14px"><div class="box" style="text-align:center"><div style="width:180px;height:180px;border-radius:50%;background:#E2E8F0;margin:10px auto;display:grid;place-items:center;color:var(--mut)">${I('plus',30)}</div><b>اسم المستخدم</b><div class="sub">البريد الإلكتروني</div></div><div class="box"><div class="f2">${['الاسم الأول *','صيغة التاريخ','اسم العائلة *','الدولة: السعودية','معلومات التواصل','اللغة: العربية','اسم الشركة','المنطقة الزمنية: الرياض','البريد *','العملة: ريال سعودي','الجوال *','فئة النشاط','كلمة المرور','تأكيد كلمة المرور'].map(t=>`<div class="in">${t}</div>`).join('')}</div><div style="display:flex;justify-content:space-between;margin-top:14px"><button class="btn">حفظ</button><button class="btn gh" style="color:var(--red)">حذف الحساب</button></div></div></div>${fab}</div>`));
+add('الإعدادات','التكاملات','عدد التكاملات المتاحة، مفتاح API مع نسخ، والتطبيقات النشطة.',
+app(7,sub('gear',sTabs,2),`<div class="main"><h1 style="margin-bottom:14px">التكاملات</h1><div class="f2" style="gap:14px"><div class="box"><div class="kl" style="display:flex;justify-content:space-between"><span>الباقة</span><span>المتاح</span></div><div style="display:flex;justify-content:space-between;margin-top:10px"><div class="kv">الأعمال</div><div class="kv">3</div></div></div><div class="box"><div class="kl">مفتاح API</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><div class="kv en" style="font-size:20px">sk_••••••••••••</div><button class="btn">نسخ</button></div></div></div><h2 style="margin:18px 0 10px">التطبيقات النشطة</h2><table><tr><th>الاسم</th><th>رقم القالب</th><th>قاعدة الإضافة</th><th>قنوات التوصيل</th></tr></table>${fab}</div>`));
+add('الإعدادات','الخدمات','ربط مزودي SMS والبريد وتيليجرام بحساب التاجر الخاص.',
+app(7,sub('gear',sTabs,3),`<div class="main"><h1 style="margin-bottom:14px">الخدمات</h1><div class="in" style="margin-bottom:14px">ابحث عن خدمة ${I('search')}</div><div class="grid3">${[['Twilio SMS','اربط حساب Twilio لاسم مرسل خاص. تكلفة الرسائل حسب المزود.'],['Mailgun','اربط حساب Mailgun لاسم مرسل خاص للبريد.'],['SMTP مخصص','اربط خادم بريدك الخاص.'],['بوت تيليجرام','اربط البوت لاستلام التقارير.'],['Resend','اربط حساب Resend لإرسال البريد.'],['Unifonic SMS','مزود رسائل محلي في السعودية (إضافة لصِلة).']].map(([a,b])=>`<div class="box" style="display:flex;flex-direction:column;gap:10px;min-height:170px"><h2>${a}</h2><p class="sub" style="flex:1">${b}</p><button class="btn full">ربط الحساب</button></div>`).join('')}</div>${fab}</div>`));
+add('الإعدادات','Webhooks','إضافة روابط تستقبل أحداث المنصة.',
+app(7,sub('gear',sTabs,4),`<div class="main"><div class="hd"><h1>Webhooks</h1><button class="btn">إضافة Webhook</button></div><table><tr><th>الرابط</th><th>الحالة</th><th>عدد الأحداث</th></tr></table>${pager(0,0)}${fab}</div>`));
+add('الإعدادات','RFM','تسع شرائح بحدود التكرار وعدد الأيام منذ آخر زيارة.',
+app(7,sub('gear',sTabs,5),`<div class="main"><h1>إعدادات RFM</h1><p class="sub">التكرار = عدد الزيارات. الحداثة = عدد الأيام منذ آخر شراء.</p><div class="box" style="margin:12px 0">تغيير الإعدادات يعيد حساب كل الشرائح</div><div class="grid3">${[['يحتاج اهتمام',8,12,61,90],['منتظم',8,12,31,60],['أبطال',8,12,0,30],['معرّض للخسارة',3,7,61,90],['متوسط',3,7,31,60],['في نمو',3,7,0,30],['خامل',1,2,61,90],['غير مؤكد',1,2,31,60],['مبتدئ',1,2,0,30]].map(([n,a,b,c,d])=>`<div class="box"><h2>RFM - ${n}</h2><div class="f2" style="margin-top:8px">${[['التكرار من',a],['التكرار إلى',b],['الحداثة من',c],['الحداثة إلى',d]].map(([l,v])=>`<div><div class="lb" style="margin-top:4px">${l}</div><div class="in" style="color:var(--ink)">${v}</div></div>`).join('')}</div><button class="btn full" style="margin-top:10px">حفظ</button></div>`).join('')}</div>${fab}</div>`));
+add('الإعدادات','الإشعارات','تقرير أسبوعي للتاجر وإشعارات العملاء.',
+app(7,sub('gear',sTabs,6),`<div class="main"><h1 style="margin-bottom:14px">الإشعارات</h1><div class="box"><h2>إشعاراتك</h2><div style="display:flex;justify-content:space-between;padding:10px 0">التقرير الأسبوعي (بريد)<span class="tg on"></span></div><div style="display:flex;justify-content:space-between;padding:10px 0">التقرير الأسبوعي (تيليجرام)<span class="tg"></span></div><p class="sub">لاستلام التقرير عبر تيليجرام اربط البوت بحساب شركتك.</p><h2 style="margin-top:16px">إشعارات العملاء</h2><div style="display:flex;justify-content:space-between;padding:10px 0">رسائل البريد التشغيلية<span class="tg on"></span></div></div>${fab}</div>`));
+
+add('تطبيق الجوال','الماسح والعميل','تطبيق الماسح للموظف (تطبيق ويب يُضاف للشاشة الرئيسية)، ونموذج إصدار البطاقة، والبطاقة في المحفظة.',
+`<div class="mobs">
+<div>${phone(`<div style="text-align:center;padding-top:40px"><div class="mk" style="margin:0 auto 10px;width:52px;height:52px;font-size:26px">ص</div><b style="color:var(--navy);font-size:17px">ماسح صِلة</b><p class="sub">سجّل الدخول بحساب الموظف</p><div class="in" style="margin-top:20px">البريد</div><div class="in" style="margin-top:8px">كلمة المرور</div><button class="btn full" style="margin-top:14px">تسجيل الدخول</button><p class="sub" style="margin-top:14px;font-size:11px">حساب واحد لكل جهاز لتجنب الخروج التلقائي</p></div>`)}<p class="cap">١. دخول الماسح</p></div>
+<div>${phone(`<div style="padding-top:10px"><b style="color:var(--navy)">فرع العليا</b><p class="sub">كاشير ١</p><button class="btn am full" style="height:150px;margin-top:20px;font-size:20px;flex-direction:column">${I('cam',40)}مسح</button><div class="f2" style="margin-top:14px"><div class="box" style="padding:10px"><div class="kv" style="font-size:20px">38</div><div class="kl">مسح اليوم</div></div><div class="box" style="padding:10px"><div class="kv" style="font-size:20px">4</div><div class="kl">مكافآت</div></div></div><div class="in" style="margin-top:12px">بحث برقم الجوال ${I('search')}</div></div>`)}<p class="cap">٢. الشاشة الرئيسية</p></div>
+<div>${phone(`<div class="scan"></div><div class="sq"></div><div style="position:absolute;top:56px;width:100%;text-align:center;color:#fff;font-size:13px;left:0">وجّه الكاميرا إلى رمز البطاقة</div><div class="sheet"><div style="display:flex;justify-content:space-between"><b style="color:var(--navy)">سارة العتيبي</b><span class="bd ok">صالحة</span></div><p class="sub">بطاقة أختام · 6 من 10</p><div class="stp" style="margin-top:8px"><span>−</span><div style="text-align:center"><b style="font-size:20px;color:var(--navy)">1</b><div class="kl">ختم</div></div><span>＋</span></div><div class="lb">مبلغ الشراء (اختياري)</div><div class="in">0.00 ر.س</div><div class="f2" style="margin-top:10px"><button class="btn am">إضافة</button><button class="btn gh">صرف مكافأة</button></div></div>`)}<p class="cap">٣. المسح وإضافة الختم</p></div>
+<div>${phone(`<div style="text-align:center"><div class="mk" style="margin:0 auto 6px">ص</div><b style="color:var(--navy)">مقهى الرَّكن</b><p class="sub" style="font-size:11px">القهوة العاشرة علينا</p></div><div class="lb">الاسم *</div><div class="in">الاسم الكامل</div><div class="lb">رقم الجوال *</div><div class="in en">+966</div><div class="lb">تاريخ الميلاد</div><div class="in">يوم / شهر</div><p style="font-size:10.5px;color:var(--mut);margin:8px 0"><input type="checkbox" checked> أوافق على سياسة الخصوصية</p><button class="btn full" style="margin-bottom:6px">${I('apple',14)} أضف إلى Apple Wallet</button><button class="btn gh full" style="margin-bottom:6px">أضف إلى Google Wallet</button><button class="btn gh full">ثبّت على الشاشة الرئيسية</button>`)}<p class="cap">٤. نموذج إصدار البطاقة للعميل</p></div>
+<div>${phone(passStamp('مقهى الرَّكن',7,3,0)+`<div class="notif" style="margin-top:12px"><div class="nh"><span>مقهى الرَّكن</span><span>الآن</span></div>تم إضافة ختم. باقي 3 أختام على قهوتك المجانية.</div>`)}<p class="cap">٥. البطاقة في المحفظة بعد المسح</p></div>
+</div>`);
+
+const sw=document.getElementById('sw'),fr=document.getElementById('frame'),nt=document.getElementById('note');
+let g='';S.forEach((s,i)=>{if(s.g!==g){g=s.g;sw.insertAdjacentHTML('beforeend',`<b>${g}</b>`)}const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>show(i);sw.appendChild(b)});
+const btns=[...sw.querySelectorAll('button')];
+function show(i){fr.innerHTML=S[i].html;nt.textContent=S[i].note;btns.forEach((b,j)=>b.classList.toggle('on',i===j));try{localStorage.setItem('silah-mock',i)}catch(e){}window.scrollTo(0,0)}
+let start=0;try{start=+localStorage.getItem('silah-mock')||0}catch(e){}show(Math.min(start,S.length-1));
+}
+</script>
+</body>
+</html>

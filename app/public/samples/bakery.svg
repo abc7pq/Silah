@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 300" width="900" height="300" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bk-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4522"/>
+      <stop offset="0.6" stop-color="#3d2511"/>
+      <stop offset="1" stop-color="#21130a"/>
+    </linearGradient>
+    <radialGradient id="bk-warm" cx="0.3" cy="0.05" r="0.7">
+      <stop offset="0" stop-color="#ffd58f" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffd58f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bk-board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b98450"/>
+      <stop offset="0.35" stop-color="#8c5c33"/>
+      <stop offset="1" stop-color="#3b2312"/>
+    </linearGradient>
+    <radialGradient id="bk-crust" cx="0.4" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#f2c378"/>
+      <stop offset="0.45" stop-color="#cf8a3c"/>
+      <stop offset="0.85" stop-color="#8e4f1c"/>
+      <stop offset="1" stop-color="#5b2e0e"/>
+    </radialGradient>
+    <radialGradient id="bk-seg" cx="0.45" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffd98e"/>
+      <stop offset="0.5" stop-color="#e2a04a"/>
+      <stop offset="1" stop-color="#9a5418"/>
+    </radialGradient>
+    <linearGradient id="bk-ear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe6bd"/>
+      <stop offset="1" stop-color="#d99d52"/>
+    </linearGradient>
+    <radialGradient id="bk-mid" cx="0.5" cy="1" r="0.6">
+      <stop offset="0" stop-color="#000" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bk-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.45" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
+    </linearGradient>
+    <radialGradient id="bk-vig" cx="0.5" cy="0.45" r="0.78">
+      <stop offset="0.58" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
+    </radialGradient>
+    <filter id="bk-b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="bk-b6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="bk-b14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <g id="bk-croissant">
+      <ellipse cx="0" cy="34" rx="112" ry="12" fill="#000" opacity="0.6" filter="url(#bk-b6)"/>
+      <path d="M-112 30 C-108 4 -66 -38 0 -40 C66 -38 108 4 112 30 C104 34 92 32 80 24 C60 14 40 20 28 26 C12 32 -12 32 -28 26 C-40 20 -60 14 -80 24 C-92 32 -104 34 -112 30 Z" fill="url(#bk-seg)"/>
+      <path d="M-112 30 C-104 34 -92 32 -80 24 C-60 14 -40 20 -28 26 C-12 32 12 32 28 26 C40 20 60 14 80 24 C92 32 104 34 112 30 C100 40 60 34 0 36 C-60 34 -100 40 -112 30 Z" fill="#7a3f12" opacity="0.7"/>
+      <g fill="none" stroke="#7a3f12" stroke-width="2.2" stroke-linecap="round" opacity="0.75">
+        <path d="M-88 -6 C-80 4 -78 14 -82 24"/>
+        <path d="M-60 -26 C-50 -8 -46 8 -50 20"/>
+        <path d="M-26 -38 C-18 -14 -16 8 -20 28"/>
+        <path d="M26 -38 C18 -14 16 8 20 28"/>
+        <path d="M60 -26 C50 -8 46 8 50 20"/>
+        <path d="M88 -6 C80 4 78 14 82 24"/>
+      </g>
+      <g fill="none" stroke="#fff1c8" stroke-width="3" stroke-linecap="round" opacity="0.5">
+        <path d="M-74 -14 C-68 -6 -66 2 -66 8"/>
+        <path d="M-42 -32 C-34 -18 -32 -6 -32 6"/>
+        <path d="M-6 -38 C2 -36 6 -20 4 -4"/>
+        <path d="M42 -32 C34 -18 32 -6 32 6"/>
+        <path d="M74 -14 C68 -6 66 2 66 8"/>
+      </g>
+      <ellipse cx="-10" cy="-26" rx="30" ry="7" fill="#fff6dc" opacity="0.35" filter="url(#bk-b2)"/>
+    </g>
+  </defs>
+
+  <rect width="900" height="300" fill="url(#bk-bg)"/>
+  <rect width="900" height="300" fill="url(#bk-warm)"/>
+
+  <!-- blurred bakery shelves with loaves -->
+  <g filter="url(#bk-b14)">
+    <rect x="0" y="62" width="900" height="8" fill="#a77441" opacity="0.6"/>
+    <rect x="0" y="140" width="900" height="8" fill="#a77441" opacity="0.5"/>
+    <ellipse cx="120" cy="44" rx="50" ry="20" fill="#c98a45" opacity="0.7"/>
+    <ellipse cx="240" cy="48" rx="40" ry="16" fill="#b57634" opacity="0.7"/>
+    <ellipse cx="460" cy="40" rx="60" ry="22" fill="#d39550" opacity="0.6"/>
+    <ellipse cx="700" cy="46" rx="44" ry="18" fill="#c2803b" opacity="0.7"/>
+    <ellipse cx="820" cy="42" rx="50" ry="20" fill="#d9a05a" opacity="0.6"/>
+    <ellipse cx="360" cy="122" rx="56" ry="20" fill="#b9793a" opacity="0.6"/>
+    <ellipse cx="560" cy="124" rx="44" ry="18" fill="#c88a46" opacity="0.6"/>
+  </g>
+  <g filter="url(#bk-b6)">
+    <circle cx="80" cy="100" r="10" fill="#ffe3a8" opacity="0.45"/>
+    <circle cx="640" cy="96" r="14" fill="#ffd690" opacity="0.4"/>
+    <circle cx="760" cy="110" r="9" fill="#fff0c8" opacity="0.5"/>
+    <circle cx="300" cy="96" r="8" fill="#ffe8b8" opacity="0.45"/>
+  </g>
+
+  <!-- floured wooden board -->
+  <path d="M0 176 L900 166 L900 300 L0 300 Z" fill="url(#bk-board)"/>
+  <g stroke="#4f2f16" stroke-width="1.2" fill="none" opacity="0.35">
+    <path d="M0 196 C260 188 520 196 900 184"/>
+    <path d="M0 228 C300 218 600 230 900 214"/>
+    <path d="M0 262 C260 254 640 266 900 248"/>
+  </g>
+  <path d="M0 176 L900 166 L900 169 L0 179 Z" fill="#f2c890" opacity="0.5"/>
+  <g fill="#fff8ea" filter="url(#bk-b6)">
+    <ellipse cx="200" cy="238" rx="140" ry="22" opacity="0.35"/>
+    <ellipse cx="470" cy="226" rx="90" ry="14" opacity="0.3"/>
+    <ellipse cx="720" cy="240" rx="150" ry="20" opacity="0.28"/>
+  </g>
+  <g fill="#fffaf0" opacity="0.7">
+    <circle cx="360" cy="214" r="1.6"/><circle cx="388" cy="230" r="1.2"/><circle cx="412" cy="208" r="1.4"/><circle cx="436" cy="244" r="1.1"/><circle cx="466" cy="218" r="1.7"/><circle cx="492" cy="236" r="1.2"/><circle cx="520" cy="212" r="1.4"/><circle cx="548" cy="246" r="1.1"/><circle cx="574" cy="222" r="1.5"/><circle cx="452" cy="262" r="1.2"/><circle cx="510" cy="270" r="1"/><circle cx="330" cy="256" r="1.3"/><circle cx="600" cy="258" r="1.2"/>
+  </g>
+
+  <!-- scored batard loaf -->
+  <ellipse cx="190" cy="250" rx="160" ry="16" fill="#000" opacity="0.55" filter="url(#bk-b6)"/>
+  <path d="M42 214 C40 170 110 140 200 140 C290 140 344 170 340 210 C336 244 280 254 190 254 C100 254 44 246 42 214 Z" fill="url(#bk-crust)"/>
+  <g fill="url(#bk-ear)" stroke="#8a4a18" stroke-width="1.2" stroke-opacity="0.5">
+    <path d="M86 186 C100 162 126 152 150 150 C134 162 116 176 100 194 Z"/>
+    <path d="M150 182 C166 160 194 150 218 148 C200 160 182 174 164 192 Z"/>
+    <path d="M216 182 C234 162 262 154 286 156 C266 166 248 178 230 194 Z"/>
+  </g>
+  <g fill="#fffaf0" opacity="0.6" filter="url(#bk-b2)">
+    <ellipse cx="120" cy="170" rx="22" ry="5" transform="rotate(-18 120 170)"/>
+    <ellipse cx="190" cy="160" rx="24" ry="5" transform="rotate(-12 190 160)"/>
+    <ellipse cx="258" cy="164" rx="22" ry="5" transform="rotate(-8 258 164)"/>
+  </g>
+  <path d="M70 200 C110 160 260 148 320 188" stroke="#fff4d6" stroke-width="3" fill="none" opacity="0.25" filter="url(#bk-b2)"/>
+
+  <!-- wheat stalk -->
+  <g transform="translate(372 212) rotate(-14)">
+    <path d="M0 0 L190 0" stroke="#d9ae68" stroke-width="2.5"/>
+    <g fill="#e8bf74" stroke="#a87534" stroke-width="0.8">
+      <ellipse cx="150" cy="-6" rx="8" ry="4" transform="rotate(-30 150 -6)"/>
+      <ellipse cx="150" cy="6" rx="8" ry="4" transform="rotate(30 150 6)"/>
+      <ellipse cx="164" cy="-6" rx="8" ry="4" transform="rotate(-30 164 -6)"/>
+      <ellipse cx="164" cy="6" rx="8" ry="4" transform="rotate(30 164 6)"/>
+      <ellipse cx="178" cy="-5" rx="8" ry="4" transform="rotate(-30 178 -5)"/>
+      <ellipse cx="178" cy="5" rx="8" ry="4" transform="rotate(30 178 5)"/>
+      <ellipse cx="194" cy="0" rx="8" ry="4"/>
+    </g>
+    <g stroke="#e9c88a" stroke-width="0.8" opacity="0.8">
+      <path d="M150 -6 L176 -22"/><path d="M164 -6 L192 -20"/><path d="M178 -5 L208 -16"/><path d="M194 0 L222 -4"/>
+    </g>
+  </g>
+
+  <!-- croissants -->
+  <use xlink:href="#bk-croissant" transform="translate(690 214) rotate(-6)"/>
+  <use xlink:href="#bk-croissant" transform="translate(800 170) rotate(10) scale(0.78)"/>
+  <use xlink:href="#bk-croissant" transform="translate(588 250) rotate(14) scale(0.55)"/>
+
+  <!-- crumbs -->
+  <g fill="#d99a4e">
+    <circle cx="560" cy="276" r="2.5"/><circle cx="620" cy="282" r="2"/><circle cx="854" cy="262" r="2.4"/><circle cx="530" cy="238" r="1.8"/>
+  </g>
+
+  <rect width="900" height="300" fill="url(#bk-mid)"/>
+  <rect width="900" height="300" fill="url(#bk-shade)"/>
+  <rect width="900" height="300" fill="url(#bk-vig)"/>
+</svg>

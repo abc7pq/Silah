@@ -1,0 +1,443 @@
+/* Scan only src/ for class names. Build output (.next, .next-perf) and dev logs hold HTML-escaped class strings
+   (HTML-escaped quotes inside url(...) arbitrary values) that Tailwind would turn into invalid url() rules, breaking every page's CSS. */
+@import "tailwindcss" source(none);
+@source "../";
+
+:root {
+  --silah-navy: #0E3B43;
+  --silah-navy2: #145059;
+  --silah-amber: #D9A441;
+  --silah-white: #FFFFFF;
+  --silah-surface: #F7F3EA;
+  --silah-text: #13252A;
+  /* brand v2 "حلقة الوصل" (2026-12-06): teal #0E3B43, gold #D9A441, sea #1F7A74, mint #8FD3C8, sand #F7F3EA.
+     The token names navy/amber are kept so every existing utility (bg-navy, text-amber-800 …) follows the new palette. */
+  --silah-sea: #1F7A74;
+  --silah-mint: #8FD3C8;
+}
+
+/* Colour tokens are NOT inlined so that a scope (.hc) can override them. */
+@theme {
+  --color-navy: #0E3B43;
+  --color-navy2: #145059;
+  --color-amber: #D9A441;
+  --color-amber-soft: #F6ECD5;
+  --color-sea: #1F7A74;
+  --color-mint: #8FD3C8;
+  /* Tailwind's amber scale re-tuned to the brand gold, so amber-50 … amber-900 utilities stay on-brand.
+     Text pairs keep AA: amber-800 on amber-soft 7.6:1, amber-700 on white 5.6:1. */
+  --color-amber-50: #FBF6EA;
+  --color-amber-100: #F6ECD5;
+  --color-amber-200: #EDD9AC;
+  --color-amber-300: #E8C27A;
+  --color-amber-400: #E0B25A;
+  --color-amber-500: #D9A441;
+  --color-amber-600: #B98322;
+  --color-amber-700: #8A6416;
+  --color-amber-800: #6E4F12;
+  --color-amber-900: #563D0F;
+  --color-surface: #F7F3EA;
+  --color-canvas: #EFF4F3;
+  --color-ink: #13252A;
+  --color-mut: #4D5F62;
+  --color-line: #E6E1D6;
+  --color-ok: #16A34A;
+  --color-ok-soft: #DCFCE7;
+  --color-bad: #DC2626;
+  --color-bad-soft: #FEE2E2;
+  --color-info: #2563EB;
+}
+@theme inline {
+  --font-sans: var(--font-ar), var(--font-en), system-ui, sans-serif;
+  --font-en: var(--font-en), system-ui, sans-serif;
+}
+
+/* ---------------------------------------------------------------------------
+   .hc — the "app" theme (dashboard, auth, scanner), BRAND.md §5.1: the reference
+   app's layout (64px navy header and sub-bar, 56px light rail, canvas background,
+   white 4px cards with a 0.8px border and a soft shadow, 32px/300 big numbers in
+   Readex Pro (the brand face for Arabic and Latin), 32px buttons and chips) in the Silah teal/gold palette.
+   Brand colours (navy, amber, ink, muted) are the defaults from @theme above;
+   only the tokens that differ from the landing page are overridden here.
+   The landing page and customer-facing pages keep the default tokens.
+   --------------------------------------------------------------------------- */
+.hc {
+  --color-canvas: #F2F6F5;
+  --color-surface: #F6F8F8;
+  --color-line: #D3DDDC;
+  /* WCAG AA text contrast (4.5:1) on every app surface: white, canvas #F4F6FA, chip #E6EBF3, soft badge tints.
+     Slightly darker than the landing tokens; same hues. muted 5.6:1 on canvas, ok 4.6:1 on #DCFCE7, bad 5.3:1 on #FEE2E2. */
+  --color-mut: #4D5F62;
+  --color-ok: #15803D;
+  --color-bad: #B91C1C;
+  --hc-rail: #EAF1F0;
+  --hc-chip: #E1EBE9;
+  --hc-shadow: 0 4px 20px rgba(14, 59, 67, 0.05);
+  /* 4px corners everywhere in the app, like the reference: Tailwind's rounded-md … rounded-2xl
+     utilities read these variables, so no utility has to be overridden. */
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  /* Readex Pro (brand v2) for Arabic and Latin alike; --font-en is the same family, loaded as a second
+     next/font instance so .en / .kv rules keep working unchanged. */
+  font-family: var(--font-ar), var(--font-en), system-ui, sans-serif;
+}
+
+/* Component overrides live in the components layer, so utility classes on an element
+   (p-0, text-[15px], py-3 …) still win over them, exactly as with the base classes above. */
+@layer components {
+  .hc .btn { border-radius: 4px; background: var(--color-navy); color: #fff; font-size: 13px; font-weight: 500; padding: 4px 16px; min-height: 32px; }
+  .hc .btn-am { background: var(--color-amber); color: var(--color-navy); }
+  .hc .btn-gh { background: var(--hc-chip); color: var(--color-navy); border-color: transparent; }
+  .hc .btn-white { background: #fff; color: var(--color-navy); border-color: var(--color-line); }
+  .hc .btn-danger { background: #fff; color: var(--color-bad); border-color: var(--color-line); }
+  .hc .box { border-radius: 4px; border: 0.8px solid var(--color-line); box-shadow: var(--hc-shadow); padding: 20px 24px; }
+  .hc .chip { border-radius: 4px; border: 0.8px solid var(--color-line); background: #fff; color: var(--color-mut); font-size: 12px; padding: 4px 16px; min-height: 32px; }
+  .hc .chip-on { background: var(--color-navy); border-color: transparent; color: #fff; }
+  .hc .inp { border-radius: 4px; border: 0.8px solid var(--color-line); min-height: 40px; }
+  .hc .tbl { border-radius: 4px; border: 0.8px solid var(--color-line); box-shadow: var(--hc-shadow); }
+  .hc .tbl th { font-size: 11px; letter-spacing: .02em; color: var(--color-mut); padding: 16px 12px; }
+  .hc .tbl td { padding: 14px 12px; }
+  .hc .h1 { font-size: 24px; font-weight: 500; color: var(--color-ink); }
+  .hc .h2 { font-size: 20px; font-weight: 600; color: var(--color-ink); }
+  .hc .kv { font-size: 32px; font-weight: 300; color: var(--color-ink); }
+  .hc .kl { font-size: 12px; color: var(--color-mut); }
+  /* status / plan badges are pills, like the reference's "High retention", "Free!", "Active" tags (round 4) */
+  .hc .bd { border-radius: 999px; }
+  .hc .lb { color: var(--color-mut); }
+  /* Round 4: actions inside a card/form are 40px high like the reference's Save / Extend / Connect account;
+     page-head actions keep 32px. Elements with their own min-h-* or small text-xs tool buttons are untouched
+     (utilities win over this layer; .text-xs is excluded explicitly). */
+  .hc .box .btn:not(.text-xs) { min-height: 40px; padding-inline: 24px; }
+  /* One select look in every engine: WebKit draws a grey gradient bezel with a tiny arrow, Chrome a white box.
+     Same chevron, same white field, placed at the inline end (left in RTL). */
+  .hc select.inp:not([multiple]):not([size]) {
+    -webkit-appearance: none; appearance: none; background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23566375' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 12px; padding-inline-end: 36px;
+  }
+  [dir="rtl"] .hc select.inp:not([multiple]):not([size]) { background-position: left 12px center; }
+  .hc select.inp:disabled { background-color: var(--color-canvas); }
+  /* Number fields: no native spin buttons (WebKit always draws them, Chrome on hover; the reference has none). */
+  .hc input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  .hc input[type="number"]::-webkit-inner-spin-button, .hc input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* ---- Round 5 polish ---- */
+  /* Split-pane pages (send push, auto-push, custom auto-push): a 1px divider under the page head and ~48px of space
+     before the first card, like the reference (WithPreview adds .hc-split, PageHead carries data-page-head). */
+  .hc-split > [data-page-head]:first-child { border-bottom: 0.8px solid var(--color-line); padding-bottom: 20px; margin-bottom: 24px; }
+  @media (min-width: 768px) { .hc-split > [data-page-head]:first-child { margin-bottom: 40px; } }
+  /* Icon-only row actions (tables, location cards): 32px squares with 18px icons, like the reference's
+     edit / run / copy / share / delete buttons (phones keep their own 44px min-h-11 utilities). */
+  .hc .chip.p-1\.5:has(> svg:only-child) { min-width: 32px; min-height: 32px; justify-content: center; }
+  .hc .chip.p-1\.5:has(> svg:only-child) > svg { width: 18px; height: 18px; }
+  /* Table heads: a light divider between columns, like the reference's column separators. */
+  .hc .tbl thead th + th { border-inline-start: 0.8px solid var(--color-line); }
+  /* Radios and checkboxes: one flat look in every engine (WebKit draws a heavy black ring and a grey bezel).
+     Size utilities on an element (h-4 w-4 …) still win; sr-only toggles are untouched. */
+  .hc input[type="radio"], .hc input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; flex: none; margin: 0; width: 18px; height: 18px;
+    display: inline-grid; place-content: center; vertical-align: middle; cursor: pointer;
+    border: 1.5px solid #A3AEBE; background: #fff no-repeat center / 75%;
+    transition: border-color var(--hc-dur-1) ease, background-color var(--hc-dur-1) ease, box-shadow var(--hc-dur-1) ease;
+  }
+  .hc input[type="radio"] { border-radius: 50%; }
+  .hc input[type="checkbox"] { border-radius: 4px; }
+  .hc input[type="radio"]:checked { border-color: var(--color-navy); background-color: var(--color-navy); box-shadow: inset 0 0 0 3.5px #fff; }
+  .hc input[type="checkbox"]:checked {
+    border-color: var(--color-navy); background-color: var(--color-navy);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  }
+  .hc input[type="checkbox"]:indeterminate {
+    border-color: var(--color-navy); background-color: var(--color-navy);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  }
+  .hc input:is([type="radio"], [type="checkbox"]):hover:not(:checked):not(:disabled) { border-color: var(--color-navy); }
+  .hc input:is([type="radio"], [type="checkbox"]):focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; }
+  .hc input:is([type="radio"], [type="checkbox"]):disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion tokens (round 4). One timing scale for the app's pop-overs, tooltips, drawers and dialogs:
+   entrance only (exits are instant, so nothing lingers over the page). On :root, not .hc, because tooltips,
+   drawers and dialogs are portalled to <body>. Reduced motion: no animation at all.
+   --------------------------------------------------------------------------- */
+:root {
+  --hc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --hc-dur-1: 120ms; /* menus, tooltips */
+  --hc-dur-2: 180ms; /* backdrops, dialogs */
+  --hc-dur-3: 240ms; /* side drawers */
+}
+@keyframes hc-fade { from { opacity: 0; } }
+@keyframes hc-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes hc-rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes hc-drawer { from { transform: translateX(var(--hc-drawer-from, 100%)); } }
+.hc-fade { animation: hc-fade var(--hc-dur-2) var(--hc-ease-out) both; }
+.hc-pop { animation: hc-pop var(--hc-dur-1) var(--hc-ease-out) both; transform-origin: top; }
+.hc-rise { animation: hc-rise var(--hc-dur-2) var(--hc-ease-out) both; }
+.hc-drawer { animation: hc-drawer var(--hc-dur-3) var(--hc-ease-out) both; }
+/* a drawer pinned to the inline end slides in from that edge: the left in RTL */
+[dir="rtl"] .hc-drawer { --hc-drawer-from: -100%; }
+@media (prefers-reduced-motion: reduce) { .hc-fade, .hc-pop, .hc-rise, .hc-drawer { animation: none; } }
+/* Softer, brand-tinted pop-over shadow (shadow values are inlined by Tailwind, so this one is a utility override). */
+@layer utilities {
+  .hc .shadow-xl, .hc .shadow-2xl { --tw-shadow: 0 8px 30px rgba(14, 59, 67, 0.14); }
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: #fff;
+  color: var(--silah-text);
+  font-family: var(--font-ar), var(--font-en), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.en { font-family: var(--font-en), system-ui, sans-serif; direction: ltr; unicode-bidi: isolate; }
+/* Unlayered on purpose: .en above is unlayered too, and an unlayered rule beats anything in a layer,
+   so the app's Latin face must be set at the same level (the .kv base class lives in the components layer
+   but every big number also carries .en). Readex Pro since brand v2 (was Inter, before that Manrope). */
+.hc .en, .hc .kv { font-family: var(--font-en), var(--font-ar), system-ui, sans-serif; }
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-[9px] bg-navy px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-am { @apply bg-amber text-navy; }
+  .btn-gh { @apply border border-line bg-canvas text-ink; }
+  .btn-white { @apply border border-line bg-white text-ink; }
+  .btn-danger { @apply border border-line bg-white text-bad; }
+  .box { @apply rounded-xl border border-line bg-white p-4; }
+  .chip { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 py-1.5 text-xs text-mut transition; }
+  .chip-on { @apply border-navy bg-navy text-white; }
+  .bd { @apply inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold; }
+  .bd-ok { @apply bg-ok-soft text-ok; }
+  .bd-am { @apply bg-amber-soft text-amber-800; }
+  .bd-red { @apply bg-bad-soft text-bad; }
+  .bd-gr { @apply bg-canvas text-mut; }
+  .bd-bl { @apply bg-info text-white text-xs align-middle; }
+  .kv { @apply text-[26px] font-bold text-navy leading-tight; }
+  .kl { @apply text-xs text-mut; }
+  .h1 { @apply text-[23px] font-bold text-navy; }
+  .h2 { @apply text-[15px] font-semibold text-navy; }
+  .sub { @apply mt-1 text-xs text-mut; }
+  .lb { @apply mb-1.5 mt-3 block text-xs text-mut; }
+  .inp { @apply w-full rounded-[9px] border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-navy focus:ring-2 focus:ring-navy/10; }
+  .tbl { @apply w-full border-separate border-spacing-0 overflow-hidden rounded-xl border border-line bg-white text-sm; }
+  .tbl th { @apply whitespace-nowrap border-b border-line p-3 text-start text-[11px] font-semibold text-mut; }
+  .tbl td { @apply whitespace-nowrap border-b border-line p-3; }
+  .tbl tr:last-child td { @apply border-b-0; }
+  .sec { @apply border-b border-line py-3.5 last:border-b-0; }
+  .sec-h { @apply mb-1.5 flex items-center justify-between gap-2.5 text-[13.5px] font-semibold text-navy; }
+  .sec p { @apply text-xs text-mut; }
+}
+
+/* toggle switch */
+.tg { position: relative; display: inline-block; width: 34px; height: 20px; border-radius: 999px; background: #CBD5E1; flex: none; cursor: pointer; transition: background .15s; }
+.tg::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: inset-inline-start .15s; }
+.tg.on { background: var(--silah-navy); }
+.tg.on::after { inset-inline-start: 16px; }
+
+/* fade-in on scroll (landing): opacity + 50px rise, 1s expo-out; .reveal-down comes down instead.
+   The hidden state only applies once LandingFx has run (body.landing-bg, same gate as .lp-sec below), so with
+   JS off or before hydration on a slow phone every .reveal block is visible. LandingFx reveals what is already
+   on screen before it adds body.landing-bg, so nothing on screen blinks out. */
+.reveal { transition: opacity 1s cubic-bezier(0.19, 1, 0.22, 1), transform 1s cubic-bezier(0.19, 1, 0.22, 1); }
+body.landing-bg .reveal:not(.in) { opacity: 0; transform: translateY(50px); }
+body.landing-bg .reveal.reveal-down:not(.in) { transform: translateY(-50px); }
+@media (prefers-reduced-motion: reduce) { .reveal, body.landing-bg .reveal:not(.in) { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* html5-qrcode cleanup */
+#qr-reader video { object-fit: cover; width: 100% !important; height: 100% !important; }
+#qr-reader { border: 0 !important; }
+
+/* landing v2 (owned by the landing page: src/app/page.tsx + src/components/landing/*) */
+/* Page background + section text colour: LandingFx sets the body colour per section; body.landing-bg animates it
+   with a CSS 1s linear transition (round-5 block below) and LandingFx picks --lp-fg / --lp-fg-soft / --lp-line from
+   the body's computed in-transition colour on every frame, so text on the body background keeps >= 4.5:1 contrast
+   during the whole change (navy on light, white on dark/saturated). Defaults = light hero. */
+:root { --lp-fg: #0E3B43; --lp-fg-soft: #3D5155; --lp-line: rgba(14, 59, 67, .3); --lp-bg: #F7F3EA; }
+.lp-fg { color: var(--lp-fg); }
+.lp-fg-soft { color: var(--lp-fg-soft); }
+.lp-line { border-color: var(--lp-line); }
+.lp-inv { background-color: var(--lp-fg); color: var(--lp-bg); }
+/* wallet passes on the landing page wrap long field values instead of cutting them off with an ellipsis */
+.lp-pass .truncate { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+.lp-acc { color: #8A6416; font-style: normal; } /* amber-700: 4.7:1 on the pale card tints */
+.lp-grad-1, .lp-grad-2 { -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* brand v2: sea → teal and dark gold (both ≥ 3:1 on sand for this 40-50px bold text; was pink/violet/sky) */
+.lp-grad-1 { background-image: linear-gradient(90deg, #1F7A74, #0E3B43); }
+.lp-grad-2 { background-image: linear-gradient(90deg, #A8741A, #8A6416); }
+.lp-btn { transition: background-color .2s ease-in-out, color .2s ease-in-out, border-color .2s ease-in-out, box-shadow .2s ease-in-out, opacity .2s ease-in-out, filter .2s ease-in-out; }
+.lp-card { transition: transform .3s ease, box-shadow .3s ease; }
+.lp-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(14, 59, 67, .16); }
+.lp-face { transition: opacity .3s ease-in-out, visibility .3s ease-in-out; }
+.lp-plus svg { transition: transform .3s ease-in-out; }
+.lp-plus[aria-expanded="true"] svg { transform: rotate(45deg); }
+.lp-faq-a { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .3s cubic-bezier(0.19, 1, 0.22, 1), opacity .3s cubic-bezier(0.19, 1, 0.22, 1); }
+.lp-faq-a.open { max-height: 520px; opacity: 1; }
+@keyframes lp-prog { from { width: 0; } to { width: 100%; } }
+.lp-prog { width: 0; animation: lp-prog 3.2s linear forwards; }
+@keyframes lp-pulse { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(2.2); opacity: 0; } }
+.lp-pulse { animation: lp-pulse 2.4s ease-out infinite; }
+@keyframes lp-pop { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+.lp-modal { animation: lp-fade .2s ease-out; }
+.lp-modal-box { animation: lp-pop .35s cubic-bezier(0.19, 1, 0.22, 1); }
+@keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* hero: phone pinned while the wallet stack opens (--p 0..1 set from scroll) */
+.lp-pin { height: 230vh; }
+.lp-sticky { position: sticky; top: 64px; height: calc(100svh - 64px); }
+.wl-card {
+  transform-origin: top center;
+  transform: translateY(calc(var(--i) * 46px - var(--p) * (320px + var(--i) * 24px))) scale(calc(1 - var(--p) * .08));
+  opacity: calc(2.4 - var(--p) * 2.4);
+  will-change: transform, opacity;
+}
+.wl-main {
+  transform-origin: top center;
+  transform: translateY(calc((1 - var(--p)) * 230px)) scale(calc(.95 + var(--p) * .05));
+  filter: drop-shadow(0 calc(var(--p) * 18px) calc(var(--p) * 22px) rgba(14, 59, 67, .35));
+  will-change: transform;
+}
+/* captions beside the pinned phone: one entry animation (transform + opacity only, started a little before they
+   scroll into view), then fully visible while the stack animates. Never tied to --p. */
+.wl-cap { transition: opacity .5s cubic-bezier(0.19, 1, 0.22, 1), transform .5s cubic-bezier(0.19, 1, 0.22, 1); }
+body.landing-bg .wl-cap:not(.in) { opacity: 0; transform: translateY(24px); } /* visible without JS */
+@media (max-height: 720px) { .lp-phone { transform: scale(.86); transform-origin: top center; margin-bottom: -84px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-pin { height: auto; }
+  .lp-sticky { position: relative; top: 0; height: auto; padding-bottom: 3rem; }
+  .wl-card, .wl-main { transition: none; }
+  .wl-cap, body.landing-bg .wl-cap:not(.in) { opacity: 1; transform: none; transition: none; }
+  .lp-card, .lp-face, .lp-plus svg, .lp-faq-a, .lp-btn { transition: none; }
+  .lp-card:hover { transform: none; }
+  .lp-pulse, .lp-modal, .lp-modal-box { animation: none; }
+}
+
+/* ===========================================================================
+   landing round 5: motion (owned by src/app/page.tsx + src/components/landing/*)
+   Same timings as the reference: page background 1s linear per section, section blocks fade in 0.5s ease,
+   elements rise 50px over 1s cubic-bezier(0.19, 1, 0.22, 1), tool bullets' icons fade in over 1s.
+   Hidden states only apply once LandingFx has run (body.landing-bg), so without JS everything is visible.
+   =========================================================================== */
+body.landing-bg { transition: background-color 1s linear; }
+.lp-sec { transition: opacity .5s ease; }
+body.landing-bg .lp-sec:not(.in) { opacity: 0; }
+/* tool / step details: the bullets' check icons fade in (1s, slightly staggered) each time the details open */
+.lp-bul { opacity: 0; }
+.lp-details.open .lp-bul { opacity: 1; transition: opacity 1s cubic-bezier(0.19, 1, 0.22, 1) calc(var(--i, 0) * 120ms + 100ms); }
+@media (prefers-reduced-motion: reduce) {
+  body.landing-bg, .lp-sec, .lp-details.open .lp-bul { transition: none; }
+  body.landing-bg .lp-sec:not(.in), .lp-bul { opacity: 1; }
+  body.landing-bg .reveal.reveal-down:not(.in) { transform: none; }
+}
+
+/* ===========================================================================
+   landing trust band (brand v2): deep-teal panel, copy + benefits + CTA, six sample merchant cards
+   (src/app/page.tsx section #trust + TrustCards / TRUST_BENEFITS in src/components/landing/Illustrations.tsx).
+   Cards rise in with .reveal (staggered by inline transition-delay). Every text colour is >= 4.5:1 on its fill.
+   =========================================================================== */
+.tc-band {
+  background: linear-gradient(160deg, #0A2C32 0%, #0E3B43 100%);
+  border: 1px solid rgba(143, 211, 200, .25);
+  color: #fff;
+  overflow: hidden; /* keeps the glow behind the cards inside the panel */
+}
+.tc-benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 768px) { .tc-benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
+.tc-benefits li {
+  display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(143, 211, 200, .12);
+  font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, .92);
+}
+.tc-benefits li svg { flex: none; margin-top: 1px; color: #E8C27A; }
+.tc-benefits .nw { white-space: nowrap; }
+
+/* two columns x three rows, even 20px gaps, column B 28px lower; tilts mirror each other */
+.tc-cluster {
+  position: relative; isolation: isolate;
+  display: grid; grid-template-columns: repeat(2, 228px); gap: 18px;
+  justify-content: center; padding: 4px 0 30px;
+}
+.tc-cluster::before {
+  content: ""; position: absolute; inset: -4% -10%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(closest-side, rgba(31, 122, 116, .42), transparent),
+    radial-gradient(34% 28% at 32% 80%, rgba(217, 164, 65, .14), transparent 72%);
+}
+.tc-slot { position: relative; }
+.tc-slot:nth-child(even) { top: 28px; }
+.tc-slot:nth-child(1) .tc-card { --r: -2deg; }
+.tc-slot:nth-child(3) .tc-card { --r: 1.5deg; }
+.tc-slot:nth-child(5) .tc-card { --r: -1.5deg; }
+.tc-slot:nth-child(2) .tc-card { --r: 2deg; }
+.tc-slot:nth-child(4) .tc-card { --r: -1.5deg; }
+.tc-slot:nth-child(6) .tc-card { --r: 1.5deg; }
+
+.tc-card {
+  --fg: #0E3B43; --soft: #3D5155; --mono-bg: #0E3B43; --mono-fg: #E8C27A; --pill-bg: rgba(14, 59, 67, .1); --pill-fg: #0E3B43;
+  --dot-on: #0E3B43; --dot-line: rgba(14, 59, 67, .38); --bar: rgba(14, 59, 67, .14); --bar-on: #0E3B43;
+  position: relative; height: 138px; padding: 11px 14px 11px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  border-radius: 16px; color: var(--fg);
+  transform: rotate(var(--r, 0deg));
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .45), 0 4px 10px rgba(0, 0, 0, .18);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease;
+}
+.tc-top { display: flex; align-items: center; gap: 9px; }
+.tc-mono {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--mono-bg); color: var(--mono-fg); font-size: 14px; font-weight: 700; line-height: 1;
+}
+.tc-id { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.tc-id b { font-size: 14px; font-weight: 700; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 1.6: overflow:hidden must not clip the dots under «ي» */
+.tc-id small { font-size: 11px; font-weight: 500; color: var(--soft); }
+.tc-city { flex: none; align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--pill-bg); color: var(--pill-fg); }
+.tc-dots { display: grid; gap: 4px; }
+.tc-dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--dot-line); }
+.tc-dots i.on { background: var(--dot-on); border-color: var(--dot-on); }
+.tc-points { font-size: 12px; font-weight: 600; color: var(--soft); }
+.tc-points b { font-size: 17px; font-weight: 700; color: var(--fg); margin-inline-end: 3px; }
+.tc-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--bar); overflow: hidden; }
+.tc-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--bar-on); }
+.tc-tier { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--mono-bg); color: var(--mono-fg); font-size: 12px; font-weight: 700; }
+.tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; color: var(--soft); }
+.tc-foot > span:first-child { display: flex; align-items: center; gap: 5px; min-width: 0; }
+
+.tc-sand { background: #F7F3EA; }
+.tc-gold { background: linear-gradient(135deg, #E8C27A, #D9A441); --soft: #0E3B43; --pill-bg: rgba(14, 59, 67, .14); --dot-line: rgba(14, 59, 67, .45); }
+.tc-sea { background: #1F7A74; --fg: #fff; --soft: #fff; --mono-bg: #E8C27A; --mono-fg: #0E3B43; --pill-bg: rgba(10, 44, 50, .5); --pill-fg: #fff; --dot-on: #E8C27A; --dot-line: rgba(255, 255, 255, .55); }
+.tc-white { background: #fff; --soft: #4D5F62; --mono-bg: #1F7A74; --mono-fg: #fff; --pill-bg: #E4F1EE; --bar: #E4F1EE; --bar-on: #1F7A74; }
+.tc-deep { background: #0A2C32; border: 1px solid #8FD3C8; --fg: #fff; --soft: #8FD3C8; --mono-bg: rgba(217, 164, 65, .18); --mono-fg: #E8C27A; --pill-bg: rgba(143, 211, 200, .16); --pill-fg: #8FD3C8; --dot-on: #D9A441; --dot-line: rgba(217, 164, 65, .55); }
+.tc-cream { background: linear-gradient(135deg, #FBF3E1, #F1DDB0); --mono-bg: #D9A441; --mono-fg: #0E3B43; }
+.tc-cream .tc-tier { background: #0E3B43; color: #E8C27A; }
+
+.tc-slot:hover { z-index: 2; }
+.tc-card:hover { transform: translateY(-6px) rotate(0deg); box-shadow: 0 0 0 2px #E8C27A, 0 24px 44px -14px rgba(0, 0, 0, .55); }
+
+/* phones: the cards follow the text in a flat 2-column grid (no tilt, no offset) */
+@media (max-width: 767px) {
+  .tc-cluster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; }
+  .tc-cluster::before { inset: -4%; }
+  .tc-slot:nth-child(even) { top: 0; }
+  .tc-slot:nth-child(n) .tc-card { --r: 0deg; }
+  .tc-card { height: auto; min-height: 150px; gap: 10px; padding: 10px 10px 11px; border-radius: 14px; }
+  .tc-top { flex-wrap: wrap; gap: 7px; row-gap: 6px; }
+  .tc-mono { width: 26px; height: 26px; font-size: 12.5px; }
+  .tc-id { flex: 1 0 calc(100% - 33px); }
+  .tc-id b { font-size: 12.5px; }
+  .tc-id small { font-size: 10.5px; }
+  .tc-city { order: 3; font-size: 10.5px; padding: 1px 8px; }
+  .tc-dots { gap: 3px; }
+  .tc-dots i { width: 11px; height: 11px; }
+  .tc-points b { font-size: 15px; }
+  .tc-foot { font-size: 10.5px; }
+  .tc-foot svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-card { transition: none; } /* the hover lift still shows, instantly */
+}

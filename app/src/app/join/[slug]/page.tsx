@@ -1,0 +1,160 @@
+import { cache } from "react";
+import { notFound, redirect } from "next/navigation";
+import { walletAvailability } from "@/lib/wallet/env";
+import { headers } from "next/headers";
+import type { Metadata, Viewport } from "next";
+import { db } from "@/lib/db";
+import { ensureRefCode, findReferrer } from "@/lib/scanner";
+import { configFromRow, EMPTY_STATE } from "@/lib/cardModel";
+import { BrandMark, PassStrip } from "@/components/customer/Pass";
+import { JoinForm } from "@/components/customer/JoinForm";
+import { JoinFooter } from "@/components/customer/JoinFooter";
+import { Analytics } from "@/components/customer/Analytics";
+import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
+import { cardInfoRows, deviceFromUA, marketingText, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
+
+const TEST_LIMIT = 10;
+
+// one query per request: generateMetadata, generateViewport and the page all call load() for the same slug
+const load = cache(async (slug: string) => db.card.findUnique({ where: { slug }, include: { merchant: true, _count: { select: { customerCards: true } } } }));
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const c = await load((await params).slug);
+  if (!c) return { title: "صِلة" };
+  const cfg = configFromRow(c);
+  return { title: `${c.name} — ${cfg.info.companyName || c.merchant.companyName || "صِلة"}`, description: cfg.info.description || undefined };
+}
+
+export async function generateViewport({ params }: { params: Promise<{ slug: string }> }): Promise<Viewport> {
+  const c = await load((await params).slug);
+  const cfg = c ? configFromRow(c) : null;
+  return { themeColor: cfg?.design.showBgOnForm ? cfg.design.bg : "#F1F5F9" };
+}
+
+type SP = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+export default async function JoinPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<SP> }) {
+  const card = await load((await params).slug);
+  if (!card) notFound();
+  const sp = await searchParams;
+  const cfg = configFromRow(card);
+  const d = cfg.design;
+  const brand = cfg.info.companyName || card.merchant.companyName || card.name;
+  const device = deviceFromUA((await headers()).get("user-agent"));
+  const s = cfg.settings;
+  // a real wallet button only when the server has that wallet's credentials (see /dashboard/settings/wallets)
+  const avail = walletAvailability(cfg);
+  const wallet = device === "iPhone" && avail.apple ? "apple" : device === "Android" && avail.google ? "google" : "pwa";
+
+  const onBg = d.showBgOnForm;
+  const pageBg = onBg ? d.bg : "#F1F5F9";
+  const fg = onBg ? d.text : "#0E3B43";
+  const issued = card._count.customerCards;
+  const test = card.status !== "active" && card.status !== "paused";
+  const paused = card.status === "paused";
+
+  let blocked: string | null = null;
+  if (paused) blocked = "هذه البطاقة متوقفة مؤقتًا من قِبل النشاط التجاري، ولا يمكن إصدار بطاقات جديدة حاليًا.";
+  else if (test && issued >= TEST_LIMIT)
+    blocked = `لا يمكن إصدار بطاقة الآن: هذه البطاقة ما زالت تجريبية ولم يفعّلها النشاط التجاري بعد، وقد اكتمل عدد البطاقات التجريبية المسموح (${TEST_LIMIT} بطاقات). اطلب من الموظف تفعيلها ثم أعد المحاولة.\nلصاحب النشاط: فعّل البطاقة من لوحة التحكم لإصدار المزيد.`;
+  else if (s.maxCards > 0 && issued >= s.maxCards) blocked = `اكتمل العدد المتاح من هذه البطاقة (الحد الأقصى: ${s.maxCards}). تواصل مع ${brand} لمزيد من المعلومات.`;
+
+  // referral / utm welcome bonus preview
+  // ?ref= is the referrer's public refCode (an old link may still carry the serial: it credits the referrer, but the
+  // page only ever hands the refCode on to the form, never the serial)
+  const ref = referralCfg(cfg);
+  const referrer = await findReferrer(card.id, one(sp.ref));
+  const referrerCode = referrer ? await ensureRefCode(referrer) : "";
+  // an old link with the serial: continue on the refCode URL, so the serial leaves the address bar (and any re-share)
+  if (referrerCode && one(sp.ref).trim().toUpperCase() !== referrerCode) {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (k !== "ref" && v !== undefined) q.set(k, one(v));
+    q.set("ref", referrerCode);
+    redirect(`/join/${encodeURIComponent(card.slug)}?${q.toString()}`);
+  }
+  const utm = { source: one(sp.utm_source), medium: one(sp.utm_medium), campaign: one(sp.utm_campaign) };
+  const bonus = utmBonus(cfg, utm.source);
+  let welcome = cfg.type === "stamp" ? s.welcomeStamps : 0;
+  if (bonus?.stamps && cfg.type === "stamp") welcome += bonus.stamps;
+  if (referrer && ref.enabled && ref.onIssue && cfg.type === "stamp") welcome += ref.newcomer;
+  // self-join grants a gift balance only when the merchant turned it on (cardModel initialState, settings.selfJoinValue)
+  const preview = { ...EMPTY_STATE, stamps: welcome, balance: cfg.type === "gift" && s.selfJoinValue ? s.giftBalance : 0 };
+
+  const { consent, full } = privacyTexts(cfg, brand);
+  const title = cfg.info.description || cfg.name;
+  // merchant measurement tags: loaded only after the visitor's «موافق» (components/customer/Analytics)
+  const analyticsIds = validAnalyticsIds(s.analytics);
+
+  return (
+    <main className="min-h-dvh" style={{ background: pageBg }}>
+      {/* same colour behind iOS rubber-band scrolling (body is white elsewhere) */}
+      <style>{`html,body{background:${/^#[0-9a-fA-F]{3,8}$/.test(pageBg) ? pageBg : "#F1F5F9"}}`}</style>
+      <div className="mx-auto max-w-md px-4 pb-[calc(40px+env(safe-area-inset-bottom))] pt-6">
+        <header className="mb-4 flex items-center gap-2.5" style={{ color: fg }}>
+          {d.showLogoOnForm && <BrandMark cfg={cfg} brand={brand} size={40} />}
+          <div className="min-w-0">
+            <div className="truncate text-[15px] font-bold"><bdi>{brand}</bdi></div>
+            <div className="truncate text-[12px] opacity-80"><bdi>{cfg.name}</bdi></div>
+          </div>
+        </header>
+        {hasAnalytics(analyticsIds) && <Analytics ids={analyticsIds} merchantId={card.merchantId} brand={brand} policy={full} className="mb-4" />}
+        <h1 dir="auto" className="mb-4 break-words text-right text-[22px] font-bold leading-[1.45]" style={{ color: fg }}>
+          {title}
+        </h1>
+
+        <div className="overflow-hidden rounded-2xl shadow-[0_10px_24px_rgba(0,0,0,.25)]">
+          <PassStrip cfg={cfg} state={preview} />
+        </div>
+        {welcome > 0 && cfg.type === "stamp" && (
+          <p className="mt-2 text-center text-[12.5px] font-medium" style={{ color: fg }}>
+            تبدأ بطاقتك بـ {unitPhrase(cfg, welcome)} هدية 🎁
+          </p>
+        )}
+
+        <div className="mt-5 rounded-[24px] bg-white p-5 shadow-xl">
+          {test && !blocked && (
+            <div className="mb-4 rounded-xl border border-amber/40 bg-amber-soft px-3 py-2.5 text-[12.5px] leading-6 text-amber-900">
+              <b>بطاقة في الوضع التجريبي.</b> لم يفعّل النشاط التجاري هذه البطاقة بعد، لذلك يمكن إصدار {TEST_LIMIT} بطاقات تجريبية فقط قبل التفعيل (صدر منها {issued} من {TEST_LIMIT}).
+            </div>
+          )}
+          {blocked && (
+            <div role="alert" className="mb-4 whitespace-pre-line rounded-xl bg-bad-soft px-3 py-2.5 text-[13px] leading-6 text-bad">
+              {blocked}
+            </div>
+          )}
+          {referrer && (
+            <div className="mb-4 rounded-xl bg-ok-soft px-3 py-2.5 text-[12.5px] leading-6 text-ok">
+              دعاك {referrer.customer.name.split(" ")[0] || "صديقك"} للانضمام
+              {ref.enabled && ref.newcomer > 0 && (cfg.type === "stamp" || cfg.type === "reward")
+                ? ` — ستحصل على ${unitPhrase(cfg, ref.newcomer)} ${ref.onIssue ? "عند إصدار البطاقة" : "بعد أول زيارة"}.`
+                : "."}
+            </div>
+          )}
+          {!blocked && (
+            <JoinForm
+              slug={card.slug}
+              fields={cfg.formFields}
+              device={device}
+              wallet={wallet}
+              privacyRequired={s.privacyPolicy}
+              consentText={consent}
+              marketing={s.marketingConsent}
+              marketingText={marketingText(cfg)}
+              defaultDial={s.countryCode}
+              utm={utm}
+              refCode={referrerCode}
+              blocked={blocked}
+              accent={d.bg.toUpperCase() === "#FFFFFF" ? "#0E3B43" : d.bg}
+            />
+          )}
+        </div>
+
+        <JoinFooter slug={card.slug} color={fg} info={cardInfoRows(cfg, brand)} privacy={full} terms={termsText(cfg)} termsHref={termsLink(cfg)} />
+        <p className="mt-6 text-center text-[11px]" style={{ color: fg, opacity: 0.75 }}>
+          بطاقة رقمية مقدّمة عبر صِلة
+        </p>
+      </div>
+    </main>
+  );
+}

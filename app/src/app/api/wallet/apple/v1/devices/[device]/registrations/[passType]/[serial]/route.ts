@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { emit } from "@/lib/events";
+import { jsonBody } from "@/lib/http";
+import { authorizedPass, walletLog } from "@/lib/wallet/webservice";
+
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: Promise<{ device: string; passType: string; serial: string }> };
+
+/** Apple's deviceLibraryIdentifier and APNs pushToken are opaque hex-like strings. Both are stored and the token is
+ *  put on the wire to APNs, so anything else (length, spaces, control characters) is refused with 400. */
+const DEVICE_RE = /^[A-Za-z0-9._-]{1,128}$/;
+const PUSH_TOKEN_RE = /^[A-Za-z0-9._:-]{1,256}$/;
+
+/** Wallet added the pass on this iPhone: remember the device + push token so later changes can be pushed. */
+export async function POST(req: Request, ctx: Ctx) {
+  const { device, passType, serial } = await ctx.params;
+  if (!DEVICE_RE.test(device)) return new NextResponse(null, { status: 400 });
+  const cc = await authorizedPass(req, passType, serial);
+  if (!cc) return new NextResponse(null, { status: 401 });
+  const body = (await jsonBody(req)) as { pushToken?: string };
+  const pushToken = String(body.pushToken ?? "").trim();
+  if (!PUSH_TOKEN_RE.test(pushToken)) return new NextResponse(null, { status: 400 });
+  const key = { deviceLibraryId_customerCardId: { deviceLibraryId: device, customerCardId: cc.id } };
+  const existing = await db.appleDeviceRegistration.findUnique({ where: key });
+  if (existing) {
+    if (existing.pushToken !== pushToken) await db.appleDeviceRegistration.update({ where: key, data: { pushToken } });
+    return new NextResponse(null, { status: 200 });
+  }
+  await db.appleDeviceRegistration.create({ data: { deviceLibraryId: device, pushToken, passTypeId: passType, customerCardId: cc.id } });
+  // the first registration is the proof that the pass is in Apple Wallet
+  if (cc.installedVia !== "apple") {
+    const first = !cc.installedVia;
+    await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: "apple", installedAt: cc.installedAt ?? new Date(), status: "active" } });
+    if (first) emit(cc.card.merchantId, "card_installed", { customerId: cc.customerId, cardId: cc.cardId });
+  }
+  await walletLog(cc.id, "apple", "register", true, 201, `device ${device.slice(0, 8)}…`);
+  return new NextResponse(null, { status: 201 });
+}
+
+/** The pass was deleted from Wallet on this iPhone. */
+export async function DELETE(req: Request, ctx: Ctx) {
+  const { device, passType, serial } = await ctx.params;
+  if (!DEVICE_RE.test(device)) return new NextResponse(null, { status: 400 });
+  const cc = await authorizedPass(req, passType, serial);
+  if (!cc) return new NextResponse(null, { status: 401 });
+  const d = await db.appleDeviceRegistration.deleteMany({ where: { deviceLibraryId: device, customerCardId: cc.id } });
+  await walletLog(cc.id, "apple", "unregister", true, 200, `device ${device.slice(0, 8)}… (${d.count})`);
+  return new NextResponse(null, { status: 200 });
+}

@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { currentMerchant } from "@/lib/auth";
+import { CardInputError, serializeConfig } from "@/lib/cardApi";
+import { jsonBody } from "@/lib/http";
+import { gateCardConfig } from "@/lib/limits";
+import { syncCardHolders, voidWalletPasses } from "@/lib/wallet/sync";
+
+async function own(id: string) {
+  const m = await currentMerchant();
+  if (!m) return null;
+  const card = await db.card.findFirst({ where: { id, merchantId: m.id } });
+  return card ? { m, card } : null;
+}
+
+export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const o = await own((await ctx.params).id);
+  if (!o) return NextResponse.json({ error: "not found" }, { status: 404 });
+  let cfg: ReturnType<typeof serializeConfig>;
+  try {
+    cfg = serializeConfig(await jsonBody(req));
+  } catch (e) {
+    if (e instanceof CardInputError) return NextResponse.json({ error: e.message }, { status: 400 });
+    throw e;
+  }
+  // plan gates: on plans without custom_fields / referral the saved field names / referral settings are kept as they were
+  const { data, dropped } = gateCardConfig(o.m, cfg, o.card);
+  const card = await db.card.update({ where: { id: o.card.id }, data });
+  // passes already in Apple / Google Wallet follow the new design, fields and texts (background, a few at a time)
+  const prev = o.card as unknown as Record<string, unknown>;
+  const now = card as unknown as Record<string, unknown>;
+  if (Object.keys(data).some((k) => String(prev[k] ?? "") !== String(now[k] ?? ""))) syncCardHolders({ cardId: card.id }, { reason: "card edited" });
+  return NextResponse.json({ id: card.id, slug: card.slug, status: card.status, ...(dropped.length ? { locked: dropped } : {}) });
+}
+
+/**
+ * Deleting a card removes it with every customer card (pass) issued from it and their transaction history
+ * (cascade). Customers themselves stay in the customer list. Passes in Apple / Google Wallet are voided first
+ * (`voidWalletPasses`: Google at once, iPhones pushed to refresh while the rows still exist; bounded to 8 s).
+ * - An ACTIVE card that has customers cannot be deleted: pause it first (409, code "active_with_customers").
+ * - A card with customers needs `?confirm=<number of customer cards>` so a stale dialog cannot delete more than it showed.
+ */
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const o = await own((await ctx.params).id);
+  if (!o) return NextResponse.json({ error: "البطاقة غير موجودة" }, { status: 404 });
+  const customers = await db.customerCard.count({ where: { cardId: o.card.id } });
+  if (customers > 0 && o.card.status === "active")
+    return NextResponse.json(
+      { error: `البطاقة نشطة ولديها ${customers === 1 ? "عميل واحد" : customers === 2 ? "عميلان" : `${customers} ${customers % 100 >= 3 && customers % 100 <= 10 ? "عملاء" : "عميلا"}`}. أوقفها أولا، ثم احذفها إن أردت.`, code: "active_with_customers", customers },
+      { status: 409 },
+    );
+  const confirm = Number(new URL(req.url).searchParams.get("confirm"));
+  if (customers > 0 && confirm !== customers)
+    return NextResponse.json({ error: `لدى البطاقة ${customers === 1 ? "عميل واحد" : customers === 2 ? "عميلان" : `${customers} ${customers % 100 >= 3 && customers % 100 <= 10 ? "عملاء" : "عميلا"}`}. أكّد الحذف بعد مراجعة العدد.`, code: "confirm", customers }, { status: 409 });
+  const voidedPasses = customers > 0 ? await voidWalletPasses({ cardId: o.card.id }).catch(() => 0) : 0;
+  // rows that point at the card by id without a relation (nothing cascades): a promotion whose card is gone would
+  // otherwise push to the merchant's whole customer base, and rules / scheduled pushes would keep firing for it
+  const [promos, rules, pushes] = await db.$transaction([
+    db.promotion.updateMany({ where: { merchantId: o.card.merchantId, cardId: o.card.id, status: "active" }, data: { status: "paused" } }),
+    db.autoPushRule.deleteMany({ where: { merchantId: o.card.merchantId, cardId: o.card.id } }),
+    db.pushMessage.deleteMany({ where: { merchantId: o.card.merchantId, cardId: o.card.id, status: { in: ["scheduled", "sending"] } } }),
+    db.card.delete({ where: { id: o.card.id } }),
+  ]);
+  for (const loc of await db.location.findMany({ where: { merchantId: o.card.merchantId, cardIds: { contains: o.card.id } }, select: { id: true, cardIds: true } })) {
+    let ids: string[] = [];
+    try {
+      ids = JSON.parse(loc.cardIds) as string[];
+    } catch {}
+    await db.location.update({ where: { id: loc.id }, data: { cardIds: JSON.stringify(ids.filter((x) => x !== o.card.id)) } });
+  }
+  return NextResponse.json({ ok: true, deletedCustomerCards: customers, voidedPasses, pausedPromotions: promos.count, removedRules: rules.count, cancelledPushes: pushes.count });
+}

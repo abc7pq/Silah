@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 300" width="900" height="300" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="rs-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2418"/>
+      <stop offset="0.6" stop-color="#241510"/>
+      <stop offset="1" stop-color="#140b08"/>
+    </linearGradient>
+    <radialGradient id="rs-pool" cx="0.66" cy="0.78" r="0.5">
+      <stop offset="0" stop-color="#ffd8a2" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffd8a2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rs-table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6e4329"/>
+      <stop offset="0.5" stop-color="#4a2a19"/>
+      <stop offset="1" stop-color="#22130b"/>
+    </linearGradient>
+    <linearGradient id="rs-linen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efe4d2"/>
+      <stop offset="1" stop-color="#a8977e"/>
+    </linearGradient>
+    <radialGradient id="rs-plate" cx="0.45" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.7" stop-color="#ece6dc"/>
+      <stop offset="1" stop-color="#b7ada0"/>
+    </radialGradient>
+    <linearGradient id="rs-salmon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb07a"/>
+      <stop offset="0.5" stop-color="#f07a4a"/>
+      <stop offset="1" stop-color="#a8431f"/>
+    </linearGradient>
+    <linearGradient id="rs-sear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a5521f"/>
+      <stop offset="1" stop-color="#e88e52"/>
+    </linearGradient>
+    <radialGradient id="rs-green" cx="0.4" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#9fd36b"/>
+      <stop offset="1" stop-color="#2f6b2a"/>
+    </radialGradient>
+    <linearGradient id="rs-steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d737a"/>
+      <stop offset="0.45" stop-color="#f4f5f6"/>
+      <stop offset="1" stop-color="#8b9198"/>
+    </linearGradient>
+    <linearGradient id="rs-wine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a3a0c"/>
+      <stop offset="0.4" stop-color="#c8661c"/>
+      <stop offset="1" stop-color="#5a2608"/>
+    </linearGradient>
+    <linearGradient id="rs-glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="0.25" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="0.85" stop-color="#ffffff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.1"/>
+    </linearGradient>
+    <radialGradient id="rs-flame" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rs-mid" cx="0.5" cy="1" r="0.6">
+      <stop offset="0" stop-color="#000" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rs-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.45" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
+    </linearGradient>
+    <radialGradient id="rs-vig" cx="0.55" cy="0.5" r="0.8">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </radialGradient>
+    <filter id="rs-b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="rs-b5" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="rs-b10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <ellipse id="rs-lf" rx="12" ry="6"/>
+  </defs>
+
+  <rect width="900" height="300" fill="url(#rs-bg)"/>
+
+  <!-- warm string-light bokeh and blurred diners -->
+  <g filter="url(#rs-b10)">
+    <ellipse cx="420" cy="110" rx="70" ry="60" fill="#4b2d1e" opacity="0.8"/>
+    <ellipse cx="820" cy="100" rx="60" ry="70" fill="#4a2c1c" opacity="0.7"/>
+    <rect x="240" y="60" width="40" height="110" rx="10" fill="#5c3925" opacity="0.6"/>
+  </g>
+  <g filter="url(#rs-b5)">
+    <circle cx="40" cy="30" r="12" fill="#ffcf85" opacity="0.65"/>
+    <circle cx="120" cy="48" r="10" fill="#ffd99a" opacity="0.55"/>
+    <circle cx="210" cy="58" r="13" fill="#ffc470" opacity="0.5"/>
+    <circle cx="310" cy="52" r="9" fill="#ffe0aa" opacity="0.55"/>
+    <circle cx="400" cy="38" r="14" fill="#ffcb7d" opacity="0.5"/>
+    <circle cx="500" cy="24" r="10" fill="#ffd690" opacity="0.6"/>
+    <circle cx="600" cy="20" r="15" fill="#ffc06a" opacity="0.45"/>
+    <circle cx="700" cy="30" r="11" fill="#ffdca2" opacity="0.6"/>
+    <circle cx="790" cy="46" r="13" fill="#ffc778" opacity="0.5"/>
+    <circle cx="870" cy="62" r="10" fill="#ffd894" opacity="0.6"/>
+    <circle cx="560" cy="96" r="22" fill="#ff9e4a" opacity="0.2"/>
+  </g>
+
+  <!-- table -->
+  <path d="M0 170 L900 162 L900 300 L0 300 Z" fill="url(#rs-table)"/>
+  <path d="M0 170 L900 162 L900 165 L0 173 Z" fill="#d09a66" opacity="0.4"/>
+  <rect width="900" height="300" fill="url(#rs-pool)"/>
+
+  <!-- tea glass (استكانة) on a small saucer: amber tea, gold rim -->
+  <ellipse cx="140" cy="252" rx="52" ry="9" fill="#000" opacity="0.5" filter="url(#rs-b5)"/>
+  <ellipse cx="140" cy="248" rx="50" ry="9" fill="url(#rs-linen)" opacity="0.9"/>
+  <ellipse cx="140" cy="246" rx="38" ry="6" fill="#c9b79a" opacity="0.6"/>
+  <path d="M112 150 C104 190 112 226 140 240 C168 226 176 190 168 150 Z" fill="url(#rs-glass)" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.2"/>
+  <path d="M114 166 C110 196 118 224 140 236 C162 224 170 196 166 166 Z" fill="url(#rs-wine)"/>
+  <ellipse cx="140" cy="166" rx="26" ry="5" fill="#d9772b"/>
+  <ellipse cx="140" cy="150" rx="28" ry="5.5" fill="none" stroke="#e8c468" stroke-opacity="0.9" stroke-width="2"/>
+  <path d="M118 172 C116 196 120 216 130 230" stroke="#ffffff" stroke-width="3.5" fill="none" opacity="0.45" filter="url(#rs-b2)"/>
+  <path d="M132 136 C128 128 136 122 132 114 M146 138 C142 130 150 124 146 116" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.35" filter="url(#rs-b2)"/>
+
+  <!-- votive -->
+  <circle cx="292" cy="196" r="46" fill="url(#rs-flame)"/>
+  <rect x="276" y="196" width="32" height="34" rx="6" fill="#d9a35c" opacity="0.6"/>
+  <path d="M292 182 C297 190 297 198 292 201 C287 198 287 190 292 182 Z" fill="#fff2c2"/>
+  <ellipse cx="292" cy="232" rx="22" ry="5" fill="#000" opacity="0.4" filter="url(#rs-b2)"/>
+
+  <!-- napkin and fork -->
+  <path d="M372 210 L466 202 L486 280 L364 290 Z" fill="url(#rs-linen)" opacity="0.95"/>
+  <path d="M376 222 L470 214" stroke="#ffffff" stroke-width="1.5" opacity="0.4"/>
+  <g transform="translate(424 282) rotate(-12) scale(1.15)">
+    <path d="M-4 0 L-3 -54 L3 -54 L4 0 C4 4 -4 4 -4 0 Z" fill="url(#rs-steel)"/>
+    <path d="M-10 -54 L10 -54 L9 -66 L-9 -66 Z" fill="url(#rs-steel)"/>
+    <g stroke="#dfe2e5" stroke-width="2.8" stroke-linecap="round">
+      <path d="M-8 -66 L-8 -92"/><path d="M-2.7 -66 L-2.7 -94"/><path d="M2.7 -66 L2.7 -94"/><path d="M8 -66 L8 -92"/>
+    </g>
+  </g>
+
+  <!-- plated dish -->
+  <ellipse cx="630" cy="246" rx="172" ry="40" fill="#000" opacity="0.6" filter="url(#rs-b10)"/>
+  <ellipse cx="625" cy="228" rx="165" ry="48" fill="url(#rs-plate)"/>
+  <ellipse cx="625" cy="226" rx="112" ry="30" fill="#fbf8f3" stroke="#d6cdbf" stroke-width="1.5"/>
+  <path d="M482 214 C520 194 600 184 680 186" stroke="#ffffff" stroke-width="4" fill="none" opacity="0.8" filter="url(#rs-b2)"/>
+  <path d="M520 236 C560 250 680 252 730 236" stroke="#6b2a14" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.7"/>
+  <g fill="#8a3a1a" opacity="0.8">
+    <circle cx="540" cy="222" r="3"/><circle cx="552" cy="232" r="2.2"/><circle cx="712" cy="222" r="2.8"/><circle cx="700" cy="240" r="2"/>
+  </g>
+  <g fill="url(#rs-green)">
+    <use xlink:href="#rs-lf" transform="translate(580 214) rotate(-20)"/>
+    <use xlink:href="#rs-lf" transform="translate(596 208) rotate(30)"/>
+    <use xlink:href="#rs-lf" transform="translate(570 222) rotate(10)"/>
+    <use xlink:href="#rs-lf" transform="translate(604 218) rotate(-40)"/>
+    <use xlink:href="#rs-lf" transform="translate(588 200) rotate(60)"/>
+  </g>
+  <path d="M600 222 C600 196 610 186 640 184 L688 186 C700 188 704 198 702 222 C680 232 620 232 600 222 Z" fill="url(#rs-salmon)"/>
+  <path d="M600 222 C620 232 680 232 702 222 L702 216 C680 226 620 226 600 216 Z" fill="url(#rs-sear)" opacity="0.8"/>
+  <g stroke="#ffe3c8" stroke-width="2" fill="none" opacity="0.7" stroke-linecap="round">
+    <path d="M618 196 C622 204 620 214 614 220"/>
+    <path d="M640 190 C646 200 644 212 638 222"/>
+    <path d="M664 188 C670 198 668 212 662 222"/>
+    <path d="M686 190 C692 200 690 212 686 220"/>
+  </g>
+  <path d="M606 194 C630 184 670 182 696 190" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.35" filter="url(#rs-b2)"/>
+  <g transform="translate(718 210)">
+    <ellipse rx="18" ry="10" fill="#f4d64a"/>
+    <ellipse rx="15" ry="8" fill="#fff3a6"/>
+    <g stroke="#f1cf3a" stroke-width="1.4"><path d="M-14 0 L14 0"/><path d="M-9 -6 L9 6"/><path d="M-9 6 L9 -6"/></g>
+  </g>
+  <g stroke="#4f8f2f" stroke-width="2" stroke-linecap="round">
+    <path d="M650 182 L646 168"/><path d="M650 182 L660 170"/><path d="M650 182 L640 174"/>
+  </g>
+  <circle cx="646" cy="168" r="3.5" fill="#6fb04a"/><circle cx="660" cy="170" r="3.5" fill="#6fb04a"/><circle cx="640" cy="174" r="3" fill="#6fb04a"/>
+
+  <!-- knife -->
+  <g transform="translate(826 286) rotate(10)">
+    <rect x="-5" y="-48" width="10" height="48" rx="5" fill="#2a1b12"/>
+    <path d="M-4 -48 L-4 -118 C2 -114 7 -96 5 -48 Z" fill="url(#rs-steel)"/>
+  </g>
+
+  <rect width="900" height="300" fill="url(#rs-mid)"/>
+  <rect width="900" height="300" fill="url(#rs-shade)"/>
+  <rect width="900" height="300" fill="url(#rs-vig)"/>
+</svg>

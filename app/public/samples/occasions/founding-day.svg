@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 252" width="960" height="252">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#422006"/><stop offset="1" stop-color="#78350F"/></linearGradient>
+  </defs>
+  <rect width="960" height="252" fill="url(#bg)"/>
+  <!-- sand dunes -->
+  <path d="M0 200 C160 150 260 230 420 190 C580 150 700 230 960 180 L960 252 L0 252 Z" fill="#B45309" opacity="0.55"/>
+  <path d="M0 225 C200 195 330 245 520 215 C700 190 820 240 960 215 L960 252 L0 252 Z" fill="#D97706" opacity="0.5"/>
+  <!-- seal-like emblem -->
+  <g transform="translate(130 110)" fill="none" stroke="#FDE68A" stroke-width="5">
+    <circle r="60"/><circle r="44" stroke-dasharray="6 8"/>
+    <path d="M-20 10 l12 -30 l8 18 l8 -18 l12 30" stroke-linejoin="round"/>
+  </g>
+  <text x="560" y="118" text-anchor="middle" direction="rtl" font-family="'IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif" font-size="56" font-weight="700" fill="#FFFFFF">يوم بدينا</text>
+  <text x="560" y="172" text-anchor="middle" direction="rtl" font-family="'IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif" font-size="26" fill="#FDE68A">عرض يوم التأسيس · 22 فبراير</text>
+</svg>

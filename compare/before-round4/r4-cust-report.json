@@ -1,0 +1,601 @@
+{
+ "iphone15-webkit": {
+  "errors": [
+   "Failed to load resource: WebKit encountered an internal error"
+  ],
+  "join": {
+   "url": "/join/alrukn-stamps",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1"
+   ],
+   "theme": [
+    "#2B1A12"
+   ],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "id": "f-name",
+     "inputmode": null,
+     "autocomplete": "name",
+     "pattern": null,
+     "fs": 15,
+     "dir": "rtl"
+    },
+    {
+     "tag": "SELECT",
+     "type": null,
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "tel",
+     "id": "f-phone",
+     "inputmode": "tel",
+     "autocomplete": "tel-national",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "email",
+     "id": "f-email",
+     "inputmode": "email",
+     "autocomplete": "email",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "f-birthday",
+     "inputmode": "numeric",
+     "autocomplete": "off",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "off",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "off",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    }
+   ],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "659px"
+  },
+  "push": {
+   "url": "/app/530179-065-587/push",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [],
+   "theme": [],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "659px"
+  },
+  "serial": "530179-065-587",
+  "cardNew": {
+   "url": "/app/530179-065-587",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/530179-065-587/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/icon.svg"
+   ],
+   "appleCapable": [
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": {
+    "cardW": 361,
+    "codeW": 150,
+    "pct": 42
+   },
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "0px"
+  },
+  "card": {
+   "url": "/app/493060-481-582",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/icon.svg"
+   ],
+   "appleCapable": [
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": {
+    "cardW": 361,
+    "codeW": 150,
+    "pct": 42
+   },
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "0px"
+  },
+  "details": {
+   "url": "/app/493060-481-582/details",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/icon.svg"
+   ],
+   "appleCapable": [
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "0px"
+  },
+  "guide": "طريقة التثبيت على الشاشة الرئيسية\niPhone (Safari)\nAndroid (Chrome)\n1\n\nافتح هذه الصفحة في Safari، ثم اضغط زر المشاركة في الشريط السفلي.\n\n2\n\nمرّر القائمة واختر «إضافة إلى الشاشة الرئيسية».\n\n3\n\nاضغط «إضافة» في أعلى الشاشة. ستظهر أيقونة البطاقة بين تطبيقاتك.\n\nأضفتها إلى الشاشة الرئيسيةلاحقاً",
+  "manifest": {
+   "id": "/app/493060-481-582",
+   "name": "قهوة الرُّكن — بطاقة أختام الرَّكن",
+   "short_name": "قهوة الرُّكن",
+   "description": "اجمع 10 أختام في قهوة الرُّكن واحصل على قهوة مجانية.",
+   "start_url": "/app/493060-481-582",
+   "scope": "/app/493060-481-582",
+   "display": "standalone",
+   "orientation": "portrait",
+   "dir": "rtl",
+   "lang": "ar",
+   "background_color": "#0B0F17",
+   "theme_color": "#0B0F17",
+   "icons": [
+    {
+     "src": "/icon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon.svg",
+     "sizes": "192x192",
+     "type": "image/svg+xml"
+    },
+    {
+     "src": "/icon.svg",
+     "sizes": "512x512",
+     "type": "image/svg+xml"
+    }
+   ]
+  },
+  "sw": false,
+  "offline": {
+   "error": "page.reload: WebKit encountered an internal error"
+  }
+ },
+ "pixel7-chrome": {
+  "errors": [],
+  "join": {
+   "url": "/join/alrukn-stamps",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1"
+   ],
+   "theme": [
+    "#2B1A12"
+   ],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "id": "f-name",
+     "inputmode": null,
+     "autocomplete": "name",
+     "pattern": null,
+     "fs": 15,
+     "dir": "rtl"
+    },
+    {
+     "tag": "SELECT",
+     "type": null,
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "tel",
+     "id": "f-phone",
+     "inputmode": "tel",
+     "autocomplete": "tel-national",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "email",
+     "id": "f-email",
+     "inputmode": "email",
+     "autocomplete": "email",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "f-birthday",
+     "inputmode": "numeric",
+     "autocomplete": "off",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "off",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "off",
+     "pattern": null,
+     "fs": 15,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    }
+   ],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "839px"
+  },
+  "push": {
+   "url": "/app/755805-876-346/push",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [],
+   "theme": [],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "839px"
+  },
+  "serial": "755805-876-346",
+  "cardNew": {
+   "url": "/app/755805-876-346",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/755805-876-346/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/icon.svg"
+   ],
+   "appleCapable": [
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": {
+    "cardW": 380,
+    "codeW": 150,
+    "pct": 39
+   },
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "0px"
+  },
+  "card": {
+   "url": "/app/493060-481-582",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/icon.svg"
+   ],
+   "appleCapable": [
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": {
+    "cardW": 380,
+    "codeW": 150,
+    "pct": 39
+   },
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "0px"
+  },
+  "details": {
+   "url": "/app/493060-481-582/details",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/icon.svg"
+   ],
+   "appleCapable": [
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "0px"
+  },
+  "guide": "طريقة التثبيت على الشاشة الرئيسية\niPhone (Safari)\nAndroid (Chrome)\n1\n\nافتح هذه الصفحة في Chrome، ثم اضغط قائمة النقاط الثلاث ⋮ في الأعلى.\n\n2\n\nاختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n\n3\n\nأكّد بالضغط على «تثبيت». ستظهر البطاقة بين تطبيقاتك.\n\nأضفتها إلى الشاشة الرئيسيةلاحقاً",
+  "manifest": {
+   "id": "/app/493060-481-582",
+   "name": "قهوة الرُّكن — بطاقة أختام الرَّكن",
+   "short_name": "قهوة الرُّكن",
+   "description": "اجمع 10 أختام في قهوة الرُّكن واحصل على قهوة مجانية.",
+   "start_url": "/app/493060-481-582",
+   "scope": "/app/493060-481-582",
+   "display": "standalone",
+   "orientation": "portrait",
+   "dir": "rtl",
+   "lang": "ar",
+   "background_color": "#0B0F17",
+   "theme_color": "#0B0F17",
+   "icons": [
+    {
+     "src": "/icon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon.svg",
+     "sizes": "192x192",
+     "type": "image/svg+xml"
+    },
+    {
+     "src": "/icon.svg",
+     "sizes": "512x512",
+     "type": "image/svg+xml"
+    }
+   ]
+  },
+  "sw": false,
+  "offline": {
+   "error": "page.reload: net::ERR_INTERNET_DISCONNECTED"
+  }
+ }
+}

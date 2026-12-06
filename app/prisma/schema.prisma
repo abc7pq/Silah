@@ -1,0 +1,500 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Merchant {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  name            String
+  companyName     String    @default("")
+  businessType    String    @default("")
+  phone           String    @default("")
+  onboarded       Boolean   @default(false)
+  plan            String    @default("business")
+  trial           Boolean   @default(true)
+  trialEndsAt     DateTime?
+  settings        String    @default("{}")
+  apiKey          String    @default("")
+  country         String    @default("SA")
+  address         String    @default("")
+  lat             Float?
+  lng             Float?
+  createdAt       DateTime  @default(now())
+  /// bumped on password change / reset / "sign out everywhere": tokens carrying an older value stop working
+  sessionVersion  Int       @default(0)
+  /// merchant accepted the Terms + privacy policy at sign-up (version string from lib/consent POLICY_VERSION)
+  termsAcceptedAt DateTime?
+  termsVersion    String    @default("")
+  emailVerifiedAt DateTime?
+
+  cards          Card[]
+  customers      Customer[]
+  managers       Manager[]
+  locations      Location[]
+  transactions   Transaction[]
+  promotions     Promotion[]
+  pushes         PushMessage[]
+  autoRules      AutoPushRule[]
+  automations    Automation[]
+  feedbacks      Feedback[]
+  webhooks       Webhook[]
+  campaigns      Campaign[]
+  savedFilters   SavedFilter[]
+  outbox         OutboxLog[]
+  inbox          InboxMessage[]
+  automationRuns AutomationRun[]
+  jobs           ScheduledJob[]
+  authTokens     AuthToken[]
+}
+
+model Card {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  slug       String   @unique
+  name       String
+  type       String // stamp | reward | discount | cashback | membership | gift | coupon | multipass
+  status     String   @default("inactive") // active | inactive | paused
+  design     String   @default("{}")
+  settings   String   @default("{}")
+  info       String   @default("{}")
+  formFields String   @default("[]")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customerCards CustomerCard[]
+
+  @@index([merchantId])
+}
+
+model Customer {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  name       String
+  phone      String
+  email      String   @default("")
+  birthday   String   @default("")
+  utm        String   @default("")
+  device     String   @default("")
+  extra      String   @default("{}")
+  marketing  Boolean  @default(false)
+  gender     String   @default("") // m | f | ""
+  createdAt  DateTime @default(now())
+
+  cards     CustomerCard[]
+  feedbacks Feedback[]
+  consents  ConsentRecord[]
+
+  @@unique([merchantId, phone])
+}
+
+model CustomerCard {
+  id               String    @id @default(cuid())
+  code             String    @unique
+  cardId           String
+  card             Card      @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  customerId       String
+  customer         Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  stamps           Int       @default(0)
+  points           Float     @default(0)
+  balance          Float     @default(0)
+  totalSpend       Float     @default(0)
+  visits           Int       @default(0)
+  rewardsAvailable Int       @default(0)
+  rewardsRedeemed  Int       @default(0)
+  used             Boolean   @default(false)
+  expiresAt        DateTime?
+  lastVisitAt      DateTime?
+  // install / channel
+  installedVia     String    @default("") // apple | google | pwa | ""
+  installedAt      DateTime?
+  pushOptIn        Boolean   @default(false)
+  utm              String    @default("")
+  status           String    @default("active") // active | removed
+  // referral
+  referredById     String?
+  referralStamps   Int       @default(0)
+  lastRewardAt     DateTime?
+  lastRedeemAt     DateTime?
+  extra            String    @default("{}")
+  createdAt        DateTime  @default(now())
+  // wallet passes (Apple Wallet / Google Wallet)
+  walletToken      String    @default("") // per-pass secret for the Apple Wallet web service (ApplePass header); created on first .pkpass build
+  walletUpdatedAt  DateTime  @default(now()) // bumped whenever the pass content changes (Last-Modified / passesUpdatedSince)
+  /// public referral code for share links (never the serial: the serial is the card's bearer key)
+  refCode          String?   @unique
+  /// optimistic-concurrency counter: every balance write is "where version = read version" and increments it
+  version          Int       @default(0)
+
+  transactions  Transaction[]
+  subscriptions PushSubscription[]
+  appleDevices  AppleDeviceRegistration[]
+  walletLogs    WalletSyncLog[]
+
+  // one card per customer per card template: a double submit on /join can no longer issue two (round 6, part E)
+  @@unique([cardId, customerId])
+  @@index([customerId])
+  @@index([referredById])
+}
+
+/// An iPhone that added this pass to Apple Wallet and registered for updates (Wallet web service).
+model AppleDeviceRegistration {
+  id              String       @id @default(cuid())
+  deviceLibraryId String
+  pushToken       String
+  passTypeId      String
+  customerCardId  String
+  customerCard    CustomerCard @relation(fields: [customerCardId], references: [id], onDelete: Cascade)
+  createdAt       DateTime     @default(now())
+  lastPushAt      DateTime?
+
+  @@unique([deviceLibraryId, customerCardId])
+  @@index([customerCardId])
+}
+
+/// One wallet call (pkpass build, APNs push, Google object insert/patch, Google message) and how it went.
+model WalletSyncLog {
+  id             String       @id @default(cuid())
+  customerCardId String
+  customerCard   CustomerCard @relation(fields: [customerCardId], references: [id], onDelete: Cascade)
+  provider       String // apple | google
+  action         String // build | register | unregister | push | insert | patch | message | save
+  ok             Boolean      @default(true)
+  status         Int          @default(0) // HTTP status when there was a call
+  detail         String       @default("")
+  createdAt      DateTime     @default(now())
+
+  @@index([customerCardId, createdAt])
+  @@index([createdAt]) // prune by age (round 8)
+}
+
+model Transaction {
+  id             String       @id @default(cuid())
+  merchantId     String
+  merchant       Merchant     @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  customerCardId String
+  customerCard   CustomerCard @relation(fields: [customerCardId], references: [id], onDelete: Cascade)
+  managerId      String?
+  manager        Manager?     @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  kind           String // issue | stamp | points | redeem | cashback | spend | visit | topup | adjust
+  amount         Float        @default(0)
+  purchase       Float        @default(0)
+  isNew          Boolean      @default(false)
+  note           String       @default("") // comment
+  device         String       @default("") // scanner | kiosk | dashboard | api | customer
+  balance        Float        @default(0) // balance after this event (stamps/points/SAR by card type)
+  test           Boolean      @default(false) // made while the card was not active (test mode); excluded from stats
+  requestId      String?      @unique // client idempotency key (scanner double-tap / retry)
+  /// who did it, by name at the time (the staff report keeps deleted managers; "" = owner / system)
+  staffName      String       @default("")
+  createdAt      DateTime     @default(now())
+
+  @@index([customerCardId, createdAt])
+  @@index([merchantId, createdAt])
+  @@index([managerId])
+  @@index([merchantId, kind])
+}
+
+model Manager {
+  id             String    @id @default(cuid())
+  merchantId     String
+  merchant       Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  name           String
+  email          String    @unique
+  passwordHash   String
+  phone          String    @default("")
+  notes          String    @default("")
+  locationId     String?
+  location       Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  active         Boolean   @default(true)
+  /// JSON list of granted actions (see src/lib/permissions.ts). "" = every action, which keeps existing staff
+  /// working; the Business plan lets the owner narrow it per manager.
+  permissions    String    @default("")
+  sessionVersion Int       @default(0)
+  createdAt      DateTime  @default(now())
+
+  transactions Transaction[]
+
+  @@index([merchantId])
+}
+
+model Location {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  name       String
+  address    String   @default("")
+  lat        Float?
+  lng        Float?
+  message    String   @default("")
+  radius     Int      @default(100)
+  active     Boolean  @default(true)
+  cardIds    String   @default("[]")
+  createdAt  DateTime @default(now())
+
+  managers Manager[]
+
+  @@index([merchantId])
+}
+
+model Promotion {
+  id          String    @id @default(cuid())
+  merchantId  String
+  merchant    Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  name        String
+  description String    @default("")
+  status      String    @default("active")
+  startsAt    DateTime?
+  endsAt      DateTime?
+  customers   Int       @default(0)
+  usages      Int       @default(0)
+  revenue     Float     @default(0)
+  cardId      String?
+  config      String    @default("{}")
+  createdAt   DateTime  @default(now())
+
+  @@index([merchantId])
+}
+
+model PushMessage {
+  id          String    @id @default(cuid())
+  merchantId  String
+  merchant    Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  cardId      String?
+  audience    String    @default("all")
+  message     String
+  recipients  Int       @default(0)
+  status      String    @default("sent")
+  scheduledAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([merchantId])
+  @@index([status, scheduledAt])
+}
+
+model AutoPushRule {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  cardId     String?
+  kind       String   @default("preset") // preset | custom
+  name       String   @default("")
+  trigger    String
+  delay      String   @default("")
+  config     String   @default("{}")
+  message    String   @default("")
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId])
+}
+
+model Automation {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  name       String
+  triggers   Int      @default(0)
+  status     String   @default("needs_config")
+  graph      String   @default("{}") // {nodes, edges} JSON
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([merchantId])
+}
+
+model Campaign {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  name       String
+  channel    String   @default("sms")
+  recipients Int      @default(0)
+  status     String   @default("draft")
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId])
+}
+
+/// PDPL consent log: one row per consent given or withdrawn (privacy policy, terms, marketing), with the text version
+/// and where it happened. Rows are never edited; a withdrawal is a new row with granted = false.
+model ConsentRecord {
+  id         String   @id @default(cuid())
+  merchantId String
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  kind       String // privacy | terms | marketing
+  granted    Boolean
+  source     String   @default("") // join_form | profile | scanner | import | dashboard
+  version    String   @default("") // policy version shown at the time
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+  @@index([merchantId])
+}
+
+model Feedback {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  rating     Int
+  comment    String   @default("")
+  cardName   String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId, createdAt])
+  @@index([customerId])
+}
+
+model Webhook {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  url        String
+  status     String   @default("active")
+  events     Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId])
+}
+
+model Lead {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  business  String   @default("")
+  city      String   @default("")
+  cardType  String   @default("")
+  createdAt DateTime @default(now())
+}
+
+/// Saved customer filter or segment (rules = JSON array of {field, op, value})
+model SavedFilter {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  name       String
+  kind       String   @default("filter") // filter | segment
+  rules      String   @default("[]")
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId])
+}
+
+/// Log-only outbox: email / sms / http / push / meta sends are recorded here instead of delivered (local test mode)
+model OutboxLog {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  channel    String // email | sms | http | push | meta
+  to         String   @default("")
+  subject    String   @default("")
+  body       String   @default("")
+  source     String   @default("") // e.g. automation:<id>, push:<id>, rule:<id>
+  status     String   @default("logged")
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId, createdAt])
+  @@index([createdAt]) // global retention prune (round 8)
+}
+
+/// Two-pane inbox messages
+model InboxMessage {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  customerId String?
+  direction  String   @default("in") // in | out
+  subject    String   @default("")
+  body       String
+  read       Boolean  @default(false)
+  starred    Boolean  @default(false)
+  replied    Boolean  @default(false)
+  opened     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId, createdAt])
+}
+
+model AutomationRun {
+  id           String    @id @default(cuid())
+  merchantId   String
+  merchant     Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  automationId String
+  customerId   String?
+  status       String    @default("done") // running | waiting | done | failed | cancelled
+  log          String    @default("[]")
+  cursor       String    @default("") // node id to continue from when status = waiting
+  resumeAt     DateTime?
+  context      String    @default("{}") // trigger context (cardId, origin, ...)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+
+  @@index([status, resumeAt])
+  @@index([merchantId])
+  @@index([automationId])
+}
+
+/// Background jobs processed by the in-process scheduler (src/lib/scheduler.ts, started from instrumentation.ts)
+model ScheduledJob {
+  id         String    @id @default(cuid())
+  merchantId String
+  merchant   Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  kind       String // push_send | rule_eval | automation_resume | promotion_push | ...
+  runAt      DateTime
+  payload    String    @default("{}")
+  dedupeKey  String?   @unique
+  status     String    @default("pending") // pending | running | done | failed | cancelled
+  attempts   Int       @default(0)
+  lastError  String    @default("")
+  createdAt  DateTime  @default(now())
+  doneAt     DateTime?
+
+  @@index([status, runAt])
+  @@index([merchantId])
+  @@index([merchantId, status, runAt]) // dashboard «المهام المجدولة» list per merchant (round 8)
+  @@index([status, doneAt]) // daily prune of finished jobs (round 8)
+}
+
+/// Web Push subscription of a customer card (opted in on /app/{serial}/push)
+model PushSubscription {
+  id             String       @id @default(cuid())
+  customerCardId String
+  customerCard   CustomerCard @relation(fields: [customerCardId], references: [id], onDelete: Cascade)
+  endpoint       String
+  p256dh         String
+  auth           String
+  userAgent      String       @default("")
+  createdAt      DateTime     @default(now())
+  lastOkAt       DateTime?
+  failures       Int          @default(0)
+
+  /// one browser (endpoint) may hold several cards: the row is per card, so a second merchant's card no longer
+  /// steals the first merchant's subscription (round 8)
+  @@unique([customerCardId, endpoint])
+  @@index([endpoint])
+}
+
+/// One-time tokens for password reset / e-mail verification. Only the SHA-256 of the token is stored.
+model AuthToken {
+  id         String    @id @default(cuid())
+  merchantId String
+  merchant   Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  kind       String // reset | verify
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([merchantId])
+}

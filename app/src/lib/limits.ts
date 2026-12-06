@@ -1,0 +1,89 @@
+import { db } from "./db";
+import { getPlan, limitMessage, lockedMessage, TRIAL_PLAN, type FeatureKey, type LimitKind } from "@/config/plans";
+import { defaultConfig } from "./cardModel";
+import type { CardType } from "@/config/cardTypes";
+
+export { limitMessage, lockedMessage };
+
+type PlanOwner = { plan: string; trial: boolean; trialEndsAt: Date | null };
+
+/** Whole days left in the trial, or null when the merchant is not on a trial. */
+export function trialDaysLeft(m: { trial: boolean; trialEndsAt: Date | null }, now = Date.now()) {
+  return m.trial && m.trialEndsAt ? Math.max(0, Math.ceil((m.trialEndsAt.getTime() - now) / 864e5)) : null;
+}
+
+/** The plan whose limits and features apply now: Business during the free trial, otherwise the chosen plan. */
+export function effectivePlan(m: PlanOwner) {
+  if (m.trial && m.trialEndsAt && m.trialEndsAt > new Date()) return getPlan(TRIAL_PLAN);
+  return getPlan(m.plan);
+}
+
+/** null when one more card may be active, else the Arabic message naming the plan that raises the limit. */
+export async function canActivateCard(m: { id: string } & PlanOwner, excludeId?: string) {
+  const plan = effectivePlan(m);
+  const active = await db.card.count({ where: { merchantId: m.id, status: "active", ...(excludeId ? { NOT: { id: excludeId } } : {}) } });
+  return active < plan.limits.cards ? null : limitMessage("cards", plan);
+}
+
+/** null when `used` is still under the plan's limit, else the Arabic refusal naming the plan to upgrade to. */
+export function checkLimit(m: PlanOwner, kind: LimitKind, used: number): string | null {
+  const plan = effectivePlan(m);
+  return used < plan.limits[kind] ? null : limitMessage(kind, plan);
+}
+
+/** Whether the merchant's effective plan (Business during the trial) includes a feature. */
+export function hasFeature(m: PlanOwner, feature: FeatureKey) {
+  return effectivePlan(m).features.includes(feature);
+}
+
+/** Server-side guard for actions and API routes: null when allowed, else the Arabic message. */
+export function requireFeature(m: PlanOwner, feature: FeatureKey): string | null {
+  return hasFeature(m, feature) ? null : lockedMessage(feature);
+}
+
+/** Every feature key the merchant's effective plan includes (for client components). */
+export function planFeatures(m: PlanOwner): FeatureKey[] {
+  return [...effectivePlan(m).features];
+}
+
+function parse(s: string | null | undefined): Record<string, unknown> {
+  try {
+    const v = JSON.parse(s || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Plan gates on a card save (builder → POST /api/cards, PUT /api/cards/[id]), applied to the serialised row data.
+ * Without `custom_fields` the two field names on the card stay what they were (the type's defaults for a new card or a
+ * type change); without `referral` the referral settings stay what they were (off for a new card). Saved values keep
+ * displaying; only editing is locked. Returns the data to store and the features whose edits were dropped.
+ */
+export function gateCardConfig<T extends { type: string; design: string; info: string }>(
+  m: PlanOwner,
+  data: T,
+  prev?: { type: string; design: string; info: string } | null,
+): { data: T; dropped: FeatureKey[] } {
+  const dropped: FeatureKey[] = [];
+  const design = parse(data.design);
+  const info = parse(data.info);
+  const sameType = !!prev && prev.type === data.type;
+  if (!hasFeature(m, "custom_fields")) {
+    const defaults = defaultConfig(data.type as CardType).design;
+    const base = sameType ? parse(prev!.design) : {};
+    for (const k of ["labelLeft", "labelRight"] as const) {
+      const keep = typeof base[k] === "string" ? (base[k] as string) : defaults[k];
+      if (design[k] !== undefined && design[k] !== keep) dropped.push("custom_fields");
+      design[k] = keep;
+    }
+  }
+  if (!hasFeature(m, "referral")) {
+    const before = prev ? parse(prev.info).referral : undefined;
+    const keep = before ?? defaultConfig(data.type as CardType).info.referral;
+    if (info.referral !== undefined && JSON.stringify(info.referral) !== JSON.stringify(keep)) dropped.push("referral");
+    info.referral = keep;
+  }
+  return { data: { ...data, design: JSON.stringify(design), info: JSON.stringify(info) }, dropped: [...new Set(dropped)] };
+}

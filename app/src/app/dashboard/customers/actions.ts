@@ -1,0 +1,437 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { syncWallets } from "@/lib/wallet/sync";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireMerchant } from "@/lib/auth";
+import { configFromRow, initialState } from "@/lib/cardModel";
+import { serialCode } from "@/lib/ids";
+import { logSend } from "@/lib/outbox";
+import { countSegment, parseBirthday, parseRules, type Rule } from "@/lib/segments";
+import { arCount } from "@/components/dashboard/plural";
+import { recordConsents } from "@/lib/consent";
+import { purgeCustomers } from "./[id]/data";
+import { latinDigits, parseNumberInput } from "@/lib/digits";
+import { cleanName } from "@/lib/phone";
+import { CARD_BUSY, CardBusyError, CONFLICT, freshRefCode, isUniqueViolation, withCardRetry, writeCardGuarded } from "@/lib/scanner";
+
+const TEST_LIMIT = 10; // same as the public issue page: inactive cards allow 10 test cards
+const LIST = "/dashboard/customers";
+
+/** Customer names / e-mails: longer input is refused with a message (never cut mid-word without a word). */
+const NAME_MAX = 120;
+const EMAIL_MAX = 120;
+
+function normPhone(raw: string, cc = "+966") {
+  // Arabic-Indic (٠-٩) / Persian (۰-۹) digits from an Arabic keyboard count as 0-9
+  let d = latinDigits(String(raw ?? "")).replace(/[^\d+]/g, "");
+  const ccDigits = cc.replace(/\D/g, "");
+  if (d.startsWith("00")) d = "+" + d.slice(2);
+  if (!d.startsWith("+")) {
+    d = d.replace(/^0+/, "");
+    // same rules as the join form (components/customer/lib normPhone): a code typed without "+" and a trunk zero after the code
+    d = ccDigits && d.startsWith(ccDigits) && d.length - ccDigits.length >= 8 ? "+" + d : cc + d;
+  }
+  if (ccDigits && d.startsWith("+" + ccDigits + "0")) d = "+" + ccDigits + d.slice(ccDigits.length + 1).replace(/^0+/, "");
+  return d;
+}
+const validPhone = (p: string) => p.replace(/\D/g, "").length >= 9 && p.replace(/\D/g, "").length <= 15;
+
+function normGender(g: string) {
+  const s = String(g ?? "").trim().toLowerCase();
+  if (["m", "male", "man", "ذكر", "رجل", "م"].includes(s)) return "m";
+  if (["f", "female", "woman", "أنثى", "انثى", "امرأة", "ث"].includes(s)) return "f";
+  return "";
+}
+
+/**
+ * Normalise a birthday to "dd/mm" (or "dd/mm/yyyy" when a year is given); "" when invalid. Any digit set; the day must
+ * exist in that month (31/02 is refused: the birthday push would never fire), 29/02 only in a leap year when a year
+ * is given, and a year between 1900 and this year.
+ */
+function normBirthday(s: string) {
+  const t = latinDigits(String(s ?? "")).trim();
+  const b = parseBirthday(t);
+  if (!b) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  const y = t.match(/^(\d{4})-/)?.[1] ?? t.match(/[/.\-](\d{4})$/)?.[1];
+  if (b.d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][b.m - 1]) return "";
+  if (y) {
+    const yr = Number(y);
+    if (yr < 1900 || yr > new Date().getFullYear()) return "";
+    if (b.m === 2 && b.d === 29 && !(yr % 4 === 0 && (yr % 100 !== 0 || yr % 400 === 0))) return "";
+  }
+  return `${p(b.d)}/${p(b.m)}${y ? "/" + y : ""}`;
+}
+
+/** `activate` = the card id when the issue was stopped by the test-mode limit (the UI links to its activation dialog). */
+type IssueResult = { ok: true; created: boolean } | { ok: false; error: string; activate?: string };
+
+async function issueCard(merchantId: string, customerId: string, cardId: string, note = "إصدار من لوحة التحكم"): Promise<IssueResult> {
+  const card = await db.card.findFirst({ where: { id: cardId, merchantId } });
+  if (!card) return { ok: false, error: "البطاقة غير موجودة" };
+  if (await db.customerCard.findFirst({ where: { cardId, customerId } })) return { ok: true, created: false };
+  if (card.status !== "active" && (await db.customerCard.count({ where: { cardId } })) >= TEST_LIMIT)
+    return { ok: false, error: `«${card.name}» غير مفعّلة ووصلت إلى حد ${TEST_LIMIT} بطاقات تجريبية. فعّلها لإصدار المزيد.`, activate: card.id };
+  const cfg = configFromRow(card);
+  if (cfg.settings.maxCards > 0 && (await db.customerCard.count({ where: { cardId } })) >= cfg.settings.maxCards)
+    return { ok: false, error: `اكتمل العدد المتاح من «${card.name}»` };
+  const init = initialState(cfg);
+  let code = serialCode();
+  while (await db.customerCard.findUnique({ where: { code } })) code = serialCode();
+  // a card that is not active is in test mode: the customer card is marked test and so is its transaction
+  const test = card.status !== "active";
+  const cc = await db.customerCard.create({
+    data: { code, refCode: await freshRefCode(), cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
+  });
+  await db.transaction.create({
+    data: { merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: init.stamps ?? init.points ?? 0, balance: init.stamps ?? init.points ?? init.balance ?? 0, device: "dashboard", note, test },
+  });
+  return { ok: true, created: true };
+}
+
+/* ---------- Add customer (modal) ---------- */
+export async function addCustomerAction(input: { name: string; phone: string; email?: string; birthday?: string; gender?: string; marketing?: boolean; cardId?: string }) {
+  const m = await requireMerchant();
+  const name = cleanName(input.name);
+  const phone = normPhone(input.phone);
+  if (!name) return { error: "أدخل اسم العميل" };
+  if (name.length > NAME_MAX) return { error: `الاسم أطول من ${NAME_MAX} حرفًا` };
+  if (!validPhone(phone)) return { error: "رقم الجوال غير صحيح" };
+  const email = String(input.email ?? "").trim();
+  if (email.length > EMAIL_MAX) return { error: `البريد الإلكتروني أطول من ${EMAIL_MAX} حرفًا` };
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: "البريد الإلكتروني غير صحيح" };
+  if (input.birthday && !normBirthday(input.birthday)) return { error: "تاريخ الميلاد غير صحيح (يوم/شهر)" };
+  if (await db.customer.findUnique({ where: { merchantId_phone: { merchantId: m.id, phone } } })) return { error: "يوجد عميل بنفس رقم الجوال" };
+  const c = await db.customer.create({
+    data: { merchantId: m.id, name, phone, email, birthday: normBirthday(input.birthday ?? ""), gender: normGender(input.gender ?? ""), marketing: !!input.marketing, utm: "dashboard|manual|", device: "" },
+  });
+  if (input.marketing) await recordConsents(m.id, c.id, [{ kind: "marketing", granted: true }], "dashboard");
+  let warning = "";
+  let activate = "";
+  if (input.cardId) {
+    const r = await issueCard(m.id, c.id, input.cardId, "إضافة يدوية");
+    if (!r.ok) {
+      warning = r.error;
+      activate = r.activate ?? "";
+    }
+  }
+  revalidatePath(LIST);
+  return { ok: true, id: c.id, warning, activate };
+}
+
+/* ---------- CSV import ---------- */
+export type ImportRow = { name: string; phone: string; email?: string; birthday?: string; gender?: string };
+const IMPORT_MAX_ROWS = 5000;
+/** Customers are created in transactions of this many rows: a failure mid-file leaves whole chunks, never half a row. */
+const IMPORT_CHUNK = 200;
+/** A cell of the CSV as a bounded string (a number / boolean parsed by the client is kept, anything else is ""). */
+const cell = (v: unknown, max: number) => (typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : "").slice(0, max);
+
+/**
+ * Result: `created` new customers, `updated` (always 0: the import never changes an existing customer), `skipped` =
+ * duplicates + invalid rows, `errors` = every Arabic message (a chunk that could not be saved, a card that could not be
+ * issued). The older counters stay for the dialog (HeaderActions.tsx).
+ */
+export async function importCustomers(rows: ImportRow[], cardId?: string) {
+  const m = await requireMerchant();
+  const res = { total: 0, created: 0, updated: 0, skipped: 0, duplicates: 0, invalid: 0, issued: 0, errors: [] as string[], issueErrors: [] as string[], invalidRows: [] as number[], activate: "" };
+  // the action body is whatever the client sent: not an array of objects → refused, not a 500 on `r.name`
+  if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r))) return { ...res, error: "ملف الاستيراد غير صالح: أعد تصدير الملف بصيغة CSV وجرّب مرة أخرى" };
+  res.total = rows.length;
+  if (rows.length > IMPORT_MAX_ROWS) return { ...res, error: `الحد الأقصى ${IMPORT_MAX_ROWS} صف في الملف الواحد (الملف يحتوي ${rows.length.toLocaleString("en-US")} صفًا). قسّمه إلى ملفات أصغر.` };
+  const cardIdStr = typeof cardId === "string" && cardId ? cardId.slice(0, 64) : undefined;
+  const seen = new Set<string>();
+  const existing = new Set((await db.customer.findMany({ where: { merchantId: m.id }, select: { phone: true } })).map((c) => c.phone));
+  const toIssue: string[] = [];
+  const stamp = new Date().toISOString().slice(0, 10);
+  type Data = { merchantId: string; name: string; phone: string; email: string; birthday: string; gender: string; utm: string; device: string; extra: string };
+  const toCreate: Data[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] as Record<string, unknown>;
+    const name = cleanName(cell(r.name, 400)).slice(0, NAME_MAX);
+    const phone = normPhone(cell(r.phone, 40));
+    if (!name || !validPhone(phone)) {
+      res.invalid++;
+      if (res.invalidRows.length < 20) res.invalidRows.push(i + 2); // +1 header, +1 human numbering
+      continue;
+    }
+    if (seen.has(phone) || existing.has(phone)) {
+      res.duplicates++;
+      if (cardIdStr && existing.has(phone) && !seen.has(phone)) {
+        const c = await db.customer.findUnique({ where: { merchantId_phone: { merchantId: m.id, phone } }, select: { id: true } });
+        if (c) toIssue.push(c.id);
+      }
+      seen.add(phone);
+      continue;
+    }
+    seen.add(phone);
+    const email = cell(r.email, 400).trim();
+    toCreate.push({
+      merchantId: m.id, name, phone, email: email.length <= EMAIL_MAX && /^\S+@\S+\.\S+$/.test(email) ? email : "", birthday: normBirthday(cell(r.birthday, 40)), gender: normGender(cell(r.gender, 20)),
+      utm: "import|csv|", device: "", extra: JSON.stringify({ _import: stamp }),
+    });
+  }
+  // all-or-nothing per chunk; a failed chunk is reported with its row span and the import stops there
+  for (let at = 0; at < toCreate.length; at += IMPORT_CHUNK) {
+    const chunk = toCreate.slice(at, at + IMPORT_CHUNK);
+    try {
+      const made = await db.$transaction(chunk.map((data) => db.customer.create({ data, select: { id: true } })));
+      res.created += made.length;
+      if (cardIdStr) for (const c of made) toIssue.push(c.id);
+    } catch (e) {
+      console.error("[import] chunk failed", { merchantId: m.id, from: at, size: chunk.length }, e);
+      res.errors.push(`تعذّر حفظ ${arCount(chunk.length, ["عميل واحد", "عميلين", "عملاء", "عميلا"])} (من العميل الجديد ${at + 1} إلى ${at + chunk.length})؛ لم يُحفظ أي منهم. حُفظ ${res.created.toLocaleString("en-US")} قبل ذلك. أعد استيراد الباقي.`);
+      break;
+    }
+  }
+  for (const id of toIssue) {
+    const r = await issueCard(m.id, id, cardIdStr!, "استيراد CSV");
+    if (r.ok && r.created) res.issued++;
+    if (!r.ok) {
+      if (!res.issueErrors.includes(r.error)) res.issueErrors.push(r.error);
+      res.activate = r.activate ?? "";
+      break;
+    }
+  }
+  res.skipped = res.duplicates + res.invalid;
+  res.errors.push(...res.issueErrors.filter((e) => !res.errors.includes(e)));
+  revalidatePath(LIST);
+  return res;
+}
+
+/* ---------- Bulk actions ---------- */
+export async function deleteCustomers(ids: string[]) {
+  const m = await requireMerchant();
+  const r = await purgeCustomers(m.id, ids.slice(0, 5000).map(String), "bulk");
+  revalidatePath(LIST);
+  return { deleted: r.deleted };
+}
+
+export async function issueCards(ids: string[], cardId: string) {
+  const m = await requireMerchant();
+  const res = { issued: 0, already: 0, error: "", activate: "" };
+  const own = await db.customer.findMany({ where: { merchantId: m.id, id: { in: ids.slice(0, 5000) } }, select: { id: true } });
+  for (const c of own) {
+    const r = await issueCard(m.id, c.id, cardId);
+    if (!r.ok) {
+      res.error = r.error;
+      res.activate = r.activate ?? "";
+      break;
+    }
+    if (r.created) res.issued++;
+    else res.already++;
+  }
+  revalidatePath(LIST);
+  return res;
+}
+
+/* ---------- Saved filters / segments ---------- */
+export async function saveFilter(name: string, kind: "filter" | "segment", rules: Rule[]) {
+  const m = await requireMerchant();
+  const n = String(name ?? "").trim().slice(0, 60);
+  if (!n) return { error: "أدخل اسمًا" };
+  const clean = parseRules(JSON.stringify(rules));
+  if (!clean.length) return { error: "أضف شرطًا واحدًا على الأقل" };
+  const row = await db.savedFilter.create({ data: { merchantId: m.id, name: n, kind: kind === "segment" ? "segment" : "filter", rules: JSON.stringify(clean) } });
+  revalidatePath(LIST);
+  return { ok: true, id: row.id };
+}
+
+export async function deleteSavedFilter(id: string) {
+  const m = await requireMerchant();
+  await db.savedFilter.deleteMany({ where: { id, merchantId: m.id } });
+  revalidatePath(LIST);
+  return { ok: true };
+}
+
+export async function countRules(rules: Rule[]) {
+  const m = await requireMerchant();
+  return countSegment(m.id, parseRules(JSON.stringify(rules)));
+}
+
+/* ---------- Profile ---------- */
+const ADJUSTABLE = { stamps: "رصيد الأختام", points: "رصيد النقاط", balance: "الرصيد", rewardsAvailable: "المكافآت المتاحة", referralStamps: "أختام الإحالة" } as const;
+/** Largest single manual adjustment per field (a typo such as an extra zero must not create a fortune). */
+const ADJUST_MAX: Record<keyof typeof ADJUSTABLE, number> = { stamps: 1_000, rewardsAvailable: 100, referralStamps: 1_000, points: 1_000_000, balance: 1_000_000 };
+
+/**
+ * +/− manual adjust on a balance-type tile; writes an "adjust" Transaction with device="dashboard".
+ * On a card that is not active (test mode) the transaction is a test one (left out of stats, wiped on activation).
+ */
+export async function adjustStat(fd: FormData) {
+  const m = await requireMerchant();
+  const field = String(fd.get("field") ?? "") as keyof typeof ADJUSTABLE;
+  const amount = Math.abs(parseNumberInput(String(fd.get("amount") ?? "1")) ?? 0);
+  const raw = fd.has("dir") ? (Number(fd.get("dir")) < 0 ? -amount : amount) : (parseNumberInput(String(fd.get("delta") ?? "0")) ?? NaN);
+  const id = String(fd.get("id") ?? "");
+  const first = await db.customerCard.findFirst({ where: { id, card: { merchantId: m.id } }, select: { id: true, customerId: true } });
+  if (!first) return;
+  const back = `/dashboard/customers/${first.customerId}?card=${first.id}`;
+  const failTo = (e: string) => redirect(`${back}&error=${encodeURIComponent(e)}`);
+  // counts are whole numbers; points / SAR keep 2 decimals; one adjustment moves at most ADJUST_MAX[field]
+  const whole = field !== "points" && field !== "balance";
+  const delta = whole ? raw : Math.round(raw * 100) / 100;
+  if (!(field in ADJUSTABLE) || !Number.isFinite(delta) || delta === 0) failTo("قيمة غير صحيحة");
+  if (whole && !Number.isInteger(delta)) failTo("أدخل عددًا صحيحًا");
+  if (Math.abs(delta) > ADJUST_MAX[field]) failTo(`أقصى تعديل في المرة الواحدة: ${ADJUST_MAX[field].toLocaleString("en-US")}`);
+  // optional idempotency key from the form (a double submit must not adjust twice)
+  const rid = String(fd.get("requestId") ?? "").trim();
+  const requestId = /^[A-Za-z0-9_-]{8,64}$/.test(rid) ? `dash_${rid}` : null;
+
+  // read → compute → ONE guarded write with its Transaction row (CustomerCard.version), retried on a concurrent change
+  let note = "";
+  try {
+    const r = await withCardRetry<{ error: string } | { note: string }>(async () => {
+      const cc = await db.customerCard.findFirst({ where: { id, card: { merchantId: m.id } }, include: { card: true } });
+      if (!cc) return { error: "البطاقة غير موجودة" };
+      const cur = Number(cc[field] ?? 0);
+      if (cur + delta < 0) return { error: `لا يمكن أن يصبح «${ADJUSTABLE[field]}» أقل من صفر` };
+      const data: Record<string, number | Date> = { [field]: whole ? cur + delta : Math.round((cur + delta) * 100) / 100 };
+      let after = data[field] as number;
+      let n = `تعديل يدوي: ${ADJUSTABLE[field]} ${delta > 0 ? "+" : "−"}${Math.abs(delta)}`;
+      if (field === "stamps" && cc.card.type === "stamp") {
+        const total = Math.max(1, configFromRow(cc.card).design.stampCount);
+        if (after >= total) {
+          const earned = Math.floor(after / total);
+          after = after % total;
+          data.stamps = after;
+          data.rewardsAvailable = cc.rewardsAvailable + earned;
+          data.lastRewardAt = new Date();
+          n += ` — اكتملت ${arCount(earned, ["مكافأة واحدة", "مكافأتان", "مكافآت", "مكافأة"])}`;
+        }
+      }
+      if (field === "rewardsAvailable" && delta > 0) data.lastRewardAt = new Date();
+      const test = cc.card.status !== "active";
+      if (test) n += " (وضع تجريبي)";
+      try {
+        const ok = await writeCardGuarded(cc, data, [
+          { merchantId: m.id, customerCardId: cc.id, kind: "adjust", amount: delta, balance: after, device: "dashboard", note: n, test, requestId },
+        ]);
+        return ok ? { note: n } : CONFLICT;
+      } catch (e) {
+        if (requestId && isUniqueViolation(e)) return { note: "تم تنفيذ هذا التعديل مسبقًا ولم يُكرَّر" };
+        throw e;
+      }
+    }, first.id);
+    if ("error" in r) failTo(r.error);
+    else note = r.note;
+  } catch (e) {
+    if (e instanceof CardBusyError) failTo(CARD_BUSY);
+    throw e;
+  }
+  syncWallets(first.id, { reason: "dashboard:adjust" });
+  revalidatePath(`/dashboard/customers/${first.customerId}`);
+  redirect(`${back}&ok=${encodeURIComponent(note)}`);
+}
+
+export async function sendCustomerPush(input: { customerId: string; cardId: string; message: string; scheduledAt?: string }) {
+  const m = await requireMerchant();
+  const c = await db.customer.findFirst({ where: { id: input.customerId, merchantId: m.id }, include: { cards: { include: { card: true } } } });
+  if (!c) return { error: "العميل غير موجود" };
+  const cc = c.cards.find((x) => x.cardId === input.cardId) ?? c.cards[0];
+  if (!cc) return { error: "لا توجد بطاقة لهذا العميل. أصدر له بطاقة أولا." };
+  const message = String(input.message ?? "").trim().slice(0, 240);
+  if (!message) return { error: "اكتب نص الرسالة" };
+  let when: Date | null = null;
+  if (input.scheduledAt) {
+    when = new Date(input.scheduledAt);
+    if (Number.isNaN(+when)) return { error: "موعد الجدولة غير صحيح" };
+    if (+when < Date.now() - 60e3) return { error: "اختر موعدًا في المستقبل" };
+  }
+  const p = await db.pushMessage.create({
+    data: { merchantId: m.id, cardId: cc.cardId, audience: `customer:${c.id}`, message, recipients: 1, status: when ? "scheduled" : "sent", scheduledAt: when },
+  });
+  await logSend({ merchantId: m.id, channel: "push", customerCardId: cc.id, to: `${c.name} · ${cc.code}`, subject: when ? `مجدول ${when.toISOString()}` : cc.card.name, body: message, source: `push:${p.id}` });
+  revalidatePath(`/dashboard/customers/${c.id}`);
+  return { ok: true, scheduled: !!when };
+}
+
+export async function updateCustomer(fd: FormData) {
+  const m = await requireMerchant();
+  const id = String(fd.get("id") ?? "");
+  const c = await db.customer.findFirst({ where: { id, merchantId: m.id } });
+  if (!c) return;
+  const back = `/dashboard/customers/${id}?tab=info`;
+  const fail = (e: string) => redirect(`${back}&error=${encodeURIComponent(e)}`);
+  const name = cleanName(String(fd.get("name") ?? ""));
+  const phone = normPhone(String(fd.get("phone") ?? ""));
+  const email = String(fd.get("email") ?? "").trim();
+  const bdRaw = String(fd.get("birthday") ?? "").trim();
+  if (!name) fail("أدخل اسم العميل");
+  if (name.length > NAME_MAX) fail(`الاسم أطول من ${NAME_MAX} حرفًا`);
+  if (email.length > EMAIL_MAX) fail(`البريد الإلكتروني أطول من ${EMAIL_MAX} حرفًا`);
+  if (!validPhone(phone)) fail("رقم الجوال غير صحيح");
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) fail("البريد الإلكتروني غير صحيح");
+  if (bdRaw && !normBirthday(bdRaw)) fail("تاريخ الميلاد غير صحيح (يوم/شهر)");
+  if (phone !== c.phone && (await db.customer.findUnique({ where: { merchantId_phone: { merchantId: m.id, phone } } }))) fail("يوجد عميل آخر بنفس رقم الجوال");
+  const extra = (() => {
+    try {
+      return JSON.parse(c.extra || "{}") as Record<string, string>;
+    } catch {
+      return {};
+    }
+  })();
+  for (const [k, v] of fd.entries()) if (k.startsWith("x_")) extra[k.slice(2)] = String(v).slice(0, 200);
+  const g = String(fd.get("gender") ?? "");
+  const marketing = fd.get("marketing") === "on";
+  await db.customer.update({
+    where: { id },
+    data: { name, phone, email, birthday: normBirthday(bdRaw), gender: ["m", "f"].includes(g) ? g : "", marketing, extra: JSON.stringify(extra) },
+  });
+  if (marketing !== c.marketing) await recordConsents(m.id, id, [{ kind: "marketing", granted: marketing }], "dashboard");
+  // the name is printed on the wallet pass: refresh the passes of this customer that are in a wallet
+  if (name !== c.name) for (const cc of await db.customerCard.findMany({ where: { customerId: id }, select: { id: true } })) syncWallets(cc.id, { reason: "customer renamed" });
+  revalidatePath(`/dashboard/customers/${id}`);
+  redirect(`${back}&ok=${encodeURIComponent("تم حفظ بيانات العميل")}`);
+}
+
+/** Issue one card to one customer from the profile page (form action). */
+export async function issueOneCard(fd: FormData) {
+  const m = await requireMerchant();
+  const customerId = String(fd.get("customerId") ?? "");
+  const c = await db.customer.findFirst({ where: { id: customerId, merchantId: m.id } });
+  if (!c) return;
+  const r = await issueCard(m.id, c.id, String(fd.get("cardId") ?? ""));
+  revalidatePath(`/dashboard/customers/${c.id}`);
+  if (!r.ok) redirect(`/dashboard/customers/${c.id}?error=${encodeURIComponent(r.error)}${r.activate ? `&activate=${encodeURIComponent(r.activate)}` : ""}`);
+  const cc = await db.customerCard.findFirst({ where: { customerId: c.id, cardId: String(fd.get("cardId") ?? "") } });
+  redirect(`/dashboard/customers/${c.id}?card=${cc?.id ?? ""}&ok=${encodeURIComponent(r.created ? "تم إصدار البطاقة" : "العميل يملك هذه البطاقة مسبقًا")}`);
+}
+
+/**
+ * «حذف بيانات العميل» (PDPL right of erasure): the merchant confirms by typing «حذف» or the customer's phone number
+ * (checked here too, not only in the dialog). Removes the customer and everything about them (see purgeCustomers).
+ */
+export async function deleteCustomerAction(id: string, confirm: string) {
+  const m = await requireMerchant();
+  const c = await db.customer.findFirst({ where: { id: String(id ?? ""), merchantId: m.id }, select: { id: true, phone: true } });
+  if (!c) return { error: "العميل غير موجود أو حُذف مسبقًا" };
+  if (!deleteConfirmed(String(confirm ?? ""), c.phone)) return { error: "اكتب «حذف» أو رقم جوال العميل للتأكيد" };
+  await purgeCustomers(m.id, [c.id], "profile");
+  revalidatePath(LIST);
+  return { ok: true };
+}
+
+/** «حذف», or the phone typed in any common form (05…, 5…, 9665…, +9665…, Arabic-Indic digits). */
+function deleteConfirmed(typed: string, phone: string) {
+  const t = typed.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
+  if (t === "حذف") return true;
+  const a = t.replace(/\D/g, "").replace(/^0+/, "");
+  const b = phone.replace(/\D/g, "");
+  return a.length >= 9 && b.endsWith(a) && b.length - a.length <= 3; // the whole national number, country code optional
+}
+
+/** Merchant setting «إخفاء أرقام الجوال في التصدير» (Merchant.settings.exportMaskPhones, default off). */
+export async function setExportMaskPhones(on: boolean) {
+  const m = await requireMerchant();
+  const fresh = await db.merchant.findUniqueOrThrow({ where: { id: m.id }, select: { settings: true } });
+  let cur: Record<string, unknown> = {};
+  try {
+    cur = JSON.parse(fresh.settings || "{}");
+  } catch {}
+  await db.merchant.update({ where: { id: m.id }, data: { settings: JSON.stringify({ ...cur, exportMaskPhones: !!on }) } });
+  revalidatePath(LIST);
+  return { ok: true, on: !!on };
+}

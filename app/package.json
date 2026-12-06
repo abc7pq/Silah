@@ -1,0 +1,66 @@
+{
+  "name": "app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node scripts/test-unit.mjs",
+    "test:e2e": "playwright test tests/e2e --project=desktop",
+    "seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force",
+    "wallet:dev-keys": "tsx scripts/wallet-dev-keys.ts",
+    "wallet:selftest": "tsx --conditions=react-server scripts/wallet-selftest.ts",
+    "wallet:install": "tsx --conditions=react-server scripts/wallet-install.ts",
+    "wallet:preflight": "tsx --conditions=react-server scripts/wallet-preflight.ts"
+  },
+  "dependencies": {
+    "@ibm/plex-sans-arabic": "^1.1.0",
+    "@prisma/client": "^6.19.3",
+    "@xyflow/react": "^13.0.3",
+    "bcryptjs": "^3.0.3",
+    "bwip-js": "^4.11.4",
+    "fflate": "^0.8.3",
+    "html5-qrcode": "^2.3.8",
+    "leaflet": "^1.9.4",
+    "next": "16.5.0",
+    "node-forge": "^1.4.4",
+    "prisma": "^6.19.3",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-leaflet": "^5.0.0",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@next/bundle-analyzer": "^16.5.0",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^20",
+    "@types/node-forge": "^1.3.14",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  }
+}

@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 300" width="900" height="300" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="gy-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c3540"/>
+      <stop offset="0.6" stop-color="#1a2028"/>
+      <stop offset="1" stop-color="#0b0e12"/>
+    </linearGradient>
+    <linearGradient id="gy-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a434d"/>
+      <stop offset="0.4" stop-color="#232a31"/>
+      <stop offset="1" stop-color="#0c0f13"/>
+    </linearGradient>
+    <linearGradient id="gy-hex" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5d6772"/>
+      <stop offset="0.3" stop-color="#3a424b"/>
+      <stop offset="0.32" stop-color="#262c33"/>
+      <stop offset="0.68" stop-color="#1c2126"/>
+      <stop offset="0.7" stop-color="#121519"/>
+      <stop offset="1" stop-color="#08090b"/>
+    </linearGradient>
+    <linearGradient id="gy-chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef2f5"/>
+      <stop offset="0.45" stop-color="#9aa4ae"/>
+      <stop offset="0.6" stop-color="#5c6670"/>
+      <stop offset="1" stop-color="#c7cfd6"/>
+    </linearGradient>
+    <radialGradient id="gy-kb" cx="0.36" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffb27a"/>
+      <stop offset="0.35" stop-color="#ff6a2b"/>
+      <stop offset="0.8" stop-color="#b13b0e"/>
+      <stop offset="1" stop-color="#5e1d05"/>
+    </radialGradient>
+    <linearGradient id="gy-kbh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a5c"/>
+      <stop offset="1" stop-color="#9a3209"/>
+    </linearGradient>
+    <linearGradient id="gy-beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff3a" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#c8ff3a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c8ff3a" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="gy-spot" cx="0.5" cy="0" r="0.7">
+      <stop offset="0" stop-color="#dfe8f0" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#dfe8f0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gy-mid" cx="0.5" cy="1" r="0.6">
+      <stop offset="0" stop-color="#000" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gy-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.45" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </linearGradient>
+    <radialGradient id="gy-vig" cx="0.5" cy="0.45" r="0.78">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.6"/>
+    </radialGradient>
+    <filter id="gy-b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="gy-b6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="gy-b14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <g id="gy-db">
+      <ellipse cx="0" cy="40" rx="130" ry="10" fill="#000" opacity="0.7" filter="url(#gy-b6)"/>
+      <rect x="-80" y="-7" width="160" height="14" rx="4" fill="url(#gy-chrome)"/>
+      <g stroke="#4a535c" stroke-width="1" opacity="0.6">
+        <path d="M-40 -6 L-40 6"/><path d="M-32 -6 L-32 6"/><path d="M-24 -6 L-24 6"/><path d="M-16 -6 L-16 6"/><path d="M-8 -6 L-8 6"/><path d="M0 -6 L0 6"/><path d="M8 -6 L8 6"/><path d="M16 -6 L16 6"/><path d="M24 -6 L24 6"/><path d="M32 -6 L32 6"/><path d="M40 -6 L40 6"/>
+      </g>
+      <rect x="-128" y="-40" width="52" height="80" rx="6" fill="url(#gy-hex)"/>
+      <rect x="76" y="-40" width="52" height="80" rx="6" fill="url(#gy-hex)"/>
+      <rect x="-82" y="-12" width="8" height="24" rx="2" fill="url(#gy-chrome)"/>
+      <rect x="74" y="-12" width="8" height="24" rx="2" fill="url(#gy-chrome)"/>
+      <rect x="-128" y="-4" width="52" height="5" fill="#c8ff3a" opacity="0.85"/>
+      <rect x="76" y="-4" width="52" height="5" fill="#c8ff3a" opacity="0.85"/>
+      <path d="M-122 -36 L-82 -36" stroke="#9aa6b2" stroke-width="2" opacity="0.6"/>
+      <path d="M82 -36 L122 -36" stroke="#9aa6b2" stroke-width="2" opacity="0.6"/>
+    </g>
+  </defs>
+
+  <rect width="900" height="300" fill="url(#gy-bg)"/>
+  <rect width="900" height="300" fill="url(#gy-spot)"/>
+
+  <!-- energetic light streaks and blurred racks -->
+  <g filter="url(#gy-b14)">
+    <path d="M80 -20 L260 -20 L120 200 L-60 200 Z" fill="url(#gy-beam)" opacity="0.5"/>
+    <path d="M560 -20 L640 -20 L520 180 L440 180 Z" fill="#ff6a2b" opacity="0.18"/>
+    <rect x="300" y="40" width="12" height="150" fill="#59636e" opacity="0.7"/>
+    <rect x="470" y="40" width="12" height="150" fill="#59636e" opacity="0.7"/>
+    <rect x="290" y="90" width="200" height="8" fill="#6b7581" opacity="0.6"/>
+    <circle cx="340" cy="140" r="34" fill="#0f1317"/>
+    <circle cx="440" cy="140" r="34" fill="#0f1317"/>
+  </g>
+  <g filter="url(#gy-b6)">
+    <circle cx="620" cy="40" r="10" fill="#e7f0ff" opacity="0.5"/>
+    <circle cx="700" cy="22" r="7" fill="#ffffff" opacity="0.55"/>
+    <circle cx="200" cy="30" r="9" fill="#e6ffb0" opacity="0.5"/>
+    <circle cx="420" cy="20" r="8" fill="#ffffff" opacity="0.4"/>
+  </g>
+
+  <!-- leaning plate, out of focus -->
+  <g filter="url(#gy-b6)">
+    <circle cx="842" cy="140" r="92" fill="#15191e"/>
+    <circle cx="842" cy="140" r="78" fill="none" stroke="#2d353e" stroke-width="6"/>
+    <circle cx="842" cy="140" r="22" fill="#3b444e"/>
+    <circle cx="842" cy="140" r="12" fill="#0b0e11"/>
+    <path d="M770 90 A88 88 0 0 1 840 50" stroke="#c8ff3a" stroke-width="5" fill="none" opacity="0.6"/>
+  </g>
+
+  <!-- rubber floor -->
+  <path d="M0 190 L900 182 L900 300 L0 300 Z" fill="url(#gy-floor)"/>
+  <path d="M0 190 L900 182 L900 184 L0 192 Z" fill="#8a96a3" opacity="0.4"/>
+  <g fill="#7b8692" opacity="0.25">
+    <circle cx="40" cy="270" r="1.2"/><circle cx="130" cy="285" r="1"/><circle cx="260" cy="262" r="1.3"/><circle cx="380" cy="280" r="1"/><circle cx="430" cy="214" r="1.1"/><circle cx="520" cy="270" r="1.2"/><circle cx="600" cy="292" r="1"/><circle cx="760" cy="268" r="1.3"/><circle cx="860" cy="284" r="1"/><circle cx="330" cy="236" r="1"/><circle cx="560" cy="226" r="1.1"/><circle cx="90" cy="226" r="1"/>
+  </g>
+  <path d="M450 186 L420 300" stroke="#c8ff3a" stroke-width="3" opacity="0.25"/>
+
+  <!-- dumbbells -->
+  <use xlink:href="#gy-db" transform="translate(196 236)"/>
+  <use xlink:href="#gy-db" transform="translate(236 178) scale(0.82)"/>
+
+  <!-- kettlebell -->
+  <ellipse cx="702" cy="276" rx="80" ry="12" fill="#000" opacity="0.7" filter="url(#gy-b6)"/>
+  <path d="M652 168 C636 120 650 92 702 90 C754 92 768 120 752 168" stroke="url(#gy-kbh)" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <path d="M660 160 C650 124 660 102 702 100" stroke="#ffd2b0" stroke-width="3" fill="none" opacity="0.5"/>
+  <path d="M640 240 C620 210 630 160 702 152 C774 160 784 210 764 240 C756 262 740 272 702 272 C664 272 648 262 640 240 Z" fill="url(#gy-kb)"/>
+  <ellipse cx="676" cy="186" rx="22" ry="12" fill="#ffffff" opacity="0.35" filter="url(#gy-b6)" transform="rotate(-25 676 186)"/>
+  <path d="M654 268 C680 278 724 278 750 268" stroke="#2b0d02" stroke-width="5" fill="none" opacity="0.6"/>
+
+  <!-- jump rope -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M790 262 C820 250 880 256 870 272 C860 288 800 286 806 270 C812 256 858 262 852 274" stroke="#c8ff3a" stroke-width="3" opacity="0.85"/>
+    <rect x="782" y="254" width="26" height="9" rx="4" fill="#1b2026" stroke="#5a6570" stroke-width="1"/>
+  </g>
+
+  <rect width="900" height="300" fill="url(#gy-mid)"/>
+  <rect width="900" height="300" fill="url(#gy-shade)"/>
+  <rect width="900" height="300" fill="url(#gy-vig)"/>
+</svg>

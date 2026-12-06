@@ -1,0 +1,174 @@
+# SPEC: Silah build checklist
+
+The single checklist for the Silah build. Sources are briefs 1–4 (from the project coordinator), `reference/app-tour/notes.md`, `LANDING-SPEC.md` (v1 + v2), `FEATURES.md`, `SCREENS.md` and `GAPS.md`.
+Legend: `[x]` done and verified in the browser · `[~]` stubbed or partial, with the reason · `[ ]` not done.
+App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
+
+## 0. Stack and ground rules
+- [x] Next.js 16 App Router + TypeScript + Tailwind v4, Prisma 6 + SQLite, npm, app in `app/`
+- [x] Email + password auth (HMAC-signed cookie, bcrypt); separate scanner session
+- [x] `qrcode` (server-side QR), `html5-qrcode` (scanner camera: QR, PDF417, Code128)
+- [x] Brand: Silah name and logo per `BRAND.md` («حلقة الوصل», 2026-12-06: Gulf teal #0E3B43, date gold #D9A441, sea green #1F7A74, Readex Pro), `dir=rtl lang=ar`, our own Arabic copy
+- [x] Dashboard theme `.hc` follows the reference layout in Silah colours (BRAND.md 5.1, owner's decision)
+- [x] No reference logos, images or text; no real third-party brand logos (wallet buttons are neutral text buttons)
+- [x] Existing files in the folder kept; no git commits (not a repo)
+- [x] Email / SMS / HTTP / Meta sends are **log-only** (`OutboxLog` + server console, `src/lib/outbox.ts`). Choice: a visible audit trail instead of a mock provider. Push is **really delivered** (Web Push / VAPID, `src/lib/webpush.ts`, round 2) and logged with its outcome.
+- [x] Background scheduler (`src/instrumentation.ts` → `src/lib/scheduler.ts`, every 60 s, round 2): due jobs, parked automation waits, push rules, scheduled pushes, promotion pushes, birthday / scheduled triggers. `SCHEDULER_DISABLED=1` turns it off; it never starts inside `next build`.
+- [x] Public password endpoints (owner login, scanner login, kiosk exit, sign-up, landing leads) are rate limited (`src/lib/rateLimit.ts`; the client address is read from the right end of `x-forwarded-for`, `TRUSTED_PROXY_HOPS`, round 6); `AUTH_SECRET` is required in production and session cookies are `secure` there.
+- [x] No real payments
+- [x] `npm run build` passes (see §12)
+
+## 1. Landing page (LANDING-SPEC v1 + v2)
+- [x] Plans in one config file `src/config/plans.ts` (Start / Grow / Business, SAR 59 / 119 / 229 monthly, 49 / 99 / 189 yearly; 1/3/10 cards, 1/10/50 scanners, 1/3/10 locations); 14-day trial flag
+- [x] 14 sections, each with its own body-background colour in sequence
+- [x] Hero with iPhone mockup + device tabs; scroll-linked wallet stack of **fictional** cards
+- [x] Card-type showcase (8 types) with "جرّبها" links to live demo cards (`/join/demo-<type>`)
+- [x] Reveal-on-scroll effects; `prefers-reduced-motion` respected
+- [x] Sticky mobile lead bar + lead modal → `Lead` table (`/api/leads`)
+- [x] Our own photo-style SVG scenes in `public/samples/` (spa, coffee, barber, flowers, restaurant, gym, beauty, bakery) + 110 template strips `tpl-*`
+- [x] Footer legal pages `/privacy`, `/terms`, `/data-protection` (marked as a draft for legal review)
+- [~] "شاهد فيديو" is a slideshow; there is no video asset
+- [x] The trust band shows six fictional mini-cards instead of placeholder claims (round 6, L-series); real customer logos are the owner's call
+- [x] Payment-method badges were removed from the landing page (round 6, L9)
+
+## 2. Sign-up, login, onboarding, shell
+- [x] `/signup`, `/login`, logout; sessions; redirect to /login when signed out
+- [x] Onboarding modal: company name, business type, map with address search (OSM/Leaflet, Nominatim on demand), draggable marker, Skip / Next → creates the first location
+- [x] Header: greeting + account menu, "البطاقة الحالية" switcher (cookie; dashboard stats filter by it), bell popover with recent events, info menu, language (English marked "قريباً"), avatar
+- [x] RTL icon rail + section sub-bar; floating "جولة" (5-step guided tour) + FAQ help panel
+- [~] Live chat: the panel says live chat is not available yet (needs a support backend)
+
+## 3. Dashboard home
+- [x] Sticky period chips: today, 7 days, 4 weeks, 6 months, 12 months, month to date, custom range
+- [x] Hero: revenue / visits toggle; gross, loyalty and referral revenue; hourly, daily or monthly SVG line chart with tooltip; new visits, repeat visits, referrals
+- [x] KPI row: gross revenue, loyalty revenue, CLV, ROI "1 ر.س ← X ر.س", each with a % change vs the previous period ("جديد" when the previous period is 0)
+- [x] Collapsible sections: Finance, Visits, Performance, Program members (age × gender, gender donut, top 5), Reputation, RFM, Points, Referral, Real-time timeline
+- [x] Arabic empty states ("لا توجد بيانات كافية بعد") + Suspense skeletons; no NaN/undefined
+- Formulas: loyalty revenue = purchases on repeat visits; referral revenue = purchases from referred cards; investment = plan price × period; ROI = (repeat + referral revenue) ÷ investment
+
+## 4. Cards: list, templates, builder
+- [x] Cards list: status, duplicate, pause/activate, delete, edit, poster, kit
+- [x] Templates gallery `/dashboard/cards/templates`: "إنشاء بطاقة" tile (قالب / من البداية), **118** industry templates (52 general + 66 Saudi industries, `src/config/{templates,industries-sa}.ts`) in 8 category chips plus «الكل», phone previews; opening one prefills the builder.
+- [x] Builder in 4 steps (type → settings → design → information); card name required; stepper with green, amber and red states; help modal; QR icon
+- [x] Draft on first "متابعة" → `/dashboard/cards/{id}/edit?step=…` (survives reload); debounced autosave with "تم الحفظ"; inline red errors + orange toast; `validateConfig()`
+- [x] Step 1: 8 types with badges (ولاء أعلى / لجذب عملاء جدد)
+- [x] Step 2 settings, all from notes.md:
+  - barcode PDF417 / QR / none
+  - earn mode: manual / spend / visit, with once-per-day
+  - reward tiers: amount off / % off / custom
+  - happy hours: multiplier, time window, weekdays
+  - promotion modal (Setup / Preview, image 960×252)
+  - expiration: unlimited / fixed date / term after issue
+  - stamp life
+  - locations
+  - language, date format, separators
+  - purchase-required and comment-required at the scanner
+  - issuing-form table with 10 field types, required / unique, phone locked
+  - UTM links (welcome stamps, expiry override, copy link)
+  - phone country; privacy consent text + full text
+  - Google Wallet and PWA button toggles
+  - limits: issue limit, daily accrual limit, stamps on issue, birthday stamps
+  - analytics IDs (GA4 / GTM / Meta Pixel / TikTok Pixel: loaded on the issue and card pages only after the visitor's consent, round 6)
+- [x] Step 3 design: 1–30 stamp circles; searchable library of 56 SVG icons or PNG upload (≥200×200, ≤3 MB, downscaled); logo / icon / strip uploads; 7 colours with swatch + hex + palettes; on-card labels; issuing-form logo / background toggles
+- [x] Previews: Apple storeCard, Google-style card, notification bubble; real scannable QR
+- [x] Step 4 information:
+  - description, how to earn, company, reward details
+  - stamp message must contain `{#}`; reward message
+  - multi-rewards "3,5,7"; auto-redeem
+  - referral (trigger, 0–10 pills)
+  - links rows, buttons-under-card, feedback links, post-install redirect
+  - numbered terms + T&C link; issuer details
+  - emoji picker
+- [x] Finish: toast "تم تحديث البطاقة" + preview modal with big QR to `/c/{slug}?utm_source=qr`, short link + copy, PDF poster (A4 print page), marketing kit (`/kit`: QR PNG/SVG, story, post, sticker, captions), activate, close
+- [x] Activation enforces plan limits; up to 10 test cards before activation, with an explicit message
+- [x] `applyScan()` enforces daily limit, purchase / comment required, happy hours, spend / visit modes, multi-rewards, auto-redeem; `initialState()` handles stamps on issue + UTM override
+- [x] PDF417 / Code128 are real, scannable barcodes (bwip-js, loaded on demand; round 2); QR is the default
+- [x] Stamp life, number / date formats and promotion start/end pushes are enforced (rounds 2–3; the scheduler queues the promotion pushes)
+- [x] Analytics IDs are live on the customer pages behind a consent banner (round 6): well-formed ids only, nothing loads before «موافق», «رفض» remembered per merchant on the device, one sign-up conversion per new card; the free-form custom script is never injected
+- [~] Stored but not yet enforced: the install-via-shared-link toggle
+- [x] Cards → promotions table; Cards → settings (birthday-bonus rule)
+
+## 5. Customer side
+- [x] Short link `/c/{slug}` → `/join/{slug}?utm_source=qr`; old `/p/{id}` → `/app/{serial}`
+- [x] Issue page `/join/{slug}`:
+  - card-colour background, description title, strip with stamps
+  - form fields from the builder; phone country picker; dd/mm/yyyy segmented date of birth; amber border on filled fields
+  - device-specific primary button (Apple / Google / home screen)
+  - terms checkbox auto-checked on tap; marketing consent unticked by default (PDPL: an unticked box on first join is recorded as not granted)
+  - footer: copy link + info / privacy / terms modals
+- [x] Explicit Arabic messages for: test mode ("X of 10"), test limit reached, max cards reached, paused card
+- [x] UTM stored as `source|medium|campaign`; device stored; phone unique per card (a returning phone gets its existing card back on the device that holds it; from any other device, or for another card of the same merchant, the link goes to the phone by SMS and the stored profile is neither shown nor changed — round 6); referral `?ref={refCode}` → `referredById` (+ bonus when the trigger is card issue; the serial never appears in share links since round 6)
+- [x] Push opt-in page `/app/{serial}/push` (enable / no thanks; `Notification.requestPermission`; real Web Push welcome notification; only browser push-service endpoints are stored, five devices per card)
+- [x] PWA card `/app/{serial}`: dark page, enable-notifications bar, wallet-style card with QR + serial `NNNNNN-NNN-NNN`, details button, star feedback, live refresh (8 s), install bottom sheet (`beforeinstallprompt`) + install guide with SVG steps; per-card manifest
+- [x] Details `/app/{serial}/details`:
+  - mini card, description, "آخر تحديث منذ …" (proper Arabic)
+  - share card (`/join/{slug}?ref=`)
+  - expiry, stamps, rewards, unused rewards, how to earn, terms, own fields, serial
+  - "صُنعت هذه البطاقة بواسطة صِلة"
+  - remove card (with confirm, restorable), add to home screen
+- [x] Apple Wallet and Google Wallet passes are real (round 4): signed `.pkpass` + Wallet web service + APNs updates; Google Wallet API class/object + signed save links + Google's signed save/delete callback; server-rendered pass images; `tests/e2e/wallet.spec.ts`. They switch on with the merchant's own credentials (`app/docs/WALLETS.md`, dashboard › المحافظ الرقمية); until then the buttons install the web card and say so.
+- [x] Real web push delivery (VAPID keys in `.env.local`, `public/sw.js`, one subscription per browser; 404/410 from the push service removes the subscription). Opt-outs and denied permissions are recorded.
+
+## 6. Scanner `/scanner`
+- [x] Manager login (`Manager`) or owner login; PWA manifest
+- [x] Top bar (camera / logo / menu); menu: home, kiosk, settings, logout
+- [x] Home: logged-in-as, hint, big "مسح" tile (camera QR / PDF417 / Code128), "البحث عن عميل", today's scans / rewards
+- [x] Search dialog with live results by serial (full or prefix), phone, name, email
+- [x] Full card screen: header in card colours, Add | Redeem, big stepper, type-specific action labels, purchase + comment with inline validation (`scanRequirements`), customer info + card info sections
+- [x] Explicit banners instead of silently disabled buttons (inactive, paused, removed, expired, used coupon, not enough stamps or points)
+- [x] Result screen with the change + new balance; settings for vibration, beep, show result, copy serial (localStorage)
+- [x] Kiosk mode: repeat delay (default 10 s), per-card auto-accrue, survives reload, exit by long-press + password
+- [x] Transactions record device (scanner / kiosk), comment, balance after, last reward / redeem dates; referral bonus paid on the first visit
+
+## 7. Customers
+- [x] Sub-tabs Customers | Feedbacks; filtered CSV export; CSV import (mapping, preview, dedupe on phone, optional card issue, summary); add-customer modal
+- [x] KPI tiles: total, installed, transactions, rating
+- [x] Chip bar: My filters, My segments, Health, Loyalty, RFM, Communication, (+), settings; coloured pills with live counts; URL-driven so filters survive reload
+- [x] (+) drawer with 22 filters + RFM, live match count, save as filter or segment (`SavedFilter`)
+- [x] Table: checkbox + select all, avatar, created, birthday, masked phone, stars, UTM / device / install / card chips, RFM pill, custom fields, details; bulk delete / issue cards; column settings (localStorage); pager 10/20/50/100; empty state
+- [x] Profile tabs: الملف (all stat tiles, ± manual adjust with comment, install + referral links, transactions table), إرسال إشعار (log-only, preview), المعلومات (edit / delete), التقييمات
+- [x] Settings → RFM: 9 segments with frequency / recency ranges (used by pills, segments and the dashboard)
+
+## 8. Messages
+- [x] Sub-tabs: البريد الوارد | الحملات البريدية | إرسال إشعار | أتمتة الإشعارات | إشعارات مخصصة; live lock-screen preview pane
+- [x] Send push: card, all customers or a segment rule builder with a live "سيستلم N عميل" count, schedule, placeholders, inactive-card alert, history (log-only, one row per recipient)
+- [x] Push automation per card: "تعطيل الكل"; feedback request (1 h), next-visit reminder (28 d), birthday (2 d, warns when there is no date-of-birth field), referral reminder, 9 RFM blocks; our own Arabic defaults
+- [x] Custom auto-push: 13 triggers, number + unit + before/after, thresholds, segment, cards multiselect, saved list
+- [x] "تشغيل الآن (اختبار)" evaluator (`src/lib/pushRules.ts`) + send-log panel
+- [x] Mailings: create disabled with a reason until a provider is connected; tiles; orange banner → connect a test provider; campaigns (log-only); table
+- [x] Inbox: folders with counters, list + reading pane, star / read / reply (log-only email)
+- [~] RFM "segment change" time is estimated (no segment history kept); "status upgrade" has no event source (no tiers)
+
+## 9. Automations
+- [x] List: create (name or import JSON), status pills, edit / run / duplicate / share / delete, search, pager
+- [x] React Flow editor: dotted canvas, zoom, minimap, name, undo/redo, autosave, run, history panel, red "configure" banner
+- [x] 20 triggers (incl. inbound webhook URL `/api/automations/hook/{id}?token=…`, token checked server-side), 10 actions (wait, condition yes/no, email, SMS, push, accrue, redeem, HTTP, Meta, change expiry)
+- [x] Step nodes: icon, summary, enable toggle, ⋮ menu (edit / add after / delete), "حقول مطلوبة" warning; placeholders `{customerFirstName} {brandName} {templateName} {issueCardLink}` with unknown ones flagged
+- [x] Default "توصيل البطاقة" flow with our own Arabic copy, created on signup and in the seed (+ birthday gift, 30-day win-back)
+- [x] Live triggers wired: customer created, card issued, card installed, card scanned, coupon redeemed, review left, card deleted (`src/lib/events.ts`)
+- [x] Waits really park the run (`waiting` + `resumeAt`, parallel paths each keep their own time) and the scheduler resumes them; scheduled / birthday triggers run once per customer per Riyadh day. Test runs fast-forward waits unless «انتظار حقيقي» is chosen; «تقديم الوقت ⏩» exists per run and for all
+
+## 10. Locations, managers, settings
+- [x] Locations: geo-push badge, plan quota, add form (active, name, address search, lat/lng, Leaflet map with draggable pin + radius 50–1000 m, card chips, message), edit / delete / toggle, lock-screen preview "على iPhone فقط"
+- [x] Geo-push on iPhone through the Apple pass (`locations` + `relevantText` from the card's assigned locations); not available on Google Wallet or the web card
+- [x] Managers: scanner-app link, CSV report, add / edit modal (phone, password eye, repeat, location, notes, log-only access email), status toggle, delete, search, sort, pager
+- [x] Settings: plan (choose plan; the trial-extension button was removed in round 6), personal, integrations (API key), services (connect test providers), webhooks (add, toggle, events, log-only "send test"), RFM, notifications
+- [~] Payments: plan switch only, no checkout; account self-delete, avatar upload and the integrations apps table are marked "قريباً"
+- [~] Public REST API: an API key is shown, but no endpoints are documented yet
+
+## 11. Seed data
+- [x] Demo merchant + scanner manager (logins in `app/README.md`), active stamp card `alrukn-stamps`, inactive cashback card `alrukn-cashback`
+- [x] Area seeds (`prisma/seeds/*.ts`): about 55 customers across all RFM segments, 12 months of transactions, referrals, feedback, saved filters, push rules / history / campaigns / inbox, 3 automations + a run, 2 locations, 2 managers, a promotion
+- [x] Showcase merchant with 8 active demo cards `demo-<type>` for the landing
+
+## 12. Verification
+- [x] `npx tsc --noEmit` clean
+- [x] Smoke run over 54 routes (round 6; landing, auth, every dashboard page, builder steps, poster, kit, customer profile tabs, automation editor, `/join`, `/app`, details, push, redirects, scanner): all HTTP 200, **0 console errors**, no undefined/NaN text
+- [x] End-to-end: signup → template card → activate → issue → scanner adds stamps → card updates live → dashboard counts; issuing fires the "توصيل البطاقة" automation (log-only email + SMS)
+- [x] Playwright screenshots in `compare/silah/` (named like `reference/screens/*.jpg`, plus `x-*`, `m-*`, `landing-*`); `COMPARISON.md` + `compare/index.html`
+- [x] `npm run build`: every round ends with a passing side build (`NEXT_DIST_DIR=… SCHEDULER_DISABLED=1 npx next build`, see each `CHANGES-ROUND*.md`); note that a side build skips type checking (`ignoreBuildErrors` when `NEXT_DIST_DIR` is set), which is why `npx tsc --noEmit` is run separately
+
+## Reference bugs avoided
+- [x] No "undefined ago": Arabic relative time helpers everywhere
+- [x] Placeholders are hints only; templates leave unknown keys visible and editors flag them
+- [x] No silently disabled buttons: scanner, send push, mailings, activation and locations all state the reason in Arabic

@@ -1,0 +1,123 @@
+"use client";
+
+import { useState } from "react";
+import { CURRENCY, FEATURE_LIST, limitText, maxYearlySaving, PLACEHOLDER_NOTE, PLANS, PRICES_ARE_PLACEHOLDER, type PlanId } from "@/config/plans";
+import { choosePlan } from "../actions";
+
+export type Period = "monthly" | "yearly";
+
+/** ⊕ / ⊖ marks drawn as SVG (the circled-operator glyphs are missing from some iOS fonts). */
+function Mark({ on }: { on: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true" className={`mt-0.5 shrink-0 ${on ? "text-ok" : "text-mut"}`}>
+      <circle cx="8" cy="8" r="6.6" />
+      <path d="M5 8h6" />
+      {on && <path d="M8 5v6" />}
+    </svg>
+  );
+}
+
+const money = (n: number) => new Intl.NumberFormat("en-US").format(n);
+
+/**
+ * The three plans with a monthly / yearly switch (same structure as the reference): price (placeholder SAR), the
+ * three limits, then ⊕ included / ⊖ not included in FEATURE_LIST order. `current` is the plan in force now (Business
+ * during the trial); `chosen` is the plan on file (what applies after the trial).
+ */
+export function PlanGrid({ current, chosen, trialActive, period: initial }: { current: PlanId; chosen: PlanId; trialActive: boolean; period: Period }) {
+  const [period, setPeriod] = useState<Period>(initial);
+  const yearly = period === "yearly";
+  const saving = maxYearlySaving();
+  return (
+    <section aria-labelledby="plans-title" className="mt-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="plans-title" className="h2">الباقات</h2>
+        <div className="inline-flex rounded-full border border-line bg-white p-1 text-sm" role="radiogroup" aria-label="مدة الدفع">
+          {(
+            [
+              ["monthly", "شهري"],
+              ["yearly", "سنوي"],
+            ] as const
+          ).map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={period === k}
+              onClick={() => setPeriod(k)}
+              className={`min-h-9 rounded-full px-4 max-md:min-h-11 ${period === k ? "bg-navy font-semibold text-white" : "text-mut"}`}
+              data-testid={`period-${k}`}
+            >
+              {l}
+              {k === "yearly" && <span className={`ms-1.5 text-[11px] ${period === k ? "text-amber" : "text-ok"}`}>وفّر حتى <bdi className="en" dir="ltr">{saving}%</bdi></span>}
+            </button>
+          ))}
+        </div>
+      </div>
+      {trialActive && (
+        <p className="mb-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink" data-testid="trial-note">
+          أنت في التجربة المجانية: كل مزايا باقة الأعمال متاحة لك الآن. بعد انتهائها تعمل الباقة التي تختارها هنا.
+        </p>
+      )}
+      <div className="grid gap-3.5 md:grid-cols-3">
+        {PLANS.map((p) => {
+          const isCurrent = p.id === current;
+          const isChosen = !trialActive && p.id === chosen;
+          const price = yearly ? p.priceYearly : p.priceMonthly;
+          return (
+            <div key={p.id} className={`box flex flex-col ${isCurrent ? "border-navy ring-2 ring-navy/15" : ""}`} data-testid={`plan-${p.id}`} aria-current={isCurrent ? "true" : undefined}>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="h2 text-lg">{p.name}</h3>
+                {isCurrent && <span className="bd bd-am" data-testid="plan-current">{trialActive ? "خلال التجربة" : "باقتك الحالية"}</span>}
+              </div>
+              <p className="sub">{p.tagline}</p>
+              <div className="my-3">
+                <div className="flex flex-wrap items-baseline gap-x-1.5">
+                  <span className="kv en" data-testid={`price-${p.id}`}>{money(price)}</span>
+                  <span className="text-sm text-ink">{CURRENCY} شهريًا</span>
+                  {PRICES_ARE_PLACEHOLDER && <span className="bd bd-gr ms-1 text-[11px]" data-testid="price-note">{PLACEHOLDER_NOTE}</span>}
+                </div>
+                <div className="kl mt-0.5">
+                  {yearly ? (
+                    <>يُدفع سنويًا: <bdi className="en">{money(price * 12)}</bdi> {CURRENCY} في السنة</>
+                  ) : (
+                    <>بالدفع السنوي: <bdi className="en">{money(p.priceYearly)}</bdi> {CURRENCY} شهريًا</>
+                  )}
+                </div>
+              </div>
+              <ul className="mb-3 space-y-1.5 border-t border-line pt-3 text-[13px] font-semibold text-ink">
+                <li data-testid="limit-cards">{limitText("cards", p.limits.cards)}</li>
+                <li data-testid="limit-scanners">{limitText("scanners", p.limits.scanners)}</li>
+                <li data-testid="limit-locations">{limitText("locations", p.limits.locations)} للإشعار الجغرافي</li>
+              </ul>
+              <ul className="mb-4 space-y-1.5 text-[13px]" aria-label={`مزايا باقة ${p.name}`}>
+                {FEATURE_LIST.map((f) => {
+                  const has = p.features.includes(f.key);
+                  return (
+                    <li key={f.key} className={`flex items-start gap-2 ${has ? "text-ink" : "text-mut"}`} data-feature={f.key} data-included={has ? "yes" : "no"}>
+                      <Mark on={has} />
+                      <span>
+                        {f.label}
+                        <span className="sr-only">{has ? " (مشمولة)" : " (غير مشمولة)"}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <form action={choosePlan} className="mt-auto">
+                <input type="hidden" name="plan" value={p.id} />
+                <input type="hidden" name="period" value={period} />
+                <button className={`btn w-full ${isChosen ? "" : "btn-am"}`} disabled={isChosen} data-testid={`choose-${p.id}`}>
+                  {isChosen ? "باقتك الحالية" : trialActive && p.id === chosen ? "تأكيد هذه الباقة" : "اختر هذه الباقة"}
+                </button>
+              </form>
+            </div>
+          );
+        })}
+      </div>
+      <p className="sub mt-3">
+        الأسعار بالريال السعودي ومبدئية (عليها علامة «{PLACEHOLDER_NOTE}») حتى تُعتمد الأسعار النهائية. الدفع غير مفعّل في هذه النسخة: اختيار الباقة يحفظها فقط ولا يُخصم أي مبلغ.
+      </p>
+    </section>
+  );
+}

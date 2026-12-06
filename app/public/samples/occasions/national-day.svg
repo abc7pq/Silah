@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 252" width="960" height="252">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14532D"/><stop offset="1" stop-color="#166534"/></linearGradient>
+  </defs>
+  <rect width="960" height="252" fill="url(#bg)"/>
+  <g stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2" fill="none">
+    <circle cx="120" cy="126" r="90"/><circle cx="120" cy="126" r="60"/><circle cx="120" cy="126" r="30"/>
+  </g>
+  <!-- palm -->
+  <g transform="translate(120 100)" fill="#FFFFFF">
+    <path d="M-4 20 h8 l4 70 h-16 z"/>
+    <path d="M0 20 c-40 -30 -70 -20 -80 0 c30 -4 56 6 80 20 z"/>
+    <path d="M0 20 c40 -30 70 -20 80 0 c-30 -4 -56 6 -80 20 z"/>
+    <path d="M0 18 c-30 -40 -30 -70 -10 -90 c6 30 18 60 10 90 z"/>
+    <path d="M0 18 c30 -40 30 -70 10 -90 c-6 30 -18 60 -10 90 z"/>
+    <path d="M0 16 c-10 -40 -2 -70 0 -90 c2 20 10 50 0 90 z"/>
+  </g>
+  <text x="560" y="118" text-anchor="middle" direction="rtl" font-family="'IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif" font-size="56" font-weight="700" fill="#FFFFFF">كل عام والوطن بخير</text>
+  <text x="560" y="172" text-anchor="middle" direction="rtl" font-family="'IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif" font-size="26" fill="#BBF7D0">عرض اليوم الوطني · 23 سبتمبر</text>
+</svg>

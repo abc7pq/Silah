@@ -1,0 +1,39 @@
+# Silah project root. The app has its own app/.gitignore (node_modules, .next*, .env*, prisma/*.db …).
+
+# dependencies and builds (in case anything is run from the root)
+node_modules/
+.next/
+.next-*/
+*.tsbuildinfo
+
+# secrets: env files anywhere, certificates
+.env*
+!.env.example
+*.pem
+*.p12
+certs/
+
+# databases and their backups
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.*
+*.bak
+
+# backups, logs, test output
+_backup*/
+*.log
+test-results/
+playwright-report/
+blob-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.claude/settings.local.json
+
+# third-party reference screenshots (layout study only): kept out of the public repository
+docs/reference/screens/

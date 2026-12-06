@@ -1,0 +1,673 @@
+{
+ "iphone15-webkit": {
+  "errors": [
+   "pageerror: Response served by service worker is an error",
+   "pageerror: Cannot load .",
+   "Failed to load resource: Response served by service worker is an error"
+  ],
+  "join": {
+   "url": "/join/alrukn-stamps",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1"
+   ],
+   "theme": [
+    "#2B1A12"
+   ],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "id": "f-name",
+     "inputmode": null,
+     "autocomplete": "name",
+     "pattern": null,
+     "fs": 16,
+     "dir": "rtl"
+    },
+    {
+     "tag": "SELECT",
+     "type": null,
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "tel",
+     "id": "f-phone",
+     "inputmode": "tel",
+     "autocomplete": "tel",
+     "pattern": null,
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "email",
+     "id": "f-email",
+     "inputmode": "email",
+     "autocomplete": "email",
+     "pattern": null,
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "f-birthday",
+     "inputmode": "numeric",
+     "autocomplete": "bday-day",
+     "pattern": "[0-9]*",
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "bday-month",
+     "pattern": "[0-9]*",
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "bday-year",
+     "pattern": "[0-9]*",
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    }
+   ],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "659px"
+  },
+  "push": {
+   "url": "/app/796334-825-396/push",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [],
+   "theme": [],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "659px"
+  },
+  "serial": "796334-825-396",
+  "cardNew": {
+   "url": "/app/796334-825-396",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/796334-825-396/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/apple-touch-icon.png"
+   ],
+   "appleCapable": [
+    "yes",
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": {
+    "cardW": 361,
+    "codeW": 255,
+    "pct": 71
+   },
+   "zoomBtn": true,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "0px"
+  },
+  "card": {
+   "url": "/app/493060-481-582",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/apple-touch-icon.png"
+   ],
+   "appleCapable": [
+    "yes",
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": {
+    "cardW": 361,
+    "codeW": 255,
+    "pct": 71
+   },
+   "zoomBtn": true,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "0px"
+  },
+  "zoom": {
+   "bg": "rgb(255, 255, 255)",
+   "codeW": 338,
+   "vw": 393,
+   "focusIn": true,
+   "wake": "on"
+  },
+  "zoomClosed": true,
+  "zoomLandscape": {
+   "w": 263,
+   "h": 263,
+   "fits": true
+  },
+  "details": {
+   "url": "/app/493060-481-582/details",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/apple-touch-icon.png"
+   ],
+   "appleCapable": [
+    "yes",
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "fontAr": "IBM Plex Sans Arabic, IBM Plex Sans Arabic Fallback, Inter, Inter Fallback, syst",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 659,
+   "minHMain": "0px"
+  },
+  "guide": {
+   "text": "طريقة التثبيت على الشاشة الرئيسية\n1\n\nفي Safari اضغط زر المشاركة  (مربع يخرج منه سهم) في الشريط السفلي. إن لم تجده فاضغط «⋯» أولا.\n\n2\n\nمرّر القائمة للأسفل واختر «إضافة إلى الشاشة الرئيسية».\n\n3\n\nاضغط «إضافة» في أعلى الشاشة، فتظهر أيقونة البطاقة بين تطبيقاتك وتفتح بطاقتك مباشرة.\n\nأضفتها إلى الشاشة الرئ",
+   "android": false,
+   "shareGlyph": true
+  },
+  "manifest": {
+   "id": "/app/493060-481-582",
+   "name": "قهوة الرُّكن — بطاقة أختام الرُّكن",
+   "short_name": "قهوة الرُّكن",
+   "description": "اجمع 10 أختام في قهوة الرُّكن واحصل على قهوة مجانية.",
+   "start_url": "/app/493060-481-582",
+   "scope": "/app/493060-481-582",
+   "display": "standalone",
+   "dir": "rtl",
+   "lang": "ar",
+   "background_color": "#0B0F17",
+   "theme_color": "#0B0F17",
+   "icons": [
+    {
+     "src": "/icon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon-maskable-512.png",
+     "sizes": "512x512",
+     "type": "image/png",
+     "purpose": "maskable"
+    },
+    {
+     "src": "/apple-touch-icon.png",
+     "sizes": "180x180",
+     "type": "image/png"
+    }
+   ]
+  },
+  "sw": true,
+  "offline": {
+   "barcode": true,
+   "note": null,
+   "title": "بطاقة أختام الرُّكن — قهوة الرُّكن — صِلة"
+  }
+ },
+ "pixel7-chrome": {
+  "errors": [
+   "WebSocket connection to 'ws://localhost:3000/_next/hmr?id=v_ZW53bg3p6wvuybZy-dD' failed: Error in connection establishment: net::ERR_INTERNET_DISCONNECTED"
+  ],
+  "join": {
+   "url": "/join/alrukn-stamps",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1"
+   ],
+   "theme": [
+    "#2B1A12"
+   ],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "id": "f-name",
+     "inputmode": null,
+     "autocomplete": "name",
+     "pattern": null,
+     "fs": 16,
+     "dir": "rtl"
+    },
+    {
+     "tag": "SELECT",
+     "type": null,
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "tel",
+     "id": "f-phone",
+     "inputmode": "tel",
+     "autocomplete": "tel",
+     "pattern": null,
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "email",
+     "id": "f-email",
+     "inputmode": "email",
+     "autocomplete": "email",
+     "pattern": null,
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "f-birthday",
+     "inputmode": "numeric",
+     "autocomplete": "bday-day",
+     "pattern": "[0-9]*",
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "bday-month",
+     "pattern": "[0-9]*",
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": null,
+     "id": "",
+     "inputmode": "numeric",
+     "autocomplete": "bday-year",
+     "pattern": "[0-9]*",
+     "fs": 16,
+     "dir": "ltr"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    },
+    {
+     "tag": "INPUT",
+     "type": "checkbox",
+     "id": "",
+     "inputmode": null,
+     "autocomplete": null,
+     "pattern": null,
+     "fs": 12.5,
+     "dir": "rtl"
+    }
+   ],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "839px"
+  },
+  "push": {
+   "url": "/app/278611-530-945/push",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [],
+   "theme": [],
+   "manifest": [],
+   "appleIcon": [],
+   "appleCapable": [],
+   "appleStatus": [],
+   "appleTitle": [],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "839px"
+  },
+  "serial": "278611-530-945",
+  "cardNew": {
+   "url": "/app/278611-530-945",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/278611-530-945/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/apple-touch-icon.png"
+   ],
+   "appleCapable": [
+    "yes",
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": {
+    "cardW": 380,
+    "codeW": 270,
+    "pct": 71
+   },
+   "zoomBtn": true,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "0px"
+  },
+  "card": {
+   "url": "/app/493060-481-582",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/apple-touch-icon.png"
+   ],
+   "appleCapable": [
+    "yes",
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 8,
+   "barcode": {
+    "cardW": 380,
+    "codeW": 270,
+    "pct": 71
+   },
+   "zoomBtn": true,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "0px"
+  },
+  "zoom": {
+   "bg": "rgb(255, 255, 255)",
+   "codeW": 354,
+   "vw": 412,
+   "focusIn": true,
+   "wake": "on"
+  },
+  "zoomClosed": true,
+  "zoomLandscape": {
+   "w": 282,
+   "h": 282,
+   "fits": true
+  },
+  "details": {
+   "url": "/app/493060-481-582/details",
+   "overflowX": 0,
+   "wide": [],
+   "viewport": [
+    "width=device-width, initial-scale=1, viewport-fit=cover"
+   ],
+   "theme": [
+    "#0B0F17"
+   ],
+   "manifest": [
+    "/app/493060-481-582/manifest.webmanifest"
+   ],
+   "appleIcon": [
+    "/apple-touch-icon.png"
+   ],
+   "appleCapable": [
+    "yes",
+    "yes"
+   ],
+   "appleStatus": [
+    "black-translucent"
+   ],
+   "appleTitle": [
+    "قهوة الرُّكن"
+   ],
+   "inputs": [],
+   "tapHighlight": "rgba(0, 0, 0, 0)",
+   "overscroll": "auto",
+   "textSizeAdjust": "100%",
+   "fontAr": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", Inter, \"Inter Fallback\"",
+   "fontsReady": "loaded",
+   "plexLoaded": 9,
+   "barcode": null,
+   "zoomBtn": false,
+   "updatedNote": null,
+   "innerH": 839,
+   "minHMain": "0px"
+  },
+  "guide": {
+   "text": "طريقة التثبيت على الشاشة الرئيسية\n1\n\nفي Chrome اضغط قائمة النقاط الثلاث ⋮ في أعلى الشاشة.\n\n2\n\nاختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n\n3\n\nاضغط «تثبيت» للتأكيد، فتظهر البطاقة بين تطبيقاتك.\n\nأضفتها إلى الشاشة الرئيسيةلاحقًا",
+   "android": true,
+   "shareGlyph": false
+  },
+  "manifest": {
+   "id": "/app/493060-481-582",
+   "name": "قهوة الرُّكن — بطاقة أختام الرُّكن",
+   "short_name": "قهوة الرُّكن",
+   "description": "اجمع 10 أختام في قهوة الرُّكن واحصل على قهوة مجانية.",
+   "start_url": "/app/493060-481-582",
+   "scope": "/app/493060-481-582",
+   "display": "standalone",
+   "dir": "rtl",
+   "lang": "ar",
+   "background_color": "#0B0F17",
+   "theme_color": "#0B0F17",
+   "icons": [
+    {
+     "src": "/icon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "/icon-maskable-512.png",
+     "sizes": "512x512",
+     "type": "image/png",
+     "purpose": "maskable"
+    },
+    {
+     "src": "/apple-touch-icon.png",
+     "sizes": "180x180",
+     "type": "image/png"
+    }
+   ]
+  },
+  "sw": true,
+  "offline": {
+   "barcode": true,
+   "note": null,
+   "title": "بطاقة أختام الرُّكن — قهوة الرُّكن — صِلة"
+  }
+ }
+}

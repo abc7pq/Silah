@@ -1,0 +1,58 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { emit } from "@/lib/events";
+import { googleConfig } from "@/lib/wallet/env";
+import { patchCardExtra } from "@/lib/wallet/cardExtra";
+import { fetchRootKeys, verifyCallback } from "@/lib/wallet/googleCallback";
+import { walletLog } from "@/lib/wallet/webservice";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * POST /api/wallet/google/callback — Google tells us a customer saved ("save") or deleted ("del") the pass.
+ * The body is verified against Google's root signing keys for our issuer id; a replayed nonce is ignored.
+ * This is the only proof that the pass really is in Google Wallet (opening the save link is just intent).
+ */
+export async function POST(req: Request) {
+  const cfg = googleConfig();
+  if (!cfg) return NextResponse.json({ error: "Google Wallet غير مفعّل" }, { status: 404 });
+  const body = await req.json().catch(() => null);
+  // shape problems are answered before any network call (an empty root-key list fails only on the signature step)
+  const shape = verifyCallback(body, cfg.issuerId, []);
+  if (!shape.ok && shape.status === 400) return NextResponse.json({ error: shape.error }, { status: 400 });
+  let keys;
+  try {
+    keys = await fetchRootKeys(cfg.keysUrl);
+  } catch (e) {
+    console.error("[wallet:google:callback] root keys unavailable:", e instanceof Error ? e.message : String(e));
+    return NextResponse.json({ error: "root keys unavailable" }, { status: 503 });
+  }
+  const v = verifyCallback(body, cfg.issuerId, keys);
+  if (!v.ok) return NextResponse.json({ error: v.error }, { status: v.status });
+  const ev = v.event;
+  const ccId = ev.objectId.slice(cfg.issuerId.length + 1);
+  const cc = await db.customerCard.findUnique({ where: { id: ccId }, include: { card: { select: { merchantId: true } } } });
+  if (!cc) return NextResponse.json({ error: "unknown object" }, { status: 404 });
+  const nonceTag = `nonce=${ev.nonce}`;
+  const seen = await db.walletSyncLog.findFirst({ where: { customerCardId: cc.id, provider: "google", action: `callback:${ev.eventType}`, detail: { contains: nonceTag } }, select: { id: true } });
+  if (seen) return NextResponse.json({ ok: true, replay: true });
+
+  // guarded write (version check + retry): the scanner may be writing this row's `extra` at the same moment
+  let first = false;
+  const r = await patchCardExtra(cc.id, (extra, row) => {
+    if (ev.eventType === "save") {
+      extra.googleSavedAt = new Date().toISOString();
+      delete extra.googleRemovedAt;
+      first = !row.installedVia;
+      return row.installedVia !== "google" ? { installedVia: "google", installedAt: row.installedAt ?? new Date(), status: row.status === "removed" ? row.status : "active" } : undefined;
+    }
+    // deleted from Google Wallet: stop syncing the object and drop the install claim
+    delete extra.googleSavedAt;
+    extra.googleRemovedAt = new Date().toISOString();
+    return row.installedVia === "google" ? { installedVia: "" } : undefined;
+  });
+  if (!r) return NextResponse.json({ error: "unknown object" }, { status: 404 });
+  if (ev.eventType === "save" && first) emit(cc.card.merchantId, "card_installed", { customerId: cc.customerId, cardId: cc.cardId });
+  await walletLog(cc.id, "google", `callback:${ev.eventType}`, true, 200, `${ev.objectId} count=${ev.count ?? 1} ${nonceTag}`);
+  return NextResponse.json({ ok: true });
+}

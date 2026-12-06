@@ -1,0 +1,44 @@
+import { db } from "@/lib/db";
+import { currentMerchant } from "@/lib/auth";
+import { customFieldLabels, isInternalKey, loadList } from "@/components/customers/query";
+import { sourceLabel } from "@/lib/sources";
+import { maskPhone } from "@/lib/phone";
+
+// spreadsheet formula guard: a cell starting with = @ or with + / - not followed by a plain number gets a leading apostrophe
+const safe = (v: string) => (/^[=@\t\r]/.test(v) || (/^[+-]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) ? `'${v}` : v);
+const esc = (v: unknown) => `"${safe(String(v ?? "")).replace(/"/g, '""')}"`;
+const VIA: Record<string, string> = { apple: "Apple Wallet", google: "Google Wallet", pwa: "تطبيق ويب" };
+const GENDER: Record<string, string> = { m: "ذكر", f: "أنثى" };
+
+/** CSV of the customers matching the same params as the list page (q, pill, rules, saved). */
+export async function GET(req: Request) {
+  const m = await currentMerchant();
+  if (!m) return new Response("unauthorized", { status: 401 });
+  const u = new URL(req.url).searchParams;
+  const list = await loadList(m.id, { q: u.get("q") ?? undefined, pill: u.get("pill") ?? undefined, rules: u.get("rules") ?? undefined, saved: u.get("saved") ?? undefined, sort: u.get("sort") ?? undefined });
+  const cards = await db.customerCard.findMany({ where: { customerId: { in: list.rows.map((r) => r.id) } }, include: { card: { select: { name: true } } } });
+  const labels = await customFieldLabels(m.id);
+  // merchant setting «إخفاء أرقام الجوال في التصدير» (default off: full numbers, the merchant owns this data)
+  const maskPhones = (() => {
+    try {
+      return !!JSON.parse(m.settings || "{}").exportMaskPhones;
+    } catch {
+      return false;
+    }
+  })();
+  const customKeys = [...new Set(list.rows.flatMap((r) => Object.keys(r.extra).filter((k) => !isInternalKey(k))))];
+  const head = ["الاسم", "الجوال", "البريد", "الجنس", "الميلاد", "تاريخ الإضافة", "المصدر", "مصدر UTM (القيمة الأصلية)", "وسيط UTM", "حملة UTM", "الجهاز", "التثبيت", "البطاقات", "الأرقام التسلسلية", "الزيارات", "مجموع المشتريات", "شريحة RFM", "التقييم", "موافقة تسويقية", ...customKeys.map((k) => labels[k] ?? k)];
+  const lines = list.rows.map((r) => {
+    const cc = cards.filter((x) => x.customerId === r.id);
+    return [
+      r.name, maskPhones ? maskPhone(r.phone) : r.phone, r.email, GENDER[r.gender] ?? "", r.birthday, r.createdAt.toISOString().slice(0, 10), sourceLabel(r.utmSource), r.utmSource, r.utmMedium, r.utmCampaign, r.device === "—" ? "" : r.device,
+      r.installedVias.map((v) => VIA[v] ?? v).join(" | ") || "غير مثبتة", cc.map((x) => x.card.name).join(" | "), cc.map((x) => x.code).join(" | "),
+      r.visits, r.totalSpend, r.rfm, r.rating === null ? "" : r.rating.toFixed(1), r.marketing ? "نعم" : "لا", ...customKeys.map((k) => r.extra[k] ?? ""),
+    ]
+      .map(esc)
+      .join(",");
+  });
+  return new Response("﻿" + [head.map(esc).join(","), ...lines].join("\n"), {
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="silah-customers-${new Date().toISOString().slice(0, 10)}.csv"` },
+  });
+}

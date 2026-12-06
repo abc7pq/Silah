@@ -1,0 +1,52 @@
+import { requireMerchant } from "@/lib/auth";
+import { Main } from "@/components/dash/ui";
+import { Icon } from "@/components/Icon";
+import { BUSINESS_TYPES } from "@/config/cardTypes";
+import { savePersonal } from "../../actions";
+import { jsonObject } from "@/lib/jsonObject";
+
+export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const m = await requireMerchant();
+  const sp = await searchParams;
+  const p = (jsonObject(m.settings).personal ?? {}) as Record<string, string>;
+  return (
+    <Main>
+      <h1 className="h1 mb-3.5">الإعدادات الشخصية</h1>
+      {sp.saved && <div className="mb-3 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok" role="status">تم الحفظ.</div>}
+      {sp.error && <div className="mb-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad" role="alert">{sp.error === "current" ? "كلمة المرور الحالية غير صحيحة." : "كلمة المرور الجديدة 8 أحرف على الأقل ويجب أن تتطابق."}</div>}
+      <form action={savePersonal} className="grid gap-3.5 lg:grid-cols-[260px_1fr]">
+        <div className="box text-center">
+          <div className="mx-auto my-2.5 grid h-[180px] w-[180px] place-items-center rounded-full bg-line text-mut"><Icon name="mgr" size={48} /></div>
+          <b>{m.name}</b>
+          <p className="text-[11px] text-mut">رفع الصورة الشخصية: قريبًا</p>
+          <div className="sub en">{m.email}</div>
+        </div>
+        <div className="box">
+          <div className="grid gap-2.5 md:grid-cols-2">
+            <div><label className="lb" htmlFor="pf-1">الاسم الأول *</label><input id="pf-1" name="name" required defaultValue={m.name} className="inp" /></div>
+            <div><label className="lb" htmlFor="pf-2">اسم العائلة</label><input id="pf-2" name="lastName" defaultValue={p.lastName} className="inp" /></div>
+            <div><label className="lb" htmlFor="pf-3">اسم الشركة</label><input id="pf-3" name="companyName" defaultValue={m.companyName} className="inp" /></div>
+            <div><label className="lb" htmlFor="pf-4">فئة النشاط</label><select id="pf-4" name="businessType" defaultValue={m.businessType} className="inp"><option value="">—</option>{BUSINESS_TYPES.map((b) => <option key={b}>{b}</option>)}</select></div>
+            <div><label className="lb" htmlFor="pf-5">البريد *</label><input id="pf-5" disabled defaultValue={m.email} className="inp en text-end" dir="ltr" aria-describedby="pf-5-why" /><p id="pf-5-why" className="mt-1 text-[11px] text-mut">البريد هو اسم الدخول ولا يمكن تغييره من هنا — تواصل مع الدعم لتغييره.</p></div>
+            <div><label className="lb" htmlFor="pf-6">الجوال *</label><input id="pf-6" name="phone" type="tel" defaultValue={m.phone} className="inp en text-end" dir="ltr" /></div>
+            <div><label className="lb" htmlFor="pf-7">الدولة</label><select id="pf-7" name="country" defaultValue={p.country || "السعودية"} className="inp"><option>السعودية</option><option>الإمارات</option><option>الكويت</option><option>البحرين</option><option>قطر</option><option>عُمان</option></select></div>
+            <div><label className="lb" htmlFor="pf-8">اللغة</label><select id="pf-8" name="language" defaultValue={p.language || "العربية"} className="inp"><option>العربية</option><option disabled>English (قريبًا)</option></select></div>
+            <div><label className="lb" htmlFor="pf-9">المنطقة الزمنية</label><select id="pf-9" name="timezone" defaultValue={p.timezone || "الرياض"} className="inp"><option>الرياض</option><option>دبي</option></select></div>
+            <div><label className="lb" htmlFor="pf-10">العملة</label><select id="pf-10" name="currency" defaultValue={p.currency || "ريال سعودي"} className="inp"><option>ريال سعودي</option><option>درهم إماراتي</option></select></div>
+            <div><label className="lb" htmlFor="pf-11">صيغة التاريخ</label><select id="pf-11" name="dateFormat" defaultValue={p.dateFormat || "DD/MM/YYYY"} className="inp en"><option>DD/MM/YYYY</option><option>YYYY-MM-DD</option></select></div>
+          </div>
+          <h2 className="h2 mt-5">تغيير كلمة المرور</h2>
+          <div className="grid gap-2.5 md:grid-cols-3">
+            <input name="current" type="password" autoComplete="current-password" placeholder="كلمة المرور الحالية" aria-label="كلمة المرور الحالية" className="inp en text-end" />
+            <input name="password" type="password" autoComplete="new-password" placeholder="كلمة المرور الجديدة" aria-label="كلمة المرور الجديدة" className="inp en text-end" />
+            <input name="password2" type="password" autoComplete="new-password" placeholder="تأكيد كلمة المرور" aria-label="تأكيد كلمة المرور" className="inp en text-end" />
+          </div>
+          <div className="mt-3.5 flex justify-between">
+            <button className="btn">حفظ</button>
+            <span className="flex items-center gap-2 text-xs text-mut"><span className="bd bd-gr">قريبًا</span>حذف الحساب ذاتيًا غير متاح بعد — تواصل مع الدعم</span>
+          </div>
+        </div>
+      </form>
+    </Main>
+  );
+}
