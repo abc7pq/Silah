@@ -101,8 +101,8 @@ working before writing.**
 - **The owner's PC uses the production Google issuer too** (owner's request: "everything connected"). Consequence: a local
   dev server creates real Google objects for whatever card it renders — acceptable while the PC also points at the
   production database (round 9); both should move to a development project together.
-- **Support e-mail / phone are in Google's profile but not on silah.win**: publishing a personal Gmail and mobile on the
-  public site is the owner's call (asked, not done).
+- **Support e-mail / phone are in Google's profile but not on silah.win** — the owner decided to keep them private
+  (the Gmail and mobile are personal). The landing page keeps its call-back form until Silah has its own contact details.
 
 ## 6. Not done / watch
 
@@ -112,6 +112,7 @@ working before writing.**
   `wallet:preflight -- --live`.
 - **`WALLET_ADMIN_EMAILS` is unset** on the server, so no dashboard login sees the credential details on
   «الإعدادات › المحافظ الرقمية» (status lights only). Set it to the owner's dashboard e-mail when there is one.
-- **Contact details on the landing page** (`NEXT_PUBLIC_CONTACT_*`) are still empty.
+- **Contact details on the landing page** (`NEXT_PUBLIC_CONTACT_*`) stay empty by the owner's choice until Silah has its
+  own (non-personal) e-mail and number.
 - **Backups exist only on the server** — copy `/var/lib/silah/backups/` off it.
 - **A development database + development issuer** for the PC, before the first real merchant (round 9 §6).
