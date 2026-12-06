@@ -19,7 +19,7 @@ This folder is a working local build, not a deployed product.
 | [`app/`](app/) | The Next.js 16 application: code, database schema, tests, scripts. **Start with [`app/README.md`](app/README.md).** |
 | [`restart-dev.cmd`](restart-dev.cmd) | Double-click to (re)start the dev server on port 3000. It stops whatever holds the port, refreshes the database client, then runs `npm run dev`. |
 | [`docs/`](docs/) | Product documents: [SPEC](docs/SPEC.md), [FEATURES](docs/FEATURES.md), [SCREENS](docs/SCREENS.md), [HOW-THEY-WORK](docs/HOW-THEY-WORK.md), [BRAND](docs/BRAND.md), [LANDING-SPEC](docs/LANDING-SPEC.md), [BUILDING-BLOCKS](docs/BUILDING-BLOCKS.md), [GAPS](docs/GAPS.md) (what is still missing), [GLOSSARY-AR](docs/GLOSSARY-AR.md) (Arabic terms). |
-| [`docs/rounds/`](docs/rounds/) | One report per work round: `CHANGES-ROUND2…6`, `CHANGES-ROUND8`, `CHANGES-BRAND-V2`, and the reviews and audits (`REVIEW-2026-12-06`, `REVIEW-R6` + `review-r6/`, `AUDIT-R7`, `HEALTH-CHECK`, `QA-REPORT`, `review-brand-v2/` screenshots). |
+| [`docs/rounds/`](docs/rounds/) | One report per work round: `CHANGES-ROUND2…6`, `CHANGES-ROUND8`, `CHANGES-BRAND-V2`, and the reviews and audits (`REVIEW-2026-12-06`, `REVIEW-R6` + `review-r6/`, `AUDIT-R7`, `HEALTH-CHECK`, `HEALTH-CHECK-PROD`, `QA-REPORT`, `review-brand-v2/` screenshots). |
 | [`docs/reference/`](docs/reference/) | Reference material: [COMPARISON.md](docs/reference/COMPARISON.md), the reference screenshots (`screens/`, layout study only, never used in the product) and the app-tour notes. |
 | [`docs/design/`](docs/design/) | Early HTML mockups. |
 | [`app/docs/WALLETS.md`](app/docs/WALLETS.md) | Step-by-step Apple Wallet / Google Wallet setup. |
