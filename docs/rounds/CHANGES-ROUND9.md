@@ -155,8 +155,7 @@ to wherever latency is sane, and that has to be decided before the first test is
 - **A development database.** Local development, the seed and the suites all point at the live project. Fine while the
   live data is the seed data; before the first real merchant, create a second (free) Supabase project or a local
   Postgres for development and keep the production URLs out of developer PCs.
-- **The Singapore project** `lrjtzfjdxktcbqhhvnwn` still exists (empty). Delete it in the dashboard; the API keys the
-  owner once pasted into chat belonged to it and die with it.
+- ~~The Singapore project~~ `lrjtzfjdxktcbqhhvnwn` deleted from the dashboard on the owner's go-ahead (2026-12-06, 22:45 Riyadh); the API keys once pasted into chat belonged to it and are gone with it.
 - **Supabase free plan:** pauses after 7 idle days (the scheduler's minute tick keeps it active while the service runs);
   no platform backups (the nightly `pg_dump` on the server is the only copy — copy `/var/lib/silah/backups/` off the
   server); 500 MB database, 200 pooler clients, Nano compute.
