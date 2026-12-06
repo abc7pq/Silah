@@ -17,9 +17,18 @@ how to update it. Everything here is a plain Ubuntu box: no Docker, no third-par
 | Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`): `silah.win` with automatic Let's Encrypt TLS, `www` → apex, the bare IP on http; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
 | Firewall and SSH | `ufw`: OpenSSH, 80, 443 only. `fail2ban` (sshd jail: 5 failures in 10 min → 1 h ban; 4,447 password attempts were logged on 2026-12-06 alone). SSH is **key-only** (`/etc/ssh/sshd_config.d/10-silah-hardening.conf`: `PasswordAuthentication no`, `PermitRootLogin prohibit-password`); the owner's key is in `/root/.ssh/authorized_keys`, the Hetzner web console is the password fallback |
 
-Secrets are generated on the server (`AUTH_SECRET`, `SCHEDULER_TICK_SECRET`, the VAPID key pair with `web-push`). Wallet
-credentials (Apple certificate, Google service account) are not installed: install them with `npm run wallet:install`
-as described in [WALLETS.md](WALLETS.md) once the server has an https domain, then restart the service.
+Secrets are generated on the server (`AUTH_SECRET`, `SCHEDULER_TICK_SECRET`, the VAPID key pair with `web-push`).
+
+**Wallet credentials (2026-12-06).** Installed with `npm run wallet:install` ([WALLETS.md](WALLETS.md)); the files live
+in `app/certs/` (git-ignored, mode 600, owner `silah`) and `.env.local` points at them.
+
+| Wallet | State | Details |
+| --- | --- | --- |
+| Google | **Connected** — `wallet:preflight -- --live` → `google: READY` on the server and on the owner's PC | Issuer `3388000000023256076` in the Pay & Wallet Console business "Silah"; Cloud project `silah-wallet`, service account `silah-wallet@silah-wallet.iam.gserviceaccount.com` (no IAM roles, *Developer* in the console), key `certs/google-service-account.json`. **Publishing access requested 2026-12-06, under review** (Google answers by e-mail in 2–3 days); until it is granted only accounts of the issuer can save passes, then everyone can — nothing to change on the server |
+| Apple | **Waiting for the owner's Apple Developer enrollment** | The private key and CSR were generated on the server (`certs/pass-key.pem`, `certs/pass.csr`; the key never leaves it). With the `pass.cer` from the Pass Type ID: `sudo -u silah npm run wallet:install -- --apple-cert pass.cer --apple-key certs/pass-key.pem --fetch-wwdr`, restart, `wallet:preflight -- --live` |
+
+Customers see the merchant's own brand as the issuer name on each pass (`issuerName` = card brand), not the console's
+business or issuer name.
 
 The seed ran once so the landing page's «جرّبها» showcase cards exist (merchant `showcase@silah.local`, random password).
 The demo merchant from the README (`demo@silah.sa`, a published password) was deleted right after seeding; the first real

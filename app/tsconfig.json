@@ -40,7 +40,9 @@
     ".next-cust/types/**/*.ts",
     ".next-cust/dev/types/**/*.ts",
     ".next-review/types/**/*.ts",
-    ".next-review/dev/types/**/*.ts"
+    ".next-review/dev/types/**/*.ts",
+    ".next.new/types/**/*.ts",
+    ".next.new/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
