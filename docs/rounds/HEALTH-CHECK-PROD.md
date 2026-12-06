@@ -51,5 +51,5 @@ static pages present in the build.
   Hetzner web console (password still works there) or add another public key to that file.
 - The Supabase advisor's remaining notes are informational: "RLS enabled, no policy" on every table is the intended
   posture (no API client exists), and four "unused" indexes are simply new.
-- Apple / Google Wallet still need the real credentials (`npm run wallet:install`, see `app/docs/WALLETS.md`); until
-  then customers get the web card.
+- ~~Apple / Google Wallet still need the real credentials~~ — **update, same night:** Google Wallet is connected
+  (publishing under review); Apple waits for the owner's certificate. See `CHANGES-ROUND10.md`.

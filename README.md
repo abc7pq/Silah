@@ -74,16 +74,15 @@ All example businesses in the demo are fictional. The full guide is in [`docs/BR
 - There are no payments: plans can be switched, but there is no checkout.
 
 **Needs real credentials**
-- Wallet passes run on self-signed development keys until the real Apple / Google files are installed (`npm run wallet:install`, see [`app/docs/WALLETS.md`](app/docs/WALLETS.md)).
+- **Google Wallet is connected in production** (2026-12-06, issuer `3388000000023256076`; publishing access under Google's review, until then only the issuer's own accounts can save). **Apple Wallet** still runs on self-signed development keys until the owner's Pass Type ID certificate is installed (`npm run wallet:install`, see [`app/docs/WALLETS.md`](app/docs/WALLETS.md) and the state table in [`app/docs/DEPLOY.md`](app/docs/DEPLOY.md)).
 
 ## What the owner still needs to provide
 
 - **Contact details** shown on the landing page: e-mail, WhatsApp, phone, CR and VAT numbers, working hours. They go in `app/src/config/contact.ts` or the `NEXT_PUBLIC_CONTACT_*` variables. Empty values stay hidden.
 - **Prices and plan limits**: confirm the numbers in `app/src/config/plans.ts`, and decide on real payment methods (none are shown now).
-- **Wallet credentials**:
-  - Apple Developer Pass Type ID certificate and key, plus the WWDR certificate;
-  - Google Wallet issuer ID and service-account key;
-  - a public `https` origin.
+- **Apple Wallet certificate**: enroll in the Apple Developer Program, create a Pass Type ID, upload the CSR that is
+  already waiting on the server (`app/certs/pass.csr`) and hand over the resulting `pass.cer`. (Google Wallet and the
+  https origin are done.)
 - **Legal review** of `/terms` and `/privacy` (marked as drafts) before launch.
 - **For a deployment**:
   - `NEXT_PUBLIC_APP_URL`;

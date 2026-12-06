@@ -114,7 +114,7 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 ## Still open after the tour build (SPEC.md marks the partial ones `[~]`; wallet passes and sending are `[x]` there because the code is complete and only the owner's credentials are missing)
 | Item | Why |
 | --- | --- |
-| Apple / Google Wallet credentials | Code complete for both (rounds 4–6, e2e-tested): needs the merchant's Apple Pass Type ID certificate and a Google issuer service account. Installing them is one command (`npm run wallet:install`) and `npm run wallet:preflight -- --live` / dashboard «جاهزية الربط» prove Apple and Google accept them (`app/docs/WALLETS.md`); until then the PWA card is the channel |
+| Apple / Google Wallet credentials | **Google: connected in production 2026-12-06** (issuer `3388000000023256076`, `wallet:preflight -- --live` → google READY; publishing access under Google's review — see `docs/rounds/CHANGES-ROUND10.md`). **Apple: still open** — the CSR and key wait on the server for the owner's Pass Type ID certificate. Code complete for both (rounds 4–6, e2e-tested). Installing them is one command (`npm run wallet:install`) and `npm run wallet:preflight -- --live` / dashboard «جاهزية الربط» prove Apple and Google accept them (`app/docs/WALLETS.md`); until then the PWA card is the channel |
 | SMS / email / webhook delivery | Log-only (`OutboxLog`) by design until provider keys exist. **Push is real** since round 2 (Web Push / VAPID) |
 | ~~Background scheduler~~ | Done in round 2 (`src/lib/scheduler.ts`): waits park, scheduled / birthday triggers, rule pushes, promotion pushes |
 | ~~PDF417 encoding~~ | Done in round 2 (bwip-js) |
