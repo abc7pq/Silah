@@ -12,7 +12,7 @@ how to update it. Everything here is a plain Ubuntu box: no Docker, no third-par
 | Production env | `/opt/silah/repo/app/.env` (only `DATABASE_URL`, read by the Prisma CLI) and `.env.local` (everything else, read by Next). Both `chmod 600`, never committed |
 | SQLite database | `/var/lib/silah/silah.db` (+ `-wal` / `-shm`, WAL mode) |
 | Nightly backups | `/var/lib/silah/backups/silah-YYYY-MM-DD.db` (14 kept; `sqlite3 .backup`, consistent while the app runs) |
-| App service | `systemd` unit `silah.service`: `npm start` as user `silah` on `127.0.0.1:3000`, restarts on failure, starts at boot |
+| App service | `systemd` unit `silah.service`: `next start -H 127.0.0.1 -p 3000` as user `silah`, `TZ=Asia/Riyadh`, restarts on failure, starts at boot, `ProtectSystem=strict` with write access only to the checkout and `/var/lib/silah` |
 | Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`), ports 80 / 443; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
 | Firewall | `ufw`: OpenSSH, 80, 443 only |
 
@@ -73,3 +73,15 @@ Move to Postgres (Supabase or a managed instance) when there is more than one ap
 must be managed for you, or when a team needs to browse the data in a hosted UI. That is a round of its own: a new
 migration baseline, the six raw SQLite queries in `src/components/dashboard/stats.ts` rewritten, and the full
 verification set re-run.
+
+## Lessons from the first deployment (2026-12-06)
+
+- **Zone-less ISO strings are a hydration bug waiting for a UTC server.** `new Date("2026-12-31T23:59:59")` is parsed in
+  the machine's zone: the server (UTC) printed «01/01/2027» where a Riyadh browser printed «31/12/2026», and React threw
+  error #418 on every page that shows the landing samples. Sample dates now carry `+03:00`; the service also runs with
+  `TZ=Asia/Riyadh`, but the rule stands: timestamps in source are absolute instants (`Z` or `+03:00`).
+- **`prisma migrate deploy` cannot write while the app holds the SQLite file** («database is locked»). The update script
+  builds first, then stops the service only when `prisma migrate status` reports a pending migration.
+- **Prisma Client does not read `.env`** (the CLI does): every `node` invocation outside Next gets `DATABASE_URL` from
+  the environment, and the systemd unit sets it explicitly.
+- The browser pane's console buffer is cumulative across navigations: judge a page in a fresh tab.

@@ -41,10 +41,12 @@ export const SAMPLE_DATE_HIJRI = "25 جمادى الآخرة 1448هـ";
 export const SAMPLE_STATE: Record<CardType, Partial<CardState>> = {
   stamp: { stamps: 6, rewardsAvailable: 1 },
   reward: { points: 240 },
-  membership: { expiresAt: "2027-01-15T12:00:00", createdAt: "2026-09-15T12:00:00" },
+  // Riyadh instants (+03:00): a zone-less ISO string is parsed in the machine's local zone, so a UTC server and a
+  // Riyadh browser printed different days for the same sample and React reported a hydration mismatch (deploy, 2026-12-06)
+  membership: { expiresAt: "2027-01-15T12:00:00+03:00", createdAt: "2026-09-15T12:00:00+03:00" },
   discount: { totalSpend: 1200 },
-  cashback: { balance: 37.5, lastVisitAt: "2026-12-01T18:00:00" },
-  coupon: { expiresAt: "2026-12-31T23:59:59" },
-  multipass: { visits: 3, expiresAt: "2027-06-05T12:00:00", lastVisitAt: "2026-11-28T18:00:00" },
-  gift: { balance: 250, expiresAt: "2027-12-05T12:00:00" },
+  cashback: { balance: 37.5, lastVisitAt: "2026-12-01T18:00:00+03:00" },
+  coupon: { expiresAt: "2026-12-31T23:59:59+03:00" },
+  multipass: { visits: 3, expiresAt: "2027-06-05T12:00:00+03:00", lastVisitAt: "2026-11-28T18:00:00+03:00" },
+  gift: { balance: 250, expiresAt: "2027-12-05T12:00:00+03:00" },
 };
