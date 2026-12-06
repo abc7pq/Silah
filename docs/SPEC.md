@@ -11,7 +11,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Brand: Silah name and logo per `BRAND.md` («حلقة الوصل», 2026-12-06: Gulf teal #0E3B43, date gold #D9A441, sea green #1F7A74, Readex Pro), `dir=rtl lang=ar`, our own Arabic copy
 - [x] Dashboard theme `.hc` follows the reference layout in Silah colours (BRAND.md 5.1, owner's decision)
 - [x] No reference logos, images or text; no real third-party brand logos (wallet buttons are neutral text buttons)
-- [x] Existing files in the folder kept; no git commits (not a repo)
+- [x] Existing files in the folder kept; no git until 2026-12-06 evening, then pushed to https://github.com/abc7pq/Silah (public, branch `main`; secrets, databases, build output and the third-party reference screenshots stay out via `.gitignore`)
 - [x] Email / SMS / HTTP / Meta sends are **log-only** (`OutboxLog` + server console, `src/lib/outbox.ts`). Choice: a visible audit trail instead of a mock provider. Push is **really delivered** (Web Push / VAPID, `src/lib/webpush.ts`, round 2) and logged with its outcome.
 - [x] Background scheduler (`src/instrumentation.ts` → `src/lib/scheduler.ts`, every 60 s, round 2): due jobs, parked automation waits, push rules, scheduled pushes, promotion pushes, birthday / scheduled triggers. `SCHEDULER_DISABLED=1` turns it off; it never starts inside `next build`.
 - [x] Public password endpoints (owner login, scanner login, kiosk exit, sign-up, landing leads) are rate limited (`src/lib/rateLimit.ts`; the client address is read from the right end of `x-forwarded-for`, `TRUSTED_PROXY_HOPS`, round 6); `AUTH_SECRET` is required in production and session cookies are `secure` there.

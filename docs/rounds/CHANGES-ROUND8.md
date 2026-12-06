@@ -271,8 +271,8 @@ the visible changes of this round are one hint line, two dialog roles and copy.
   CLI installed another way.
 - **Dev cache:** `app/.next` is 2.1 GB; delete it when the server is stopped (`restart-dev.cmd` recreates it).
 
-**Owner decisions (unchanged):** `git init` (31,000 lines, eight rounds, still no version control: the single biggest
-risk); the checked-in `.env` carries the placeholder `AUTH_SECRET` (production refuses to start with it, by design);
+**Owner decisions:** ~~`git init`~~ — done right after this round: the folder is now the repository https://github.com/abc7pq/Silah
+(public, branch `main`, first commit = the state described here; `docs/reference/screens/` is excluded from the public repo); the checked-in `.env` carries the placeholder `AUTH_SECRET` (production refuses to start with it, by design);
 `choosePlan` lets any owner pick any plan without payment; the Arabic brand name of the primary colour stays
 «أزرق الخليج» while the English docs now say "Gulf teal" consistently — rename one or the other; contact details and
 real prices are still the owner's to supply.
