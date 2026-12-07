@@ -35,6 +35,9 @@ model Merchant {
   termsAcceptedAt DateTime?
   termsVersion    String    @default("")
   emailVerifiedAt DateTime?
+  /// set by the platform owner on /admin: the dashboard and scanner refuse the account (customer cards keep working)
+  suspendedAt     DateTime?
+  suspendReason   String    @default("")
 
   cards          Card[]
   customers      Customer[]
@@ -380,6 +383,23 @@ model Lead {
   city      String   @default("")
   cardType  String   @default("")
   createdAt DateTime @default(now())
+  /// the platform owner marked the «call me» request as handled on /admin/leads
+  handledAt DateTime?
+  note      String   @default("")
+
+  @@index([createdAt])
+}
+
+/// What the platform owner did on /admin (plan changes, trial extensions, suspensions, reset links). Never edited.
+model AdminAudit {
+  id        String   @id @default(cuid())
+  action    String // plan | trial | suspend | unsuspend | reset_link | lead | login | login_failed
+  target    String   @default("") // merchant id, lead id, ...
+  detail    String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 /// Saved customer filter or segment (rules = JSON array of {field, op, value})

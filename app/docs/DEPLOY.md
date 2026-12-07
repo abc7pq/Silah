@@ -124,6 +124,26 @@ while Supabase's REST / Realtime API answers nothing even with the publishable k
 the project settings as well). Supabase's security advisor reports no issues; keep it that way after every migration
 (`get_issues` in the MCP, or the dashboard's Advisors page).
 
+## Platform-owner admin area (`/admin`, round 12)
+
+Only one account, set in `app/.env.local` on the server (never in the database). Until all three lines are there,
+every `/admin` page answers 404.
+
+```bash
+cd /opt/silah/repo/app
+sudo -u silah -H npm run -s admin:setup -- --email <owner e-mail>   # prints 3 lines, a one-time password and a QR code
+sudo -u silah -H nano .env.local                                     # paste the 3 ADMIN_ lines
+sudo systemctl restart silah
+```
+
+Scan the QR code with an authenticator app, save the password, then sign in at `https://silah.win/admin/login`
+(e-mail + password + 6-digit code). Sessions last 8 hours; re-running the script (new password or secret) signs out any
+open admin session. `--keep-totp <secret>` changes only the password. Every sign-in (and failed attempt) and every change
+is written to `AdminAudit` and shown on «سجل الإدارة».
+
+Suspending a merchant blocks their dashboard and scanner (owner and staff, sessions end at once); their customers'
+cards, wallet passes and join page keep working.
+
 ## Running the test suites against the production database
 
 Every query from a developer PC to Frankfurt costs hundreds of milliseconds (570 ms measured from the owner's PC), which

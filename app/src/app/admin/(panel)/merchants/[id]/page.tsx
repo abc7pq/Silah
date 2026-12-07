@@ -1,0 +1,218 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/admin";
+import { db } from "@/lib/db";
+import { PLANS, getPlan } from "@/config/plans";
+import { effectivePlan } from "@/lib/limits";
+import { dt, merchantStatus, num, one } from "@/components/admin/fmt";
+import { Notice } from "@/components/admin/Pager";
+import { ResetLink } from "@/components/admin/ResetLink";
+import { createResetLink, endTrial, extendTrial, setPlan, suspendMerchant, unsuspendMerchant } from "../../actions";
+
+export const metadata: Metadata = { title: "تاجر" };
+
+const CARD_STATUS: Record<string, [string, string]> = { active: ["مفعّلة", "bd-ok"], inactive: ["غير مفعّلة", "bd-gr"], paused: ["متوقفة", "bd-am"] };
+
+function Row({ k, children }: { k: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-line py-2 text-sm last:border-b-0">
+      <span className="text-mut">{k}</span>
+      <span className="text-end">{children}</span>
+    </div>
+  );
+}
+
+export default async function MerchantPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireAdmin();
+  const { id } = await params;
+  const sp = await searchParams;
+  const m = await db.merchant.findUnique({ where: { id } });
+  if (!m) notFound();
+  const [cards, customers, issued, scans, managers, locations, lastScan, sends, audit] = await Promise.all([
+    db.card.findMany({ where: { merchantId: id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, type: true, status: true, slug: true, _count: { select: { customerCards: true } } } }),
+    db.customer.count({ where: { merchantId: id } }),
+    db.customerCard.count({ where: { card: { merchantId: id } } }),
+    db.transaction.count({ where: { merchantId: id, test: false, kind: { not: "issue" } } }),
+    db.manager.count({ where: { merchantId: id } }),
+    db.location.count({ where: { merchantId: id } }),
+    db.transaction.findFirst({ where: { merchantId: id, test: false }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    db.outboxLog.findMany({ where: { merchantId: id }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, channel: true, to: true, subject: true, status: true, createdAt: true } }),
+    db.adminAudit.findMany({ where: { target: id }, orderBy: { createdAt: "desc" }, take: 10 }),
+  ]);
+  const st = merchantStatus(m);
+  const eff = effectivePlan(m);
+  const create = createResetLink.bind(null, id);
+
+  return (
+    <>
+      <Link href="/admin/merchants" className="text-xs text-sea underline">→ كل التجار</Link>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <h1 className="h1">{m.companyName || m.name || m.email}</h1>
+        <span className={`bd ${st.tone}`}>{st.label}</span>
+      </div>
+      <p className="sub en">{m.email}</p>
+      <div className="mt-4"><Notice done={one(sp.done)} /></div>
+      {m.suspendedAt && (
+        <p className="mb-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
+          موقوف منذ <bdi className="en">{dt(m.suspendedAt)}</bdi>{m.suspendReason ? ` · السبب: ${m.suspendReason}` : ""}
+        </p>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="box">
+          <h2 className="h2 mb-2">البيانات</h2>
+          <Row k="الاسم">{m.name || "—"}</Row>
+          <Row k="النشاط">{m.companyName || "—"}{m.businessType ? ` · ${m.businessType}` : ""}</Row>
+          <Row k="الجوال">{m.phone ? <a className="en text-sea underline" href={`tel:${m.phone}`}>{m.phone}</a> : "—"}</Row>
+          <Row k="تاريخ التسجيل"><bdi className="en">{dt(m.createdAt)}</bdi></Row>
+          <Row k="البريد مؤكَّد">{m.emailVerifiedAt ? "نعم" : "لا"}</Row>
+          <Row k="أكمل الإعداد الأولي">{m.onboarded ? "نعم" : "لا"}</Row>
+          <Row k="آخر عملية"><bdi className="en">{dt(lastScan?.createdAt)}</bdi></Row>
+          <Row k="المعرّف"><bdi className="en text-xs">{m.id}</bdi></Row>
+        </section>
+        <section className="box">
+          <h2 className="h2 mb-2">الاستخدام</h2>
+          <Row k="البطاقات">{num(cards.length)}</Row>
+          <Row k="العملاء">{num(customers)}</Row>
+          <Row k="بطاقات صادرة">{num(issued)}</Row>
+          <Row k="العمليات">{num(scans)}</Row>
+          <Row k="الموظفون">{num(managers)}</Row>
+          <Row k="الفروع">{num(locations)}</Row>
+        </section>
+      </div>
+
+      <section className="box mt-4">
+        <h2 className="h2">الباقة والتجربة</h2>
+        <p className="sub">
+          الباقة المختارة: {getPlan(m.plan).name} · المطبَّق الآن: {eff.name}
+          {m.trial && m.trialEndsAt ? <> · نهاية التجربة <bdi className="en">{dt(m.trialEndsAt)}</bdi></> : null}
+        </p>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <form action={setPlan} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="id" value={m.id} />
+            <div>
+              <label className="lb" htmlFor="pl">تغيير الباقة (مشترك، ينهي التجربة)</label>
+              <select id="pl" name="plan" defaultValue={m.plan} className="inp">
+                {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.nameEn})</option>)}
+              </select>
+            </div>
+            <button className="btn">حفظ الباقة</button>
+          </form>
+          <div className="flex flex-wrap items-end gap-2">
+            <form action={extendTrial} className="flex items-end gap-2">
+              <input type="hidden" name="id" value={m.id} />
+              <div>
+                <label className="lb" htmlFor="td">تمديد التجربة (أيام)</label>
+                <input id="td" name="days" type="number" min={1} max={365} defaultValue={7} className="inp en w-24" />
+              </div>
+              <button className="btn btn-am">تمديد</button>
+            </form>
+            {m.trial && m.trialEndsAt && m.trialEndsAt > new Date() && (
+              <form action={endTrial}>
+                <input type="hidden" name="id" value={m.id} />
+                <button className="btn btn-white">إنهاء التجربة الآن</button>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="box mt-4">
+        <h2 className="h2">كلمة المرور</h2>
+        <p className="sub mb-3">صِلة لا ترسل البريد بعد، لذا أنشئ رابطًا هنا وأرسله للتاجر عبر واتساب. تغيير كلمة المرور يُنهي جلساته الأخرى.</p>
+        <ResetLink create={create} />
+      </section>
+
+      <section className="box mt-4">
+        <h2 className="h2">إيقاف الحساب</h2>
+        {m.suspendedAt ? (
+          <form action={unsuspendMerchant} className="mt-3">
+            <input type="hidden" name="id" value={m.id} />
+            <button className="btn">إعادة تفعيل الحساب</button>
+          </form>
+        ) : (
+          <details className="mt-2">
+            <summary className="cursor-pointer text-sm text-bad">إيقاف هذا الحساب…</summary>
+            <p className="sub">يُمنع الدخول إلى لوحة التحكم والماسح، وتنتهي جلسات المالك والموظفين فورًا. بطاقات العملاء ومحافظهم تبقى تعمل.</p>
+            <form action={suspendMerchant} className="mt-2 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="id" value={m.id} />
+              <div className="min-w-60 flex-1">
+                <label className="lb" htmlFor="sr">السبب (يظهر هنا فقط)</label>
+                <input id="sr" name="reason" maxLength={300} className="inp" />
+              </div>
+              <button className="btn btn-danger">تأكيد الإيقاف</button>
+            </form>
+          </details>
+        )}
+      </section>
+
+      <section className="mt-6">
+        <h2 className="h2 mb-2">البطاقات</h2>
+        <div className="overflow-x-auto">
+          <table className="tbl">
+            <thead><tr><th>الاسم</th><th>النوع</th><th>الحالة</th><th>صادرة</th><th>رابط الانضمام</th></tr></thead>
+            <tbody>
+              {cards.map((c) => {
+                const [l, t] = CARD_STATUS[c.status] ?? [c.status, "bd-gr"];
+                return (
+                  <tr key={c.id}>
+                    <td className="font-semibold">{c.name}</td>
+                    <td className="en text-xs">{c.type}</td>
+                    <td><span className={`bd ${t}`}>{l}</span></td>
+                    <td className="en">{num(c._count.customerCards)}</td>
+                    <td><a href={`/join/${c.slug}`} target="_blank" rel="noreferrer" className="en text-xs text-sea underline">/join/{c.slug}</a></td>
+                  </tr>
+                );
+              })}
+              {!cards.length && <tr><td colSpan={5} className="text-center text-mut">لا بطاقات</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="h2">آخر الرسائل</h2>
+            <Link href={`/admin/sends?m=${m.id}`} className="text-xs text-sea underline">الكل</Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="tbl">
+              <thead><tr><th>القناة</th><th>إلى</th><th>الحالة</th><th>الوقت</th></tr></thead>
+              <tbody>
+                {sends.map((s) => (
+                  <tr key={s.id}>
+                    <td className="en text-xs">{s.channel}</td>
+                    <td className="en max-w-48 truncate text-xs">{s.to || "—"}</td>
+                    <td className="en text-xs">{s.status}</td>
+                    <td className="en text-xs text-mut">{dt(s.createdAt)}</td>
+                  </tr>
+                ))}
+                {!sends.length && <tr><td colSpan={4} className="text-center text-mut">لا شيء</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section>
+          <h2 className="h2 mb-2">ما فعلته الإدارة هنا</h2>
+          <div className="overflow-x-auto">
+            <table className="tbl">
+              <thead><tr><th>الإجراء</th><th>التفاصيل</th><th>الوقت</th></tr></thead>
+              <tbody>
+                {audit.map((a) => (
+                  <tr key={a.id}>
+                    <td className="en text-xs">{a.action}</td>
+                    <td className="max-w-64 truncate text-xs">{a.detail || "—"}</td>
+                    <td className="en text-xs text-mut">{dt(a.createdAt)}</td>
+                  </tr>
+                ))}
+                {!audit.length && <tr><td colSpan={3} className="text-center text-mut">لا شيء بعد</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}

@@ -32,6 +32,12 @@ function sign(data: string) {
   return createHmac("sha256", SECRET).update(data).digest("base64url");
 }
 
+/** HMAC with the session secret under a purpose prefix (the /admin session uses "admin"): a value signed for one
+ *  purpose never verifies as another, nor as a merchant / scanner token. */
+export function signFor(purpose: string, data: string) {
+  return createHmac("sha256", SECRET).update(`${purpose}:${data}`).digest("base64url");
+}
+
 /**
  * Token for the inbound automation webhook `POST /api/automations/hook/{id}`: derived from the automation id with the
  * server secret, so it needs no column and cannot be guessed from the id. Rotating AUTH_SECRET rotates every token.
@@ -68,6 +74,9 @@ export function decodeToken(token: string | undefined): Payload | null {
     return null;
   }
 }
+
+/** Shown on owner / scanner sign-in when the right password belongs to an account suspended on /admin. */
+export const SUSPENDED_MESSAGE = "هذا الحساب موقوف مؤقتًا. تواصل مع فريق صِلة لإعادة تفعيله.";
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 10);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
@@ -142,6 +151,8 @@ export async function currentMerchant() {
   const m = await db.merchant.findUnique({ where: { id: p.id } });
   // a password change / reset bumps sessionVersion: every token issued before it stops working
   if (!m || (p.v ?? 0) !== m.sessionVersion) return null;
+  // suspended on /admin by the platform owner: no dashboard (suspending also bumps sessionVersion)
+  if (m.suspendedAt) return null;
   return m;
 }
 
@@ -155,7 +166,7 @@ export async function requireMerchant() {
  *  token's session version `v` is older than the account's (password changed / reset since it was issued). */
 async function scannerUser(id: string, mid: string, v: number | undefined) {
   const merchant = await db.merchant.findUnique({ where: { id: mid } });
-  if (!merchant) return null;
+  if (!merchant || merchant.suspendedAt) return null;
   if (id === mid) {
     if ((v ?? 0) !== merchant.sessionVersion) return null;
     return {
