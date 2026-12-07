@@ -133,11 +133,13 @@ test("nothing loads before the choice; «رفض» is remembered; «موافق» 
   await expect(banner).toHaveCount(0);
   expect(await signups()).toEqual({ ga: 0, meta: 0 });
 
-  // 5. a new provider on the card re-asks (the earlier choice did not cover it)
-  await db.card.update({ where: { id: card.id }, data: { settings: JSON.stringify({ ...JSON.parse((await db.card.findUniqueOrThrow({ where: { id: card.id } })).settings), analytics: { ga: GA, metaPixel: META, gtm: "GTM-E2E99" } }) } });
+  // 5. a new provider on the card re-asks (the earlier choice did not cover it); a stored GTM id is never offered or
+  // loaded (a container runs its owner's own JavaScript on the platform's origin — removed in round 11)
+  await db.card.update({ where: { id: card.id }, data: { settings: JSON.stringify({ ...JSON.parse((await db.card.findUniqueOrThrow({ where: { id: card.id } })).settings), analytics: { ga: GA, metaPixel: META, tiktok: "CE2E99TIKTOK", gtm: "GTM-E2E99" } }) } });
   await page.goto(`/join/${card.slug}`);
   await expect(banner).toBeVisible();
-  await expect(banner).toContainText("Google Tag Manager");
+  await expect(banner).toContainText("TikTok Pixel");
+  await expect(banner).not.toContainText("Google Tag Manager");
   expect(await loadedTags(page)).toEqual([]);
 });
 
