@@ -29,8 +29,10 @@ export const AR_WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", 
 
 export const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
+/** «8 ديسمبر 2026» on the Riyadh calendar (server and browser agree). */
 export function arDate(d: Date) {
-  return `${d.getDate()} ${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const r = new Date(d.getTime() + 3 * 36e5);
+  return `${r.getUTCDate()} ${AR_MONTHS[r.getUTCMonth()]} ${r.getUTCFullYear()}`;
 }
 
 export const CARD_COOKIE = "silah_card";

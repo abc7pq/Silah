@@ -9,7 +9,12 @@ import { EmptyState } from "@/components/ui/States";
 import { devProbe } from "@/lib/devProbe";
 import { fmtHijri, isoDay, nextOccurrence, OCCASIONS } from "@/lib/hijri";
 
-const d = (x: Date | null) => (x ? `${String(x.getDate()).padStart(2, "0")}/${String(x.getMonth() + 1).padStart(2, "0")}` : "…");
+// DD/MM on the Riyadh calendar (the server runs in UTC: a promotion starting at 00:00 Riyadh showed the day before)
+const d = (x: Date | null) => {
+  if (!x) return "…";
+  const r = new Date(x.getTime() + 3 * 36e5);
+  return `${String(r.getUTCDate()).padStart(2, "0")}/${String(r.getUTCMonth() + 1).padStart(2, "0")}`;
+};
 
 export default async function Promotions({ searchParams }: { searchParams: Promise<{ occasion?: string }> }) {
   const m = await requireMerchant();

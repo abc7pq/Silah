@@ -139,8 +139,10 @@ export const fmtDate = (d: string | null | undefined) => {
   if (!d) return "—";
   const x = new Date(d);
   if (Number.isNaN(x.getTime())) return "—";
+  // the Riyadh calendar day whatever the device or server clock says
+  const r = new Date(x.getTime() + 3 * 36e5);
   const p = (v: number) => String(v).padStart(2, "0");
-  return `${p(x.getDate())}/${p(x.getMonth() + 1)}/${x.getFullYear()}`;
+  return `${p(r.getUTCDate())}/${p(r.getUTCMonth() + 1)}/${r.getUTCFullYear()}`;
 };
 
 /** Arabic relative time ("منذ 3 أيام"), never "undefined". */

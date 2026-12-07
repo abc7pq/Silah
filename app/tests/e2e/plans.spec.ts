@@ -90,7 +90,7 @@ test("trial over: grace strip, then locked → /billing; scanner and join refuse
   await db.activationCode.create({ data: { codeHash: codeHash("ABCD2345"), tail: "2345", plan: "grow", months: 3, merchantId: m.id, expiresAt: new Date(Date.now() + 864e5) } });
   await page.locator("#act-code").fill("abcd 2345");
   await page.getByTestId("code-send").click();
-  await expect(page.getByTestId("code-form").getByRole("status")).toContainText("تم تفعيل اشتراكك في باقة النمو");
+  // the action revalidates /billing, which now redirects: the dashboard opens at once
   await expect(page).toHaveURL(/\/dashboard$/);
   const after = await db.merchant.findUniqueOrThrow({ where: { id: m.id } });
   expect([after.trial, after.plan]).toEqual([false, "grow"]);

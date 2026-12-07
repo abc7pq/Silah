@@ -22,10 +22,12 @@ export function permsSummary(p: PermissionKey[]) {
   return `${p.length} من ${arCount(ALL_PERMISSIONS.length, ["صلاحية واحدة", "صلاحيتين", "صلاحيات", "صلاحية"])}`;
 }
 
+// the Riyadh calendar day on the server and in the browser alike: the host clock (UTC on the server) disagreed with the
+// browser from 00:00 to 03:00 Riyadh, a hydration mismatch that left the list's buttons dead
 const fmtDate = (s: string) => {
-  const d = new Date(s);
+  const d = new Date(new Date(s).getTime() + 3 * 36e5);
   const p = (v: number) => String(v).padStart(2, "0");
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 };
 
 /** "yyyy-mm-dd" of a Riyadh calendar day, `daysAgo` days before today. */
