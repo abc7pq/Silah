@@ -7,7 +7,8 @@ export const PASSWORD = "Test1234!";
 const created = new Set<string>();
 
 export function uniqueEmail(tag: string) {
-  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e5)}@silah.test`;
+  // lower case: sign-up stores e-mails lower-cased, so a mixed-case tag would make lookups and the cleanup miss the row
+  return `e2e-${tag.toLowerCase()}-${Date.now()}-${Math.floor(Math.random() * 1e5)}@silah.test`;
 }
 
 /** Sign up a fresh owner through the real API (the browser context gets the dashboard session cookie). */
