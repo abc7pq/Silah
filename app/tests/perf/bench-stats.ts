@@ -11,7 +11,7 @@ const DAY = 864e5;
 async function main() {
   const stamp = Date.now().toString(36);
   const email = `bench-${stamp}@silah.test`;
-  const m = await db.merchant.create({ data: { email, passwordHash: "x", name: "قياس", companyName: "قياس الأداء" } });
+  const m = await db.merchant.create({ data: { email, passwordHash: "x", name: "قياس", companyName: "قياس الأداء", trialEndsAt: new Date(Date.now() + 14 * 864e5) } }); // a running trial (lib/access.ts: a trial with no end date counts as over)
   try {
     const card = await db.card.create({ data: { merchantId: m.id, slug: `bench-${stamp}`, name: "بطاقة قياس", type: "stamp", status: "active", design: JSON.stringify({ stampCount: 10 }) } });
     const t0 = performance.now();

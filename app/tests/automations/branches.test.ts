@@ -69,7 +69,7 @@ const cond = (truthy: boolean) => node("action", "condition", truthy ? { field: 
 
 async function main() {
   const stamp = Date.now().toString(36);
-  const merchant = await db.merchant.create({ data: { email: `r3-auto-${stamp}@silah.test`, passwordHash: "x", name: "اختبار الأتمتة", companyName: "متجر الاختبار" } });
+  const merchant = await db.merchant.create({ data: { email: `r3-auto-${stamp}@silah.test`, passwordHash: "x", name: "اختبار الأتمتة", companyName: "متجر الاختبار", trialEndsAt: new Date(Date.now() + 14 * 864e5) } }); // a running trial (lib/access.ts: a trial with no end date counts as over)
   const M = merchant.id;
   try {
     const card = await db.card.create({ data: { merchantId: M, slug: `r3-auto-${stamp}`, name: "بطاقة اختبار", type: "stamp", status: "active", design: JSON.stringify({ stampCount: 10 }) } });
