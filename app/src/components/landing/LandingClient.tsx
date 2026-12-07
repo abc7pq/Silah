@@ -418,7 +418,7 @@ export function Pricing() {
     <>
       <div className="reveal flex flex-col items-center text-center">
         <h2 className="lp-fg text-[34px] font-bold leading-tight md:text-[52px]">أي باقة تناسبك؟</h2>
-        <p className="lp-fg-soft mt-2 max-w-xl text-[16px] md:text-[18px]">ابدأ بالباقة التي تناسب حجم عملك، وغيّرها متى شئت.</p>
+        <p className="lp-fg-soft mt-2 max-w-xl text-[16px] md:text-[18px]">اختر الباقة التي تناسب حجم عملك، وإن كبر عملك ننقلك إلى باقة أكبر.</p>
         <div className="mt-6 inline-flex rounded-full bg-white p-1 text-[14px] shadow-sm" role="group" aria-label="مدة الاشتراك">
           <button type="button" onClick={() => setYearly(false)} aria-pressed={!yearly} className={`lp-btn rounded-full px-6 py-2 font-semibold ${!yearly ? "bg-navy text-white" : "text-navy"}`}>
             شهري

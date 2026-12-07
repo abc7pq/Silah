@@ -67,7 +67,7 @@ export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
   { key: "stamps", label: "الأختام", sample: "6" },
   { key: "points", label: "النقاط", sample: "120" },
   { key: "rewards", label: "المكافآت المتاحة", sample: "1" },
-  { key: "cardLink", label: "رابط البطاقة", sample: "silah.sa/app/…" },
+  { key: "cardLink", label: "رابط البطاقة", sample: "silah.win/app/…" },
   { key: "todayHijri", label: "تاريخ اليوم بالهجري", sample: "1 رمضان 1448هـ" },
 ];
 export const PLACEHOLDER_KEYS = PLACEHOLDERS.map((p) => p.key);

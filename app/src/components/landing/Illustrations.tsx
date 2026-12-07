@@ -183,7 +183,7 @@ export function ReferralIllo() {
             <FakeQR size={96} seed={11} />
           </div>
           <div className="mt-3 flex w-full items-center gap-1 rounded-lg border border-line bg-white p-1 ps-2 text-[10px]">
-            <span className="en flex-1 truncate text-start text-slate-500">silah.sa/r/NOURA24</span>
+            <span className="en flex-1 truncate text-start text-slate-500">silah.win/r/NOURA24</span>
             <span className="flex items-center gap-1 rounded-md bg-navy px-2 py-1 text-white">
               <Icon name="copy" size={11} /> نسخ
             </span>

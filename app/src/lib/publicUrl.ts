@@ -19,7 +19,7 @@ export function publicOrigin(fallback?: string | null): string {
   return "http://localhost:3000";
 }
 
-/** Absolute public URL for an app path ("/join/slug" -> "https://silah.sa/join/slug"). */
+/** Absolute public URL for an app path ("/join/slug" -> "https://silah.win/join/slug"). */
 export function publicUrl(path: string, fallbackOrigin?: string | null): string {
   return publicOrigin(fallbackOrigin) + (path.startsWith("/") ? path : `/${path}`);
 }

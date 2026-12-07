@@ -175,7 +175,7 @@ export function HeroWallet() {
             {tab === 2 && (
               <PhoneFrame width={280} variant="google" wallet={false}>
                 <div className="mb-2 mt-3 flex items-center justify-between rounded-xl bg-white px-3 py-2 text-[11px] text-slate-600 shadow-sm">
-                  <span className="en">silah.sa/p/n3o…</span>
+                  <span className="en">silah.win/p/n3o…</span>
                   <span className="rounded-md bg-navy px-2 py-0.5 text-[10px] text-white">تطبيق ويب</span>
                 </div>
                 <WalletPass cfg={HERO_CFG} state={HERO_STATE} />
