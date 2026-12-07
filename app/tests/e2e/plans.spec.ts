@@ -85,12 +85,12 @@ test("trial over: grace strip, then locked → /billing; scanner and join refuse
   await db.activationCode.create({ data: { codeHash: codeHash("XXXX2345"), tail: "2345", plan: "grow", months: 3, merchantId: "someone-else", expiresAt: new Date(Date.now() + 864e5) } });
   await page.locator("#act-code").fill("SLH-XXXX-2345");
   await page.getByTestId("code-send").click();
-  await expect(page.getByRole("alert")).toContainText("الرمز غير صحيح");
+  await expect(page.getByTestId("code-form").getByRole("alert")).toContainText("الرمز غير صحيح");
   // its own code (typed in lower case without the prefix) activates Grow for 3 months and opens the dashboard
   await db.activationCode.create({ data: { codeHash: codeHash("ABCD2345"), tail: "2345", plan: "grow", months: 3, merchantId: m.id, expiresAt: new Date(Date.now() + 864e5) } });
   await page.locator("#act-code").fill("abcd 2345");
   await page.getByTestId("code-send").click();
-  await expect(page.getByRole("status")).toContainText("تم تفعيل اشتراكك في باقة النمو");
+  await expect(page.getByTestId("code-form").getByRole("status")).toContainText("تم تفعيل اشتراكك في باقة النمو");
   await expect(page).toHaveURL(/\/dashboard$/);
   const after = await db.merchant.findUniqueOrThrow({ where: { id: m.id } });
   expect([after.trial, after.plan]).toEqual([false, "grow"]);
@@ -99,7 +99,7 @@ test("trial over: grace strip, then locked → /billing; scanner and join refuse
   await page.goto("/dashboard/settings");
   await page.locator("#act-code").fill("SLH-ABCD-2345");
   await page.getByTestId("code-send").click();
-  await expect(page.getByRole("alert")).toContainText("الرمز غير صحيح");
+  await expect(page.getByTestId("code-form").getByRole("alert")).toContainText("الرمز غير صحيح");
   await db.activationCode.deleteMany({ where: { codeHash: { in: [codeHash("XXXX2345"), codeHash("ABCD2345")] } } });
 });
 
