@@ -93,6 +93,12 @@ self-service SaaS with a payment provider comes later.
 
 No data update is needed. The only production merchant, the showcase, has `trial = false` and `paidUntil = null`, which means active with no end date.
 
+### Found while testing on the server
+
+- **Staff list buttons dead from 00:00 to 03:00 Riyadh (pre-existing).** The staff list formatted dates with the host clock: UTC on the server, Riyadh in the browser. In those hours the two disagreed, React threw a hydration error, and the click on «تعديل» was lost.
+  - Fixed by using the Riyadh calendar day there, in the scanner's date helper, on the promotions list (a promotion starting at 00:00 Riyadh showed the day before) and in `arDate`.
+- **Test fixtures.** The engine and perf tests created merchants with a trial and no end date, which now counts as over. They now start a running trial.
+
 ## 3. Not done / open
 
 - **Final prices.** Prices are still the placeholders in `src/config/plans.ts`, marked «سعر مبدئي».
@@ -108,7 +114,7 @@ No data update is needed. The only production merchant, the showcase, has `trial
 - Unit tests:
   - `tests/unit/access.test.ts`: 38 checks covering states, the trial with no end date, plan in force, Riyadh month arithmetic, codes, request validation and prices.
   - `tests/unit/admin.test.ts`: 27 checks, with the status labels updated.
-- End-to-end, `tests/e2e/plans.spec.ts`. These tests have **not run yet: they need the migration on the database, so they run on the server after deploy.**
+- End-to-end, `tests/e2e/plans.spec.ts`. Run on the server after the deploy: `plans.spec.ts` + `permissions.spec.ts` 9/9 passed; the full desktop suite **85 passed / 0 failed / 2 skipped** (2026-12-08).
   - The plan-page test now sends a request instead of switching plans.
   - A new test covers grace strip → locked → `/billing`, the API, scanner sign-in and join refusing, a code bound to another account refused, the account's own code activating Grow for 3 months, and a reused code refused.
 - **Browser, on this PC, against a throw-away local Postgres** (fresh cluster on port 55432 with all migrations applied, side dev server on :3102; never production). Each flow was checked by hand:

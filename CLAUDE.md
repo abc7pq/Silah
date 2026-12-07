@@ -190,7 +190,7 @@ On the server (full; procedure in `app/docs/DEPLOY.md` › "Running the test sui
 - The desktop e2e suite against a private dev server on :3101:
   - start it with `NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1`, throw-away wallet keys in `/tmp/wallet-dev.env`,
     and `E2E_CHANNEL=chromium`;
-  - last full run: **84 passed / 0 failed / 2 skipped**;
+  - last full run: **85 passed / 0 failed / 2 skipped** (2026-12-08);
   - afterwards kill the :3101 pid, delete `.next-review` and `/tmp/wallet-dev.env`, and confirm 0 `@silah.test`
     merchants.
 - Wallets: `npm run wallet:selftest` (46 checks) and `npm run wallet:preflight -- --live`.
