@@ -136,6 +136,13 @@ token valid 30 days; Prisma 7 upgrade pending.
 - Payment provider (e.g. Moyasar, Tap, HyperPay) and final prices (`app/src/config/plans.ts`).
 - Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
 - Where lead alerts should go (e-mail, WhatsApp or Telegram).
+- **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address
+  cannot add a card on Google Cloud: it must contract through CNTXT (or a Maps reseller: iSolutions, OniGroup, Searce,
+  SoftwareONE). A billing support request was sent to CNTXT on 2026-12-07 for project `silah-wallet` (reply goes to the
+  owner's Google Cloud e-mail). Until then the location picker stays Leaflet + OSM + Nominatim
+  (`app/src/components/locations/`). Free fallback offered: "paste a Google Maps link" + Saudi-biased search (M7).
+  Plan once billing exists: Maps JavaScript API + Places API (New), key restricted to silah.win + localhost and to those
+  two APIs, daily quota caps, `NEXT_PUBLIC_` key (needs `deploy.sh`), keep Leaflet as the fallback when no key is set.
 - Whether the repo stays public; whether to add a separate development database.
 
 ## 8. Lessons and gotchas

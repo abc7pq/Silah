@@ -125,6 +125,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - plan limits can be exceeded by one under a race;
   - the global in-process card-write lock;
   - low-severity security items: sign-up e-mail enumeration, stateless logout, `WALLET_ADMIN_EMAILS`.
+- Google Maps for the location picker: waiting on Google Cloud billing through CNTXT (Saudi accounts can't add a card
+  directly; request sent 2026-12-07). Details in `docs/PROJECT-STATE.md` §7.
 - No Silah-specific contact e-mail or phone yet. The contact config stays empty; the landing page shows the call-back
   form.
 
