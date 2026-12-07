@@ -545,14 +545,21 @@ export function LandingModals() {
  * Mobile-only floating bar that opens the lead form. Hidden while the wallet demo's device switcher (#wallet-tabs, under
  * the phone; the whole #wallet block as a fallback) is on screen, so it never covers those tabs. On a phone the wallet
  * block already starts inside the first screen, so watching the block itself would hide the bar from the very top.
+ * Also hidden while the top promo bar (#promo, the same offer) is visible, so the first screen never shows the offer twice
+ * or covers the hero's buttons; it slides in once the visitor scrolls past the promo.
  */
 export function LeadBar() {
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(true);
   useEffect(() => {
-    const el = document.getElementById("wallet-tabs") ?? document.getElementById("wallet");
-    if (!el) return;
-    const io = new IntersectionObserver((es) => setHidden(es.some((e) => e.isIntersecting)));
-    io.observe(el);
+    const els = [document.getElementById("wallet-tabs") ?? document.getElementById("wallet"), document.getElementById("promo")].filter(
+      (e): e is HTMLElement => !!e,
+    ); // both always exist on the landing page, the only place this bar is mounted
+    const visible = new Map<Element, boolean>();
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) visible.set(e.target, e.isIntersecting);
+      setHidden([...visible.values()].some(Boolean));
+    });
+    for (const el of els) io.observe(el);
     return () => io.disconnect();
   }, []);
   return (
@@ -563,7 +570,7 @@ export function LeadBar() {
       <button
         onClick={() => openLanding("lead")}
         tabIndex={hidden ? -1 : undefined}
-        className="lp-btn flex w-full items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3.5 text-start text-[14px] font-medium text-white shadow-[0_12px_30px_rgba(14, 59, 67,.4)] ring-1 ring-white/10"
+        className="lp-btn flex w-full items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3.5 text-start text-[14px] font-medium text-white shadow-[0_12px_30px_rgba(14,59,67,.4)] ring-1 ring-white/10"
       >
         <span>احصل على بطاقتك الأولى مجهّزة من خبرائنا مجانًا</span>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber text-navy">

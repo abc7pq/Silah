@@ -49,7 +49,7 @@ export function MiniPhone({
 }) {
   return (
     <div
-      className={`relative shrink-0 rounded-[32px] bg-[#0d0f14] p-[7px] shadow-[0_24px_50px_rgba(14, 59, 67,.28),inset_0_0_0_2px_#2a2e37] ${className}`}
+      className={`relative shrink-0 rounded-[32px] bg-[#0d0f14] p-[7px] shadow-[0_24px_50px_rgba(14,59,67,.28),inset_0_0_0_2px_#2a2e37] ${className}`}
       style={{ width: w, height: h }}
     >
       <div className="relative h-full overflow-hidden rounded-[26px]" style={{ background: screen }}>
@@ -251,7 +251,7 @@ export function LaptopIllo() {
   const bars = [38, 52, 44, 66, 58, 80, 72];
   return (
     <div className="relative mx-auto w-full max-w-[420px] px-2 pt-4">
-      <div className="rounded-t-[14px] bg-[#1c1f26] p-[7px] shadow-[0_20px_40px_rgba(14, 59, 67,.25)]">
+      <div className="rounded-t-[14px] bg-[#1c1f26] p-[7px] shadow-[0_20px_40px_rgba(14,59,67,.25)]">
         <div className="flex aspect-[16/10] overflow-hidden rounded-[5px] bg-[#F8FAFC] text-[7px] leading-tight sm:text-[8px]">
           <div className="flex w-[22%] flex-col gap-1.5 bg-navy p-1.5 text-white/80">
             <span className="mb-1 flex items-center gap-1 font-bold text-white">
@@ -312,7 +312,7 @@ export function PosterIllo() {
       <div className="absolute bottom-[18px] h-[10px] w-[86%] rounded-full bg-[#0E3B43] opacity-15 blur-[2px]" />
       <div className="absolute bottom-[26px] h-[6px] w-[78%] rounded-full bg-gradient-to-l from-[#C9A27A] to-[#B08159]" />
       <div className="relative mb-[30px] flex flex-col items-center">
-        <div className="relative w-[160px] rounded-[10px] border-[3px] border-white/80 bg-white shadow-[0_18px_34px_rgba(14, 59, 67,.25)]">
+        <div className="relative w-[160px] rounded-[10px] border-[3px] border-white/80 bg-white shadow-[0_18px_34px_rgba(14,59,67,.25)]">
           <div className="rounded-t-[7px] bg-navy px-3 pb-3 pt-3 text-center text-white">
             <span className="mx-auto mb-1 grid h-7 w-7 place-items-center rounded-[7px] bg-amber text-[15px] font-bold text-navy">ص</span>
             <b className="block text-[13px] leading-5">امسح واحصل على بطاقتك</b>
@@ -437,7 +437,7 @@ export function CrmIllo() {
   ];
   return (
     <div className="relative mx-auto w-full max-w-[440px] py-4">
-      <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_20px_40px_rgba(14, 59, 67,.18)]">
+      <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_20px_40px_rgba(14,59,67,.18)]">
         <div className="flex items-center gap-2 border-b border-line p-3">
           <b className="text-[13px] text-navy">العملاء</b>
           <span className="en rounded-full bg-canvas px-2 py-0.5 text-[10px] text-slate-600">1,284</span>

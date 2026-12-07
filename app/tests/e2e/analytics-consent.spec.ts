@@ -34,12 +34,13 @@ async function ownerWithCard(page: Page, analytics: Record<string, string>) {
 }
 
 test("only well-formed ids reach the page; the stored choice is parsed strictly", () => {
+  // a stored GTM id is never handed to the page: a container can run its owner's own JavaScript on silah.win
   expect(validAnalyticsIds({ ga: "g-abc123", gtm: "GTM-ABC12", metaPixel: "123456789012345", tiktok: "cabcdefghij1234" })).toEqual({
     ga: "G-ABC123",
-    gtm: "GTM-ABC12",
     metaPixel: "123456789012345",
     tiktok: "CABCDEFGHIJ1234",
   });
+  expect(validAnalyticsIds({ gtm: "GTM-ABC12" })).toEqual({});
   expect(validAnalyticsIds({ ga: "G-<script>", gtm: "UA-1234", metaPixel: "12ab", tiktok: "short" })).toEqual({});
   expect(validAnalyticsIds(undefined)).toEqual({});
   expect(parseConsent('{"v":1,"choice":"accept","at":1,"providers":["ga","bogus"]}')).toEqual({ v: 1, choice: "accept", at: 1, providers: ["ga"] });
@@ -95,7 +96,7 @@ test("nothing loads before the choice; «رفض» is remembered; «موافق» 
   expect(await page.evaluate(() => (window as unknown as { dataLayer: unknown[][] }).dataLayer.some((a) => a[0] === "config" && a[1] === "G-E2E12345"))).toBeTruthy();
   expect(await page.evaluate(() => typeof (window as unknown as { fbq?: unknown }).fbq)).toBe("function");
   expect(tried.some((u) => u.includes("gtag/js"))).toBeTruthy();
-  // the issue page is where Meta / TikTok / GTM count the registration: JoinForm calls this hook before it leaves
+  // the issue page is where Meta / TikTok count the registration: JoinForm calls this hook before it leaves
   expect(await page.evaluate(() => typeof (window as unknown as { __silahSignup?: unknown }).__silahSignup)).toBe("function");
   await page.evaluate(() => (window as unknown as { __silahSignup: () => void }).__silahSignup());
   expect(await page.evaluate(() => ((window as unknown as { fbq: { queue: unknown[][] } }).fbq.queue ?? []).filter((a) => a[0] === "track" && a[1] === "CompleteRegistration").length)).toBe(1);
@@ -141,7 +142,7 @@ test("nothing loads before the choice; «رفض» is remembered; «موافق» 
 });
 
 test("the card page keeps the «رفض» of the issue page and a removed card never loads tags", async ({ page }) => {
-  const { m, card } = await ownerWithCard(page, { gtm: "GTM-E2E77" });
+  const { m, card } = await ownerWithCard(page, { ga: "G-E2E77" });
   const tried = await blockVendors(page);
   await page.goto(`/join/${card.slug}`);
   await page.locator("[data-consent-reject]").click();
@@ -151,7 +152,7 @@ test("the card page keeps the «رفض» of the issue page and a removed card ne
   await expect(page.locator("[data-consent-banner]")).toHaveCount(0);
   expect(await loadedTags(page)).toEqual([]);
   // accept, then remove the card: the removed-card page carries no tags even with consent given
-  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, choice: "accept", at: Date.now(), providers: ["gtm"] })), consentKey(m.id));
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, choice: "accept", at: Date.now(), providers: ["ga"] })), consentKey(m.id));
   await db.customerCard.update({ where: { id: issued.id }, data: { status: "removed" } });
   await page.goto(`/app/${issued.serial}`);
   await page.waitForTimeout(800);

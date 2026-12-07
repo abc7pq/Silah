@@ -21,11 +21,13 @@ import {
   NOT_UNDONE,
   parseExtra,
   payReferralOnFirstVisit,
+  REFERRAL_NOTES,
   requirements,
   riyadhDayStart,
   sameRiyadhDay,
   scannerPerms,
   staffNameOf,
+  stampsToday,
   undoSnapshot,
   viewFor,
   withCardRetry,
@@ -160,12 +162,15 @@ export async function POST(req: Request) {
         return { done: fail("تم تسجيل زيارة لهذه البطاقة اليوم (زيارة واحدة في اليوم) — يمكن الإضافة مجددًا بعد منتصف الليل بتوقيت الرياض") };
 
       // daily limits count from midnight Asia/Riyadh
-      // reversed («تراجع») operations do not use up the daily limit
-      const todayWhere = { customerCardId: cc.id, createdAt: { gte: riyadhDayStart() }, ...NOT_UNDONE };
+      // reversed («تراجع») operations and referral payouts (not the cashier's doing) do not use up the daily limit —
+      // the same count the card screen shows (stampsToday / dailyBlock), so a tap is never refused on a card that
+      // shows no limit reached
       const todayCount =
         cfg.type === "stamp"
-          ? ((await db.transaction.aggregate({ where: { ...todayWhere, kind: "stamp" }, _sum: { amount: true } }))._sum.amount ?? 0)
-          : await db.transaction.count({ where: { ...todayWhere, kind: { in: ["points", "cashback", "spend", "visit", "stamp"] } } });
+          ? await stampsToday(cc.id)
+          : await db.transaction.count({
+              where: { customerCardId: cc.id, createdAt: { gte: riyadhDayStart() }, note: { notIn: REFERRAL_NOTES }, ...NOT_UNDONE, kind: { in: ["points", "cashback", "spend", "visit", "stamp"] } },
+            });
 
       // Extra fields (comment, todayCount…) are optional inputs the card model may enforce.
       const input: ScanInput & { comment?: string; device?: string } = {

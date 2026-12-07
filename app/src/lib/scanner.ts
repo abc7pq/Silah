@@ -461,18 +461,31 @@ export async function writeCardGuarded(
   more?: (tx: Prisma.TransactionClient) => Promise<unknown>,
 ): Promise<boolean> {
   try {
-    await locked("card-write", () => db.$transaction(async (tx) => {
-      const r = await tx.customerCard.updateMany({ where: { id: cc.id, version: cc.version }, data: { ...data, version: { increment: 1 } } });
-      if (r.count !== 1) throw new VersionConflict();
-      for (const row of rows) await tx.transaction.create({ data: row });
-      if (more) await more(tx);
-    }));
+    await locked("card-write", () =>
+      db.$transaction(
+        async (tx) => {
+          const r = await tx.customerCard.updateMany({ where: { id: cc.id, version: cc.version }, data: { ...data, version: { increment: 1 } } });
+          if (r.count !== 1) throw new VersionConflict();
+          for (const row of rows) await tx.transaction.create({ data: row });
+          if (more) await more(tx);
+        },
+        // Prisma's defaults (2 s to get a pooled connection, 5 s to finish) are tight on a 5-connection pool shared with
+        // a dashboard that fires ~27 queries at once; a cashier's tap should wait a little rather than fail
+        TX_OPTS,
+      ),
+    );
     return true;
   } catch (e) {
     if (e instanceof VersionConflict) return false;
+    // no pooled connection in time (P2024) / the transaction timed out and was rolled back (P2028): nothing was
+    // written, so the caller gets the same "try again" as a busy card; a retry with the same requestId is safe
+    if (isPoolTimeout(e)) throw new CardBusyError();
     throw e;
   }
 }
+
+const TX_OPTS = { maxWait: 5_000, timeout: 10_000 } as const;
+const isPoolTimeout = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && (e.code === "P2024" || e.code === "P2028");
 
 /**
  * Run `step` (read the card, compute, writeCardGuarded) until it does not answer CONFLICT; CardBusyError after
@@ -495,7 +508,7 @@ export const staffNameOf = (s: { manager?: { name?: string | null } | null } | n
 /* ---------- referral ---------- */
 /** Most referral payouts one referrer card receives (rolling windows): join farming with throw-away numbers stops here. */
 export const REFERRAL_CAP = { day: 5, month: 20 } as const;
-const REFERRAL_NOTES = ["مكافأة إحالة", "مكافأة إحالة صديق"];
+export const REFERRAL_NOTES = ["مكافأة إحالة", "مكافأة إحالة صديق"];
 const DAY = 864e5;
 
 /** Has this referrer card already been paid REFERRAL_CAP.day referral bonuses in 24 h, or .month in 30 days? */

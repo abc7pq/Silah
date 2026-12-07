@@ -6,6 +6,7 @@ import { loadPassRow } from "@/lib/wallet/apple";
 import { googleModels, markGoogleSave, saveLink, upsertClass, upsertObject } from "@/lib/wallet/google";
 import { safeDecode, walletLog } from "@/lib/wallet/webservice";
 import { hitIp, tooMany } from "@/lib/rateLimit";
+import { guardSerial } from "@/lib/serialGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ serial: string 
   const rl = hitIp(req, "pass-google", 30, 60_000);
   if (!rl.ok) return NextResponse.json(tooMany(rl.retryAfterSec).body, tooMany(rl.retryAfterSec).init);
   const serial = normalizeSerial(safeDecode((await ctx.params).serial));
-  const r = await loadPassRow(serial);
+  const r = await guardSerial(() => loadPassRow(serial));
   if (!r) return NextResponse.json({ error: "البطاقة غير موجودة" }, { status: 404 });
   if (r.cc.status === "removed") return NextResponse.json({ error: "أُزيلت هذه البطاقة" }, { status: 410 });
   const o = await origin();

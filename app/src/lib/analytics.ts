@@ -5,14 +5,18 @@
  * Only ids that match the vendor's public format are ever handed to the browser: the loader builds every script URL and
  * every init call from these validated values, never from raw settings, so a stray `<script>` or quote in the settings
  * cannot reach the customer page. `settings.analyticsScript` (free-form) is deliberately NOT injected.
+ *
+ * Google Tag Manager is NOT supported (removed 2026-12-07). A GTM container holds "Custom HTML" tags, i.e. any JavaScript
+ * its owner writes, and the customer pages share the silah.win origin with /dashboard and /scanner: one merchant's
+ * container could act as any signed-in visitor of that page (another merchant, a manager). A card that still stores a
+ * `gtm` id keeps it in its settings, but it is never loaded. GA4, Meta and TikTok load fixed vendor scripts.
  */
-export type AnalyticsProvider = "ga" | "gtm" | "metaPixel" | "tiktok";
+export type AnalyticsProvider = "ga" | "metaPixel" | "tiktok";
 
 export type AnalyticsIds = Partial<Record<AnalyticsProvider, string>>;
 
 const SHAPE: Record<AnalyticsProvider, RegExp> = {
   ga: /^G-[A-Z0-9]{4,20}$/,
-  gtm: /^GTM-[A-Z0-9]{4,12}$/,
   metaPixel: /^\d{8,20}$/,
   tiktok: /^[A-Z0-9]{10,30}$/,
 };
@@ -20,7 +24,6 @@ const SHAPE: Record<AnalyticsProvider, RegExp> = {
 /** Human names for the consent banner, in the order they are listed. */
 export const PROVIDER_LABEL: Record<AnalyticsProvider, string> = {
   ga: "Google Analytics",
-  gtm: "Google Tag Manager",
   metaPixel: "Meta Pixel",
   tiktok: "TikTok Pixel",
 };
@@ -39,7 +42,7 @@ export function validAnalyticsIds(raw: Partial<Record<string, unknown>> | null |
 export const hasAnalytics = (ids: AnalyticsIds) => Object.keys(ids).length > 0;
 
 /**
- * The card page's URL carries the serial, the card's bearer key. Meta, TikTok and a GTM container send the page URL
+ * The card page's URL carries the serial, the card's bearer key. Meta and TikTok send the page URL
  * as they see it and cannot be told otherwise, so on the card page only GA4 is loaded, with `page_location` and
  * `page_path` overridden to `/app/card` (see components/customer/Analytics). The others run on the issue page, whose
  * URL is public, where they also receive the sign-up event.

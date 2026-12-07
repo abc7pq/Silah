@@ -3,7 +3,7 @@ import { syncWallets } from "@/lib/wallet/sync";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
-import { writeCardGuarded } from "./scanner";
+import { WRITE_TRIES, writeCardGuarded } from "./scanner";
 import { publicOrigin } from "./publicUrl";
 import { logSend, fillTemplate, missingPlaceholders } from "./outbox";
 import { segmentRows, matchRule, type Rule, type Op } from "./segments";
@@ -409,28 +409,29 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
         case "redeem":
         case "expiry": {
           if (!cc) { L("skip", "لا توجد بطاقة لهذا العميل"); return { next: next(s.id) }; }
-          cc = (await loadCC(cc.id)) ?? cc;
-          const fresh = cc;
-          // R6 A1: the scanner's guarded write — balance change and its Transaction row in ONE transaction, refused (not
-          // overwritten) when a concurrent scan or adjust bumped `version`. Before this the row was created afterwards, so
-          // a crash in between left a balance change without history.
+          const note = `أتمتة: ${a.name}${c.comment ? ` — ${c.comment}` : ""}`;
+          // One attempt: read → compute → the scanner's guarded write (balance change and its Transaction row in ONE
+          // transaction, refused — not overwritten — when a concurrent scan or adjust bumped `version`). "conflict" =
+          // the card changed under us: re-read and compute again, like the scanner's withCardRetry.
+          const attempt = async (fresh: NonNullable<typeof cc>): Promise<"done" | "conflict"> => {
           const guarded = (d: Record<string, unknown>, row: { kind: string; amount: number; note: string; balance: number }) =>
             writeCardGuarded(fresh, d as Prisma.CustomerCardUpdateManyMutationInput, [txRow(row)]);
-          const note = `أتمتة: ${a.name}${c.comment ? ` — ${c.comment}` : ""}`;
-          const testTag = cc.card.status !== "active" ? " (وضع الاختبار — البطاقة غير مفعّلة، لا تُحتسب في الإحصاءات)" : "";
+          const testTag = fresh.card.status !== "active" ? " (وضع الاختبار — البطاقة غير مفعّلة، لا تُحتسب في الإحصاءات)" : "";
           if (s.type === "accrue") {
-            const target = accrueTarget(cc.card.type, c.target);
+            const target = accrueTarget(fresh.card.type, c.target);
             // bounded and whole for stamps: an amount like "1e400" (Infinity) would otherwise never finish the loop below
             const n = Math.min(1_000_000, Math.max(0, Number(c.amount) || 0));
             const data: Record<string, number> = {};
             let after = 0;
             let extra = "";
             if (target === "stamps") {
-              const total = Math.max(1, Math.floor(configFromRow(cc.card).design.stampCount) || 10);
+              const total = Math.max(1, Math.floor(configFromRow(fresh.card).design.stampCount) || 10);
               const sum = fresh.stamps + Math.floor(n);
               const earned = Math.floor(sum / total);
-              const stamps = sum - earned * total, avail = fresh.rewardsAvailable + earned;
-              Object.assign(data, { stamps, rewardsAvailable: avail });
+              const stamps = sum - earned * total;
+              // autoRedeem cards count a completed card as redeemed at once, like the scanner and bonusUpdate()
+              const auto = !!configFromRow(fresh.card).info.autoRedeem;
+              Object.assign(data, { stamps, rewardsAvailable: fresh.rewardsAvailable + (auto ? 0 : earned), rewardsRedeemed: fresh.rewardsRedeemed + (auto ? earned : 0) });
               after = stamps;
               if (earned) extra = ` واكتملت ${arN(earned, ["مكافأة واحدة", "مكافأتان", "مكافآت", "مكافأة"])}`;
             } else {
@@ -438,8 +439,8 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
               data[target] = after;
             }
             const ok = await guarded(data, { kind: target === "stamps" ? "stamp" : target === "points" ? "points" : "topup", amount: n, note, balance: after });
-            if (!ok) { L("fail", "تغيّرت البطاقة أثناء التنفيذ (عملية أخرى في اللحظة نفسها)، لم يُعدّل الرصيد"); return { next: next(s.id) }; }
-            syncWallets(cc.id, { reason: "automation" });
+            if (!ok) return "conflict";
+            syncWallets(fresh.id, { reason: "automation" });
             L("ok", `أُضيف ${targetAmount(n, target)} — الرصيد الآن ${after}${extra}${testTag}`);
           } else if (s.type === "redeem") {
             const what = String(c.what ?? "reward");
@@ -447,8 +448,8 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
               if (fresh.rewardsAvailable < 1) L("skip", "لا توجد مكافآت متاحة للصرف");
               else {
                 const ok = await guarded({ rewardsAvailable: fresh.rewardsAvailable - 1, rewardsRedeemed: fresh.rewardsRedeemed + 1, lastRedeemAt: new Date() }, { kind: "redeem", amount: 1, note, balance: fresh.rewardsAvailable - 1 });
-                if (!ok) { L("fail", "تغيّرت البطاقة أثناء التنفيذ (عملية أخرى في اللحظة نفسها)، لم يُعدّل الرصيد"); return { next: next(s.id) }; }
-                syncWallets(cc.id, { reason: "automation" });
+                if (!ok) return "conflict";
+                syncWallets(fresh.id, { reason: "automation" });
                 L("ok", `صُرفت مكافأة — المتبقي ${fresh.rewardsAvailable - 1}${testTag}`);
               }
             } else {
@@ -459,8 +460,8 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
               else {
                 const after = Math.round((cur - n) * 100) / 100;
                 const ok = await guarded({ [key]: after, lastRedeemAt: new Date() }, { kind: "redeem", amount: n, note, balance: after });
-                if (!ok) { L("fail", "تغيّرت البطاقة أثناء التنفيذ (عملية أخرى في اللحظة نفسها)، لم يُعدّل الرصيد"); return { next: next(s.id) }; }
-                syncWallets(cc.id, { reason: "automation" });
+                if (!ok) return "conflict";
+                syncWallets(fresh.id, { reason: "automation" });
                 L("ok", `خُصم ${targetAmount(n, key)} — الرصيد الآن ${after}${testTag}`);
               }
             }
@@ -471,15 +472,25 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
               expiresAt = new Date(from.getTime() + (Number(c.days) || 0) * 864e5);
             } else if (c.mode === "set") {
               const d = new Date(String(c.date ?? ""));
-              if (isNaN(+d)) { L("fail", "تاريخ غير صالح"); return { next: next(s.id) }; }
+              if (isNaN(+d)) { L("fail", "تاريخ غير صالح"); return "done"; }
               expiresAt = d;
             }
             const ok = await guarded({ expiresAt }, { kind: "adjust", amount: 0, note: `${note} — ${expiresAt ? "انتهاء جديد " + expiresAt.toISOString().slice(0, 10) : "إلغاء تاريخ الانتهاء"}`, balance: fresh.stamps || fresh.points || fresh.balance });
-            if (!ok) { L("fail", "تغيّرت البطاقة أثناء التنفيذ (عملية أخرى في اللحظة نفسها)، لم يُعدّل الرصيد"); return { next: next(s.id) }; }
-            syncWallets(cc.id, { reason: "automation" });
+            if (!ok) return "conflict";
+            syncWallets(fresh.id, { reason: "automation" });
             L("ok", (expiresAt ? `تاريخ الانتهاء الجديد ${expiresAt.toISOString().slice(0, 10)}` : "أصبحت البطاقة بدون تاريخ انتهاء") + testTag);
           }
-          return { next: next(s.id) };
+          return "done";
+          };
+          for (let i = 0; i < WRITE_TRIES; i++) {
+            if (i) await new Promise((r) => setTimeout(r, 5 + Math.random() * 15 * i));
+            cc = (await loadCC(cc.id)) ?? cc;
+            if ((await attempt(cc)) === "done") return { next: next(s.id) };
+          }
+          // never written: end this path, so a following step (e.g. a push «أضفنا لبطاقتك هدية») does not announce a
+          // balance change that did not happen
+          L("fail", "تغيّرت البطاقة بعمليات أخرى في اللحظة نفسها عدة مرات، لم يُعدّل الرصيد — توقّف هذا المسار");
+          return { next: [] };
         }
         default:
           L("skip", "نوع خطوة غير مدعوم");

@@ -1,22 +1,25 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { normalizeSerial, safeDecode } from "@/lib/ids";
+import { guardSerial } from "@/lib/serialGuard";
 import { STAMP_EARN_KINDS, stampLife, type CardConfig, type StampLifeInfo } from "@/lib/cardModel";
 
-/** Load a customer card by its public serial (NNNNNN-NNN-NNN). */
+/** Load a customer card by its public serial (NNNNNN-NNN-NNN). Every lookup by serial is guarded (lib/serialGuard). */
 export function loadPass(serial: string) {
-  return db.customerCard.findUnique({
-    where: { code: normalizeSerial(safeDecode(serial)) },
-    include: {
-      card: { include: { merchant: true } },
-      customer: true,
-      transactions: { orderBy: { createdAt: "desc" }, take: 8 },
-    },
-  });
+  return guardSerial(() =>
+    db.customerCard.findUnique({
+      where: { code: normalizeSerial(safeDecode(serial)) },
+      include: {
+        card: { include: { merchant: true } },
+        customer: true,
+        transactions: { orderBy: { createdAt: "desc" }, take: 8 },
+      },
+    }),
+  );
 }
 
 export function findPass(serial: string) {
-  return db.customerCard.findUnique({ where: { code: normalizeSerial(safeDecode(serial)) }, include: { card: true, customer: true } });
+  return guardSerial(() => db.customerCard.findUnique({ where: { code: normalizeSerial(safeDecode(serial)) }, include: { card: true, customer: true } }));
 }
 
 /**
@@ -30,7 +33,9 @@ export function passVersion(cc: { version: number; walletUpdatedAt: Date; status
 
 /** The three version fields only (one indexed lookup by serial), for the poll endpoint. */
 export function findPassVersion(serial: string) {
-  return db.customerCard.findUnique({ where: { code: normalizeSerial(safeDecode(serial)) }, select: { version: true, walletUpdatedAt: true, status: true } });
+  return guardSerial(() =>
+    db.customerCard.findUnique({ where: { code: normalizeSerial(safeDecode(serial)) }, select: { version: true, walletUpdatedAt: true, status: true } }),
+  );
 }
 
 export function parseExtra(s: string | null | undefined): Record<string, string> {

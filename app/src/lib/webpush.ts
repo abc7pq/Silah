@@ -81,10 +81,13 @@ export async function sendWebPush(customerCardId: string, p: PushPayload): Promi
       res.codes.push(code);
       remember({ at: new Date().toISOString(), customerCardId, endpointHost: hostOf(s.endpoint), statusCode: code, error: msg.slice(0, 200) });
       console.warn(`[webpush] ${code || "ERR"} → ${hostOf(s.endpoint)}: ${msg.slice(0, 160)}`);
-      // gone (404/410), refused for good (401/403: the VAPID key changed or the push service rejects us) or failing
-      // for the MAX_FAILURES-th time in a row: forget the device, so the card shows «تفعيل الإشعارات» again instead of
-      // retrying a dead endpoint on every push forever
-      if (code === 404 || code === 410 || code === 401 || code === 403) {
+      // gone (404/410) or failing for the MAX_FAILURES-th time in a row: forget the device, so the card shows
+      // «تفعيل الإشعارات» again instead of retrying a dead endpoint on every push forever.
+      // 401/403 are NOT "gone": they say the SENDER's VAPID key does not match the one the device subscribed with. A
+      // second server with other keys (a developer PC pointed at this database) would otherwise wipe every real
+      // subscription with one send. They count as ordinary failures, so a real key change still clears them after
+      // MAX_FAILURES pushes.
+      if (code === 404 || code === 410) {
         res.removed++;
         goneEndpoints.push(s.endpoint);
       } else if (s.failures + 1 >= MAX_FAILURES) {

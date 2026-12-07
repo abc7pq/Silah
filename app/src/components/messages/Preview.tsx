@@ -52,7 +52,7 @@ export function LockScreen({ brand, text, title, width = 264 }: { brand: string;
   }, []);
   const body = previewText(text.trim() || DEFAULT_TEXT, brand);
   return (
-    <div className="relative shrink-0 rounded-[46px] bg-[#0d0f14] p-[10px] shadow-[0_20px_50px_rgba(14, 59, 67,.28),inset_0_0_0_2px_#2a2e37]" style={{ width, height: Math.round(width * 2.05) }} aria-label="معاينة شاشة القفل">
+    <div className="relative shrink-0 rounded-[46px] bg-[#0d0f14] p-[10px] shadow-[0_20px_50px_rgba(14,59,67,.28),inset_0_0_0_2px_#2a2e37]" style={{ width, height: Math.round(width * 2.05) }} aria-label="معاينة شاشة القفل">
       <div className="relative h-full overflow-hidden rounded-[37px]" style={{ background: "linear-gradient(170deg,#1F5A63 0%,#145059 45%,#0E3B43 100%)" }}>
       <div className="absolute left-1/2 top-[9px] z-10 h-[24px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
       <div className="en flex items-center justify-between px-6 pt-3 text-[12px] font-semibold text-white" dir="ltr">

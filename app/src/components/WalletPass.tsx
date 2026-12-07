@@ -138,7 +138,7 @@ export function WalletPass({ cfg, state = EMPTY_STATE, brand, qr, code, variant 
 
   if (variant === "google") {
     return (
-      <div className="overflow-hidden rounded-[22px] shadow-[0_6px_18px_rgba(14, 59, 67,.25)]" style={{ background: d.bg, color: d.text }}>
+      <div className="overflow-hidden rounded-[22px] shadow-[0_6px_18px_rgba(14,59,67,.25)]" style={{ background: d.bg, color: d.text }}>
         <div className="flex items-center gap-2 px-4 pt-3.5 text-[12px]">
           {d.logo && !d.pushIcon ? (
             <Logo cfg={cfg} brand={title} size={26} />
@@ -169,7 +169,7 @@ export function WalletPass({ cfg, state = EMPTY_STATE, brand, qr, code, variant 
 
   const muted = mutedOn(d.text, d.bg);
   return (
-    <div className="overflow-hidden rounded-[14px] shadow-[0_4px_14px_rgba(14, 59, 67,.18)]" style={{ background: d.bg, color: d.text }}>
+    <div className="overflow-hidden rounded-[14px] shadow-[0_4px_14px_rgba(14,59,67,.18)]" style={{ background: d.bg, color: d.text }}>
       <div className="flex min-h-[54px] items-center justify-between gap-3 px-3 pb-2 pt-2.5">
         <span className="flex min-w-0 items-center gap-2">
           <Logo cfg={cfg} brand={title} size={30} />
@@ -251,7 +251,7 @@ export function PhoneFrame({
   );
   return (
     <div
-      className="relative shrink-0 rounded-[44px] bg-[#16181d] p-[6px] shadow-[0_18px_44px_-14px_rgba(14, 59, 67,.32),0_2px_6px_rgba(14, 59, 67,.08),inset_0_0_0_1.5px_#3a3f4a]"
+      className="relative shrink-0 rounded-[44px] bg-[#16181d] p-[6px] shadow-[0_18px_44px_-14px_rgba(14,59,67,.32),0_2px_6px_rgba(14,59,67,.08),inset_0_0_0_1.5px_#3a3f4a]"
       style={{ width, height: h }}
     >
       <div className="relative h-full overflow-hidden rounded-[38px]" style={{ background: bg ?? (variant === "apple" ? "#F2F2F7" : "#F1F3F4") }}>

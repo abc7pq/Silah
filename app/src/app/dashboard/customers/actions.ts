@@ -82,12 +82,22 @@ async function issueCard(merchantId: string, customerId: string, cardId: string,
   while (await db.customerCard.findUnique({ where: { code } })) code = serialCode();
   // a card that is not active is in test mode: the customer card is marked test and so is its transaction
   const test = card.status !== "active";
-  const cc = await db.customerCard.create({
-    data: { code, refCode: await freshRefCode(), cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
-  });
-  await db.transaction.create({
-    data: { merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: init.stamps ?? init.points ?? 0, balance: init.stamps ?? init.points ?? init.balance ?? 0, device: "dashboard", note, test },
-  });
+  const refCode = await freshRefCode();
+  try {
+    // the card and its «issue» row commit together
+    await db.$transaction(async (tx) => {
+      const cc = await tx.customerCard.create({
+        data: { code, refCode, cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
+      });
+      await tx.transaction.create({
+        data: { merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: init.stamps ?? init.points ?? 0, balance: init.stamps ?? init.points ?? init.balance ?? 0, device: "dashboard", note, test },
+      });
+    });
+  } catch (e) {
+    // a double click: the other request issued this customer's card a moment ago (@@unique([cardId, customerId]))
+    if (isUniqueViolation(e) && (await db.customerCard.findFirst({ where: { cardId, customerId }, select: { id: true } }))) return { ok: true, created: false };
+    throw e;
+  }
   return { ok: true, created: true };
 }
 

@@ -27,8 +27,8 @@ import {
  * that passed validAnalyticsIds() on the server. The free-form `settings.analyticsScript` is never injected.
  *
  * Conversion: the card page is reached with `?new=1` right after an issue; with consent given, one GA4 `sign_up` is
- * sent per serial (remembered on the device so a reload does not count twice). Meta, TikTok and GTM get their
- * `CompleteRegistration` / `silah_signup` on the issue page instead (JoinForm calls `window.__silahSignup` right
+ * sent per serial (remembered on the device so a reload does not count twice). Meta and TikTok get their
+ * `CompleteRegistration` on the issue page instead (JoinForm calls `window.__silahSignup` right
  * before it leaves for the new card), because they are not loaded on the card page at all: its URL holds the serial,
  * the card's bearer key, and those tags report the page URL as they see it. GA4 on the card page reports
  * CARD_PAGE_PATH instead of the real URL (`page_location` / `page_path` overrides).
@@ -80,11 +80,6 @@ function loadTags(ids: AnalyticsIds, hideUrl: boolean) {
     const page = hideUrl ? { page_location: `${location.origin}${CARD_PAGE_PATH}`, page_path: CARD_PAGE_PATH, page_referrer: "" } : {};
     w.gtag("config", ids.ga, { anonymize_ip: true, ...page });
     addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ids.ga)}`, "ga");
-  }
-  if (ids.gtm) {
-    w.dataLayer = w.dataLayer || [];
-    w.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
-    addScript(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(ids.gtm)}`, "gtm");
   }
   if (ids.metaPixel) {
     if (!w.fbq) {
@@ -141,7 +136,6 @@ function trackSignup(ids: AnalyticsIds, which: "ga" | "others") {
     if (ids.ga && w.gtag) w.gtag("event", "sign_up", { method: "join" });
     return;
   }
-  if (ids.gtm && w.dataLayer) w.dataLayer.push({ event: "silah_signup" });
   if (ids.metaPixel && w.fbq) w.fbq("track", "CompleteRegistration");
   if (ids.tiktok && w.ttq?.track) w.ttq.track("CompleteRegistration");
 }

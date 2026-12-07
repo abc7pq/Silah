@@ -576,6 +576,9 @@ export function fmtOpts(src?: FmtSource | unknown): FmtOpts {
   };
 }
 
+/** Money and points are kept to 2 decimals: float sums (0.7 + 0.1) must not leave 0.7999… in a balance. */
+const r2 = (x: number) => Math.round(x * 100) / 100;
+
 function fmtWith(n: number, f: FmtOpts, minFraction: number): string {
   const v = Math.round((Number(n) || 0) * 100) / 100;
   const ts = f.thousandsSep ?? ",";
@@ -1164,7 +1167,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       const happyNote = happy > 1 ? ` (الساعات السعيدة ×${happy})` : "";
       return {
         ok: true,
-        update: { stamps, rewardsAvailable: avail, rewardsRedeemed: redeemed, totalSpend: st.totalSpend + purchase, ...visit },
+        update: { stamps, rewardsAvailable: avail, rewardsRedeemed: redeemed, totalSpend: r2(st.totalSpend + purchase), ...visit },
         kind: "stamp",
         amount: n,
         message: earned
@@ -1177,10 +1180,10 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       if (inp.action === "redeem") {
         const r = s.rewards[inp.rewardIndex ?? 0];
         if (!r) return { ok: false, error: "اختر مكافأة" };
-        if (st.points < r.cost) return { ok: false, error: `النقاط غير كافية (${r.cost} مطلوبة)` };
+        if (r2(st.points) < r.cost) return { ok: false, error: `النقاط غير كافية (${r.cost} مطلوبة)` };
         return {
           ok: true,
-          update: { points: st.points - r.cost, rewardsRedeemed: st.rewardsRedeemed + 1 },
+          update: { points: r2(st.points - r.cost), rewardsRedeemed: st.rewardsRedeemed + 1 },
           kind: "redeem",
           amount: r.cost,
           message: `تم استبدال ${r.name}`,
@@ -1192,7 +1195,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       if (pts <= 0) return { ok: false, error: "أدخل مبلغ الشراء" };
       return {
         ok: true,
-        update: { points: st.points + pts, totalSpend: st.totalSpend + purchase, ...visit },
+        update: { points: r2(st.points + pts), totalSpend: r2(st.totalSpend + purchase), ...visit },
         kind: "points",
         amount: pts,
         message: `تمت إضافة ${fmtNum(pts, cfg)} نقطة${happy > 1 ? ` (الساعات السعيدة ×${happy})` : ""}`,
@@ -1204,7 +1207,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       const pct = currentDiscount(cfg, st.totalSpend);
       return {
         ok: true,
-        update: { totalSpend: st.totalSpend + purchase, ...visit },
+        update: { totalSpend: r2(st.totalSpend + purchase), ...visit },
         kind: "spend",
         amount: pct,
         message: `طبّق خصم ${pct}% — المبلغ بعد الخصم ${fmtSar(purchase * (1 - pct / 100), cfg)}`,
@@ -1215,10 +1218,10 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       if (inp.action === "redeem") {
         const amt = purchase || qty;
         if (amt <= 0) return { ok: false, error: "أدخل المبلغ المراد استخدامه" };
-        if (amt > st.balance) return { ok: false, error: "الرصيد غير كاف" };
+        if (amt > r2(st.balance)) return { ok: false, error: "الرصيد غير كاف" };
         return {
           ok: true,
-          update: { balance: st.balance - amt, rewardsRedeemed: st.rewardsRedeemed + 1 },
+          update: { balance: r2(st.balance - amt), rewardsRedeemed: st.rewardsRedeemed + 1 },
           kind: "redeem",
           amount: amt,
           message: `تم خصم ${fmtSar(amt, cfg)} من الرصيد`,
@@ -1226,10 +1229,10 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
         };
       }
       if (purchase <= 0) return { ok: false, error: "أدخل مبلغ الشراء" };
-      const cb = ((purchase * s.cashbackPercent) / 100) * happy;
+      const cb = r2(((purchase * s.cashbackPercent) / 100) * happy);
       return {
         ok: true,
-        update: { balance: st.balance + cb, totalSpend: st.totalSpend + purchase, ...visit },
+        update: { balance: r2(st.balance + cb), totalSpend: r2(st.totalSpend + purchase), ...visit },
         kind: "cashback",
         amount: cb,
         message: `أُضيف ${fmtSar(cb, cfg)} استردادًا نقديًا`,
@@ -1251,7 +1254,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       }
       return {
         ok: true,
-        update: { totalSpend: st.totalSpend + purchase, ...visit },
+        update: { totalSpend: r2(st.totalSpend + purchase), ...visit },
         kind: "visit",
         amount: 1,
         message: "تم تسجيل الزيارة — العضوية سارية",
@@ -1264,7 +1267,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
         if (amt <= 0) return { ok: false, error: "أدخل مبلغ الشحن" };
         return {
           ok: true,
-          update: { balance: st.balance + amt },
+          update: { balance: r2(st.balance + amt) },
           kind: "topup",
           amount: amt,
           message: `تم شحن ${fmtSar(amt, cfg)}`,
@@ -1273,10 +1276,10 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       }
       const amt = purchase || qty;
       if (amt <= 0) return { ok: false, error: "أدخل مبلغ الشراء" };
-      if (amt > st.balance) return { ok: false, error: "الرصيد غير كاف" };
+      if (amt > r2(st.balance)) return { ok: false, error: "الرصيد غير كاف" };
       return {
         ok: true,
-        update: { balance: st.balance - amt, totalSpend: st.totalSpend + amt, ...visit },
+        update: { balance: r2(st.balance - amt), totalSpend: r2(st.totalSpend + amt), ...visit },
         kind: "redeem",
         amount: amt,
         message: `تم خصم ${fmtSar(amt, cfg)} من بطاقة الهدية`,
@@ -1287,7 +1290,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       if (st.used) return { ok: false, error: "تم استخدام هذا الكوبون من قبل" };
       return {
         ok: true,
-        update: { used: true, rewardsRedeemed: 1, totalSpend: st.totalSpend + purchase, ...visit },
+        update: { used: true, rewardsRedeemed: 1, totalSpend: r2(st.totalSpend + purchase), ...visit },
         kind: "redeem",
         amount: 1,
         message: `تم استخدام الكوبون: ${s.couponValue}`,
@@ -1308,7 +1311,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
       if (st.visits >= s.visitsTotal) return { ok: false, error: "انتهت زيارات الباقة" };
       return {
         ok: true,
-        update: { ...visit, totalSpend: st.totalSpend + purchase },
+        update: { ...visit, totalSpend: r2(st.totalSpend + purchase) },
         kind: "visit",
         amount: 1,
         message: `تم استخدام زيارة — المتبقي ${s.visitsTotal - st.visits - 1}`,

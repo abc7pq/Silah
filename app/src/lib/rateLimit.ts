@@ -27,6 +27,12 @@ export function hit(key: string, max: number, windowMs: number, now = Date.now()
   return { ok: true };
 }
 
+/** True while `key` already holds `max` attempts in its current window (read-only: counts nothing). */
+export function isBlocked(key: string, max: number, now = Date.now()): boolean {
+  const e = table().get(key);
+  return !!e && e.resetAt > now && e.count >= max;
+}
+
 /** Forget a key. */
 export function reset(key: string) {
   table().delete(key);
@@ -41,14 +47,28 @@ export function reset(key: string) {
  * Next.js fills x-forwarded-for itself for direct connections ("::1" / "127.0.0.1" on localhost); the loopback address
  * returns null so local development and the e2e suite (dozens of sign-ups from one address in a few minutes) are not
  * throttled, while in production every request arrives through the proxy. Per-account limits apply either way.
+ * An IPv6 client is keyed by its /64: one subscriber or server gets a whole /64 (2^64 addresses), so keying the full
+ * address would let a single client walk past every per-address limit.
  */
-export function clientIp(req: Request): string | null {
+export function clientIp(req: { headers: Pick<Headers, "get"> }): string | null {
   const hops = Math.max(1, Math.floor(Number(process.env.TRUSTED_PROXY_HOPS) || 1));
   const chain = (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const forwarded = chain.length ? chain[Math.max(0, chain.length - hops)] : "";
-  const ip = (forwarded || req.headers.get("x-real-ip")?.trim() || "").replace(/^::ffff:/, "");
+  const ip = (forwarded || req.headers.get("x-real-ip")?.trim() || "").replace(/^::ffff:/i, "");
   if (!ip || ip === "::1" || ip === "127.0.0.1" || ip === "localhost") return null;
-  return ip.slice(0, 64);
+  return ip.includes(":") ? ipv6Prefix64(ip) : ip.slice(0, 64);
+}
+
+/** "2001:db8:1:2:aa::5" → "2001:db8:1:2::/64"; anything unparsable is returned trimmed, as before. */
+export function ipv6Prefix64(ip: string): string {
+  const bare = ip.replace(/^\[|\]$/g, "").split("%")[0].toLowerCase();
+  const halves = bare.split("::");
+  if (halves.length > 2) return bare.slice(0, 64);
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const groups = halves.length === 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return bare.slice(0, 64);
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }
 
 /** Shorthand for the per-address check: always ok when the address is unknown (see clientIp). */

@@ -152,7 +152,7 @@ export function HeroWallet() {
           </div>
 
           <div className="lp-phone lp-pass relative">
-            <div className="absolute -inset-12 -z-10 rounded-full bg-[radial-gradient(closest-side,rgba(217, 164, 65,.28),transparent)]" />
+            <div className="absolute -inset-12 -z-10 rounded-full bg-[radial-gradient(closest-side,rgba(217,164,65,.28),transparent)]" />
             {tab === 0 && (
               <PhoneFrame width={280}>
                 <div className="relative h-[478px] overflow-hidden">

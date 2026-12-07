@@ -142,7 +142,7 @@ export default function Landing() {
       <LandingModals />
 
       {/* 1. promo bar: our own offer (the free first card), not a copied "30 members = free month" */}
-      <aside aria-label="بطاقتك الأولى مجانًا" className="bg-navy px-4 py-2.5 text-center text-[13px] text-white">
+      <aside id="promo" aria-label="بطاقتك الأولى مجانًا" className="bg-navy px-4 py-2.5 text-center text-[13px] text-white">
         نجهّز لك بطاقتك الأولى مجانًا خلال تجربتك، بألوانك وشعارك.{" "}
         <OpenButton kind="lead" className="font-semibold text-amber underline underline-offset-4 hover:text-white">اطلبها الآن</OpenButton>
       </aside>
@@ -195,7 +195,7 @@ export default function Landing() {
           <div className={`${hero.rise} mt-9 flex items-center justify-center gap-3`}>
             <Link
               href="/signup"
-              className="lp-btn inline-flex h-[60px] min-w-[180px] items-center justify-center rounded-[18px] bg-gradient-to-l from-amber to-[#E8C27A] px-8 text-[17px] font-bold text-navy shadow-[0_12px_28px_rgba(217, 164, 65,.35)] hover:brightness-105 sm:min-w-[280px] sm:px-10"
+              className="lp-btn inline-flex h-[60px] min-w-[180px] items-center justify-center rounded-[18px] bg-gradient-to-l from-amber to-[#E8C27A] px-8 text-[17px] font-bold text-navy shadow-[0_12px_28px_rgba(217,164,65,.35)] hover:brightness-105 sm:min-w-[280px] sm:px-10"
             >
               ابدأ مجانًا
             </Link>

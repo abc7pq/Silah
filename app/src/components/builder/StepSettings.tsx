@@ -543,7 +543,6 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
             {(
               [
                 ["ga", "Google Analytics 4", "G-XXXXXXXXXX"],
-                ["gtm", "Google Tag Manager", "GTM-XXXXXXX"],
                 ["metaPixel", "Meta Pixel", "123456789012345"],
                 ["tiktok", "TikTok Pixel", "CXXXXXXXXXXXXXXX"],
               ] as const

@@ -700,7 +700,7 @@ export function ScannerApp({
           <button
             onClick={() => setCam(true)}
             disabled={busy}
-            className="mt-4 flex h-[200px] w-full flex-col items-center justify-center gap-3 rounded-3xl bg-navy text-white shadow-[0_12px_30px_-12px_rgba(14, 59, 67,.6)] transition active:scale-[.99] max-[380px]:h-[176px]"
+            className="mt-4 flex h-[200px] w-full flex-col items-center justify-center gap-3 rounded-3xl bg-navy text-white shadow-[0_12px_30px_-12px_rgba(14,59,67,.6)] transition active:scale-[.99] max-[380px]:h-[176px]"
           >
             <span className="grid h-20 w-20 place-items-center rounded-full bg-white/10 text-amber" aria-hidden>
               <Icon name="cam" size={44} />

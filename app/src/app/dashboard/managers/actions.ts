@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword } from "@/lib/auth";
 import { checkLimit, hasFeature } from "@/lib/limits";
@@ -51,19 +52,25 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   const perms = roles && Array.isArray(input.permissions) ? serializePermissions(ALL_PERMISSIONS.filter((k) => input.permissions!.includes(k))) : null;
 
   let id = input.id ?? "";
-  if (isNew) {
-    const n = await db.manager.count({ where: { merchantId: m.id } });
-    const over = checkLimit(m, "scanners", n);
-    if (over) return { ok: false, error: over };
-    // "" (all permissions) is the column default, so it is only written when the owner narrowed it
-    id = (await db.manager.create({ data: { merchantId: m.id, name, email, phone, notes, locationId, passwordHash: await hashPassword(pw), ...(perms ? { permissions: perms } : {}) } })).id;
-  } else {
-    const r = await db.manager.updateMany({
-      where: { id, merchantId: m.id },
-      // a new password ends this manager's open scanner sessions (tokens carry Manager.sessionVersion)
-      data: { name, email, phone, notes, locationId, ...(pw ? { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } : {}), ...(perms !== null ? { permissions: perms } : {}) },
-    });
-    if (!r.count) return { ok: false, error: "الموظف غير موجود." };
+  try {
+    if (isNew) {
+      const n = await db.manager.count({ where: { merchantId: m.id } });
+      const over = checkLimit(m, "scanners", n);
+      if (over) return { ok: false, error: over };
+      // "" (all permissions) is the column default, so it is only written when the owner narrowed it
+      id = (await db.manager.create({ data: { merchantId: m.id, name, email, phone, notes, locationId, passwordHash: await hashPassword(pw), ...(perms ? { permissions: perms } : {}) } })).id;
+    } else {
+      const r = await db.manager.updateMany({
+        where: { id, merchantId: m.id },
+        // a new password ends this manager's open scanner sessions (tokens carry Manager.sessionVersion)
+        data: { name, email, phone, notes, locationId, ...(pw ? { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } : {}), ...(perms !== null ? { permissions: perms } : {}) },
+      });
+      if (!r.count) return { ok: false, error: "الموظف غير موجود." };
+    }
+  } catch (e) {
+    // a double submit, or the same e-mail saved twice at once: Manager.email is @unique — the same answer as the check above
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { ok: false, error: "هذا البريد مستخدم لحساب موظف آخر.", field: "email" };
+    throw e;
   }
 
   let emailed = false;

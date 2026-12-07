@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { jsonBody, limitedByIp } from "@/lib/http";
-import { findPass, parseExtra } from "@/components/customer/server";
+import { findPass } from "@/components/customer/server";
+import { patchCardExtra } from "@/lib/wallet/cardExtra";
 
 /**
  * Record the customer's push choice when no subscription can be created: declined («لا شكرًا»), browser permission
@@ -23,8 +24,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ serial: string
     return NextResponse.json({ ok: true, pushOptIn: true });
   }
   await db.pushSubscription.deleteMany({ where: { customerCardId: cc.id } });
-  const extra = { ...parseExtra(cc.extra), pushPermission: permission, pushUpdatedAt: new Date().toISOString() };
-  // `version` bump: a scan in flight re-reads the card instead of writing its stale copy of `extra` over this one
-  await db.customerCard.update({ where: { id: cc.id }, data: { pushOptIn: false, extra: JSON.stringify(extra), version: { increment: 1 } } });
+  // guarded read-modify-write of `extra` (re-read on a version conflict): writing the copy read at the top of this
+  // request would erase keys a scan (its undo info) or the Google callback wrote in the meantime
+  await patchCardExtra(cc.id, (extra) => {
+    extra.pushPermission = permission;
+    extra.pushUpdatedAt = new Date().toISOString();
+    return { pushOptIn: false };
+  });
   return NextResponse.json({ ok: true, pushOptIn: false, permission });
 }

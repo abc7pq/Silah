@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { logSend } from "@/lib/outbox";
 import { configFromRow } from "@/lib/cardModel";
 import { isPushServiceEndpoint, jsonBody, limitedByIp, limitedByKey } from "@/lib/http";
-import { findPass, parseExtra } from "@/components/customer/server";
+import { findPass } from "@/components/customer/server";
+import { patchCardExtra } from "@/lib/wallet/cardExtra";
 
 type Body = { subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }; permission?: string };
 
@@ -44,9 +45,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ serial: string
   // keep the newest MAX_SUBS_PER_CARD devices: a push to this card stays a handful of requests, never hundreds
   const extraSubs = await db.pushSubscription.findMany({ where: { customerCardId: cc.id }, orderBy: { createdAt: "desc" }, skip: MAX_SUBS_PER_CARD, select: { id: true } });
   if (extraSubs.length) await db.pushSubscription.deleteMany({ where: { id: { in: extraSubs.map((s) => s.id) } } });
-  const extra = { ...parseExtra(cc.extra), pushPermission: "granted", pushUpdatedAt: new Date().toISOString() };
-  // `version` bump: a scan in flight re-reads the card instead of writing its stale copy of `extra` over this one
-  await db.customerCard.update({ where: { id: cc.id }, data: { pushOptIn: true, extra: JSON.stringify(extra), version: { increment: 1 } } });
+  // guarded read-modify-write of `extra` (re-read on a version conflict): writing the copy read at the top of this
+  // request would erase keys a scan (its undo info) or the Google callback wrote in the meantime
+  await patchCardExtra(cc.id, (extra) => {
+    extra.pushPermission = "granted";
+    extra.pushUpdatedAt = new Date().toISOString();
+    return { pushOptIn: true };
+  });
   let welcome = "";
   if (!cc.pushOptIn) {
     const cfg = configFromRow(cc.card);

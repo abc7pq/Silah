@@ -98,7 +98,7 @@ export function Tg({
         } ${locked ? "cursor-not-allowed ring-1 ring-amber-600/40" : disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
       >
         <span
-          className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_2px_rgba(14, 59, 67,.3)] transition-[inset-inline-start] duration-150 ${isOn ? "start-[3px]" : "start-[21px]"}`}
+          className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_2px_rgba(14,59,67,.3)] transition-[inset-inline-start] duration-150 ${isOn ? "start-[3px]" : "start-[21px]"}`}
         />
       </button>
       {locked && (

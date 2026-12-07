@@ -63,7 +63,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       db.transaction.deleteMany({ where: { test: true, customerCard: { cardId: card.id } } }),
       db.customerCard.updateMany({
         where: { id: { in: testIds } },
-        data: { stamps: 0, points: 0, balance: 0, totalSpend: 0, visits: 0, rewardsAvailable: 0, rewardsRedeemed: 0, used: false, referralStamps: 0, lastVisitAt: null, lastRewardAt: null, lastRedeemAt: null },
+        data: { stamps: 0, points: 0, balance: 0, totalSpend: 0, visits: 0, rewardsAvailable: 0, rewardsRedeemed: 0, used: false, referralStamps: 0, lastVisitAt: null, lastRewardAt: null, lastRedeemAt: null,
+          // a scan read before the wipe must not write its stale balance onto the zeroed card (version guard)
+          version: { increment: 1 } },
       }),
       db.card.update({ where: { id: card.id }, data: { status } }),
     ]);
