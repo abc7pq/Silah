@@ -100,8 +100,8 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 **Medium:** M1 scanner accepts 99 stamps in one tap without confirmation; M2 visit counts disagree (dashboard vs
 profile); M3 "installed on home screen ✓" set on desktop; M4 one Caddy 502 from keep-alive reuse (set Node
 `keepAliveTimeout` above Caddy's idle timeout, retry lookup once); M5 scanner search reveals whether a serial exists at
-another business, outside the serial guard; M6 sign-up has no e-mail check and reveals registered e-mails; M7 map search
-not biased to Saudi Arabia; M8 no self-service account deletion; M9 internal card name shown to customers.
+another business, outside the serial guard; M6 sign-up has no e-mail check and reveals registered e-mails; ~~M7 map search
+not biased to Saudi Arabia~~ **done 2026-12-07** (Saudi-first search + paste a Google Maps link); M8 no self-service account deletion; M9 internal card name shown to customers.
 
 **Low:** L1 e-mail inputs are RTL; L2 "+ختم واحد" sign placement; L3 referral mock-up shows `silah.sa/r/...`;
 L4 long names overflow marketing stickers; L5 lead-form phone hint vs error mismatch; L6 join form shows one error at
@@ -140,7 +140,13 @@ token valid 30 days; Prisma 7 upgrade pending.
   cannot add a card on Google Cloud: it must contract through CNTXT (or a Maps reseller: iSolutions, OniGroup, Searce,
   SoftwareONE). A billing support request was sent to CNTXT on 2026-12-07 for project `silah-wallet` (reply goes to the
   owner's Google Cloud e-mail). Until then the location picker stays Leaflet + OSM + Nominatim
-  (`app/src/components/locations/`). Free fallback offered: "paste a Google Maps link" + Saudi-biased search (M7).
+  (`app/src/components/locations/`). **Free fallback built 2026-12-07:** the address box accepts a pasted Google Maps
+  link (`lib/mapsLink.ts` parses `!3d/!4d`, `q=`/`query=`/`ll=`, `/search/lat,lng`, `@lat,lng`; `lib/mapsLinkResolve.ts`
+  follows `maps.app.goo.gl` redirects on the server, Google hosts + https only, 5 hops; server action
+  `dashboard/locations/mapsLinkAction.ts`, 30 links / 10 min per merchant). App shares that carry only a place id
+  (`?q=NAME&ftid=…`) have no coordinates without the paid API: the name is searched instead and the merchant picks.
+  Nominatim search is Saudi-only first (`countrycodes=sa`), worldwide only when nothing matches. Unit test
+  `tests/unit/maps-link.test.ts` (37 checks).
   Plan once billing exists: Maps JavaScript API + Places API (New), key restricted to silah.win + localhost and to those
   two APIs, daily quota caps, `NEXT_PUBLIC_` key (needs `deploy.sh`), keep Leaflet as the fallback when no key is set.
 - Whether the repo stays public; whether to add a separate development database.

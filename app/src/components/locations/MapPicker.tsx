@@ -2,6 +2,8 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { looksLikeMapsLink } from "@/lib/mapsLink";
+import { resolveMapsLink } from "@/app/dashboard/locations/mapsLinkAction";
 
 /** Client-only Leaflet map (Leaflet touches `window` on import). */
 export const MapPicker = dynamic(() => import("./LeafletMap"), {
@@ -11,9 +13,8 @@ export const MapPicker = dynamic(() => import("./LeafletMap"), {
 
 export type GeoHit = { label: string; lat: number; lng: number };
 
-/** Geocode via OpenStreetMap Nominatim — only called on an explicit user search. */
-export async function geocode(q: string): Promise<GeoHit[]> {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=ar&q=${encodeURIComponent(q)}`;
+async function nominatim(q: string, saudiOnly: boolean): Promise<GeoHit[]> {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=ar${saudiOnly ? "&countrycodes=sa" : ""}&q=${encodeURIComponent(q)}`;
   const r = await fetch(url, { headers: { Accept: "application/json" } });
   if (!r.ok) throw new Error("geocode");
   const rows = (await r.json()) as { display_name: string; lat: string; lon: string }[];
@@ -22,12 +23,20 @@ export async function geocode(q: string): Promise<GeoHit[]> {
     .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
 }
 
-/** Search box + result list. Searches only when the user presses Enter or the button. */
+/** Geocode via OpenStreetMap Nominatim — only on an explicit search. Saudi Arabia first; the world only when nothing
+ *  matches there (a merchant abroad, or a spelling OSM only knows elsewhere). */
+export async function geocode(q: string): Promise<GeoHit[]> {
+  const sa = await nominatim(q, true);
+  return sa.length ? sa : nominatim(q, false);
+}
+
+/** Search box + result list. Searches only when the user presses Enter or the button; a pasted Google Maps link is
+ *  read at once (the exact pin from the link, see lib/mapsLink.ts). */
 export function AddressSearch({
   value,
   onChange,
   onPick,
-  placeholder = "ابحث عن عنوان أو اسم مكان",
+  placeholder = "ابحث عن عنوان أو الصق رابط خرائط Google",
   name,
 }: {
   value: string;
@@ -39,15 +48,42 @@ export function AddressSearch({
   const [hits, setHits] = useState<GeoHit[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
+  async function fromLink(text: string) {
+    setBusy(true);
+    setErr("");
+    setNote("");
+    setHits(null);
+    try {
+      const r = await resolveMapsLink(text);
+      if (r.ok) {
+        const { lat, lng, name: place } = r.pin;
+        onPick({ label: place || `${lat}, ${lng}`, lat, lng });
+        setNote("تم أخذ الموقع من رابط خرائط Google. تأكد من العلامة على الخريطة.");
+      } else if (r.name) {
+        // the link names the place but carries no coordinates: search that name and let the merchant pick
+        onChange(r.name);
+        const h = await geocode(r.name);
+        setHits(h);
+        setErr(h.length ? "هذا الرابط لا يحمل الإحداثيات. اختر المكان من النتائج ثم تأكد من العلامة." : "هذا الرابط لا يحمل الإحداثيات. حدد الموقع على الخريطة.");
+      } else setErr(r.error);
+    } catch {
+      setErr("تعذّر قراءة الرابط. حدد الموقع على الخريطة يدويًا.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function run() {
     const q = value.trim();
+    if (looksLikeMapsLink(q)) return fromLink(q);
     if (q.length < 3) return setErr("اكتب 3 أحرف على الأقل ثم اضغط بحث.");
     setBusy(true);
     setErr("");
+    setNote("");
     try {
       const h = await geocode(q);
       setHits(h);
-      if (!h.length) setErr("لم نجد نتائج. جرّب اسمًا أدق أو حدد الموقع على الخريطة.");
+      if (!h.length) setErr("لم نجد نتائج. جرّب اسمًا أدق، أو الصق رابط المكان من خرائط Google، أو حدد الموقع على الخريطة.");
     } catch {
       setErr("تعذّر الاتصال بخدمة البحث. حدد الموقع على الخريطة يدويًا.");
       setHits(null);
@@ -62,6 +98,14 @@ export function AddressSearch({
           name={name}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onPaste={(e) => {
+            const t = e.clipboardData.getData("text");
+            if (looksLikeMapsLink(t)) {
+              e.preventDefault();
+              onChange(t.trim());
+              fromLink(t);
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -78,7 +122,13 @@ export function AddressSearch({
           <span className="hidden sm:inline">{busy ? "جاري البحث…" : "بحث"}</span>
         </button>
       </div>
-      {err && <p className="mt-1 text-xs text-bad">{err}</p>}
+      {err ? (
+        <p className="mt-1 text-xs text-bad">{err}</p>
+      ) : note ? (
+        <p className="mt-1 text-xs text-ok">{note}</p>
+      ) : (
+        <p className="mt-1 text-xs text-mut">من تطبيق خرائط Google: افتح المكان ← مشاركة ← نسخ الرابط، ثم الصقه هنا.</p>
+      )}
       {hits && hits.length > 0 && (
         <ul className="absolute inset-x-0 top-full z-[600] mt-1 max-h-56 overflow-y-auto rounded-xl border border-line bg-white text-sm shadow-xl" role="listbox">
           {hits.map((h) => (
