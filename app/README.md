@@ -47,7 +47,7 @@ Demo cards:
 | Area | Route |
 | --- | --- |
 | Landing (14 sections, lead modal) | `/` |
-| Legal drafts | `/privacy`, `/terms`, `/data-protection` |
+| Legal pages (approved by the owner 2026-12-08) | `/privacy`, `/terms`, `/data-protection` |
 | Auth | `/signup`, `/login` (onboarding modal after the first login), `/forgot-password`, `/reset-password` |
 | Dashboard | `/dashboard` (period chips, hero chart, KPIs, collapsible sections) |
 | Cards | `/dashboard/cards`, `/dashboard/cards/templates`, `/dashboard/cards/new`, `/dashboard/cards/{id}/edit?step=settings\|design\|info`, `/poster`, `/kit`, `/dashboard/cards/promotions`, `/dashboard/cards/settings` |

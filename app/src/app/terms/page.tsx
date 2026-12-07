@@ -7,9 +7,9 @@ import { CURRENCY, PRICES_ARE_PLACEHOLDER, TRIAL_DAYS, TRIAL_PLAN, getPlan } fro
 export const metadata: Metadata = { title: "شروط الاستخدام", alternates: { canonical: "/terms" } };
 
 /*
- * TODO(launch): DRAFT for legal review (L7). Written for the Saudi context (PDPL, e-commerce and consumer-protection
- * rules, Saudi courts) but not reviewed by a lawyer. It names no legal entity, CR number or address on purpose: the
- * owner adds them (src/config/contact.ts) after review. The draft banner in LegalDoc stays until then.
+ * Approved by the owner 2026-12-08 (version 2026-12-08). Written for the Saudi context (PDPL, e-commerce and
+ * consumer-protection rules, Saudi courts). It names no legal entity, CR number or address yet: those come from
+ * src/config/contact.ts once the owner has them.
  * The version shown is POLICY_VERSION, the same value sign-up stores in Merchant.termsVersion.
  */
 const contact = <Link href="/#contact" className="text-info underline">صفحة التواصل</Link>;

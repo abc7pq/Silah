@@ -21,7 +21,7 @@ function Mark({ on }: { on: boolean }) {
 const money = (n: number) => new Intl.NumberFormat("en-US").format(n);
 
 /**
- * The three plans with a monthly / yearly switch (same structure as the reference): price (placeholder SAR), the
+ * The three plans with a monthly / yearly switch (same structure as the reference): price (SAR), the
  * three limits, then ⊕ included / ⊖ not included in FEATURE_LIST order. `current` is the plan in force now (Business
  * during the trial). There is no online payment: «اطلب هذه الباقة» fills the subscribe request form below it, the
  * platform owner calls back, and the account is activated with a code (the form next to it) or from /admin.

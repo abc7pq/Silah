@@ -28,7 +28,7 @@ test("sign-up: Arabic inline validation, Terms + privacy must be accepted and ar
   const m = await db.merchant.findUniqueOrThrow({ where: { email } });
   await db.merchant.delete({ where: { id: m.id } });
   expect(m.termsAcceptedAt).not.toBeNull();
-  expect(m.termsVersion).toBe("2026-12");
+  expect(m.termsVersion).toBe("2026-12-08");
   // the API refuses a sign-up without acceptance
   const r = await page.request.post("/api/auth/signup", { data: { name: "x", email: uniqueEmail("noterms"), password: PASSWORD, companyName: "x" } });
   expect(r.status()).toBe(400);

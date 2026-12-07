@@ -1,6 +1,5 @@
-// Pricing is NOT decided yet. Every plan price and limit lives here, in one place.
-// Prices are placeholder SAR amounts per month. Change them here and the landing page,
-// settings page and limit checks all follow.
+// Every plan price and limit lives here, in one place. SAR per month; prices final since 2026-12-08 (owner).
+// Change them here and the landing page, settings page, subscribe form and limit checks all follow.
 
 export type PlanId = "start" | "grow" | "business";
 
@@ -16,8 +15,8 @@ export type Plan = {
 };
 
 export const CURRENCY = "ر.س";
-/** The SAR prices below are placeholders until the owner decides; every price shown carries the «سعر مبدئي» note. */
-export const PRICES_ARE_PLACEHOLDER = true;
+/** true shows the «سعر مبدئي» note next to every price (and a line in the terms). false since 2026-12-08: prices final. */
+export const PRICES_ARE_PLACEHOLDER = false;
 export const PLACEHOLDER_NOTE = "سعر مبدئي";
 export const TRIAL_DAYS = 14;
 /** Plan used during the free trial, so the merchant can try everything. */

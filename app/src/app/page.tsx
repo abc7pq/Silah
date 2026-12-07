@@ -179,17 +179,17 @@ export default function Landing() {
             حوّل زوّارك إلى عملاء دائمين
             <span className="lp-fg-soft block font-light">ببطاقات ولاء رقمية</span>
           </h1>
-          {/* two promises we can keep (no borrowed "2x / 30%" statistics): setup time and no customer app */}
+          {/* the owner's choice (2026-12-08): the same two results headline as the reference site, "up to" figures */}
           <div className={`${hero.rise} mx-auto mt-8 grid max-w-md grid-cols-2 gap-6`}>
             <div>
-              <span className="lp-fg-soft text-[13px]">بطاقتك جاهزة في</span>
-              <b className="lp-grad-1 block text-[40px] font-extrabold leading-tight md:text-[50px]">15 دقيقة</b>
-              <span className="lp-fg-soft text-[14px]">من لوحة التحكم، بلا مصمم</span>
+              <span className="lp-fg-soft text-[13px]">حتى</span>
+              <b className="lp-grad-1 en block text-[48px] font-extrabold leading-tight md:text-[64px]" dir="ltr">2x</b>
+              <span className="lp-fg-soft text-[14px]">عملاء يعودون إليك</span>
             </div>
             <div>
-              <span className="lp-fg-soft text-[13px]">عميلك يستخدمها</span>
-              <b className="lp-grad-2 block text-[40px] font-extrabold leading-tight md:text-[50px]">بلا تطبيق</b>
-              <span className="lp-fg-soft text-[14px]">البطاقة في محفظة جواله دائمًا</span>
+              <span className="lp-fg-soft text-[13px]">حتى</span>
+              <b className="lp-grad-2 en block text-[48px] font-extrabold leading-tight md:text-[64px]" dir="ltr">30%</b>
+              <span className="lp-fg-soft text-[14px]">زيادة في الإيرادات</span>
             </div>
           </div>
           <div className={`${hero.rise} mt-9 flex items-center justify-center gap-3`}>

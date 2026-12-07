@@ -27,9 +27,9 @@ test("join writes consent rows (privacy, terms, marketing) shown on the profile"
   const { m, cu } = await setup(page.request, { marketing: true });
   const rows = await db.consentRecord.findMany({ where: { customerId: cu.id }, orderBy: { kind: "asc" } });
   expect(rows.map((r) => [r.kind, r.granted, r.source, r.version])).toEqual([
-    ["marketing", true, "join_form", "2026-12"],
-    ["privacy", true, "join_form", "2026-12"],
-    ["terms", true, "join_form", "2026-12"],
+    ["marketing", true, "join_form", "2026-12-08"],
+    ["privacy", true, "join_form", "2026-12-08"],
+    ["terms", true, "join_form", "2026-12-08"],
   ]);
   expect(rows.every((r) => r.merchantId === m.id)).toBeTruthy();
   await page.goto(`/dashboard/customers/${cu.id}?tab=privacy`);
@@ -122,7 +122,7 @@ test("the customer turns marketing off on the card details page (consent withdra
   await expect(page.getByText("تم إيقاف الرسائل التسويقية")).toBeVisible();
   expect((await db.customer.findUniqueOrThrow({ where: { id: cu.id } })).marketing).toBe(false);
   const last = await db.consentRecord.findFirst({ where: { customerId: cu.id, kind: "marketing" }, orderBy: { createdAt: "desc" } });
-  expect(last).toMatchObject({ granted: false, source: "card_details", version: "2026-12" });
+  expect(last).toMatchObject({ granted: false, source: "card_details", version: "2026-12-08" });
 });
 
 test("the merchant changing marketing on the profile writes a consent row", async ({ page }) => {

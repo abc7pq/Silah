@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
  */
 
 /** Version of the privacy / terms / marketing texts the customer saw. Bump it whenever those texts change. */
-export const POLICY_VERSION = "2026-12";
+export const POLICY_VERSION = "2026-12-08";
 
 export type ConsentKind = "privacy" | "terms" | "marketing";
 /** join_form = the card's join page; card_details = the customer's card details page; dashboard = edited by the merchant */

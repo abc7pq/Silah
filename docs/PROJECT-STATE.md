@@ -43,7 +43,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 
 | Real | Log-only / missing |
 | --- | --- |
-| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); outgoing webhooks and Meta conversions also log-only. **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy are drafts |
+| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); outgoing webhooks and Meta conversions also log-only. **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy approved by the owner (2026-12-08), not lawyer-reviewed |
 
 **Wallets**
 - **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. **Publishing
@@ -94,7 +94,7 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 - **H3** Leads saved but never shown or notified → **done in code** (round 13): `/admin` lists them and a Telegram alert goes out once the owner sets the bot (DEPLOY.md › Owner alerts).
 - **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms.
 - **H5** Choosing a plan ends the trial silently; all plans are free → **done** (round 13, manual subscriptions: no self-service switch, the trial really ends, subscriptions have an end date).
-- **H6** No contact details, CR or VAT on the site; legal pages are drafts.
+- **H6** No contact details, CR or VAT on the site. Legal pages **approved by the owner 2026-12-08** (draft notice removed, version `2026-12-08`); not reviewed by a lawyer.
 - **H7** No owner admin page → **done** (`/admin`, PRs #1-#2).
 
 **Medium:** M1 scanner accepts 99 stamps in one tap without confirmation; M2 visit counts disagree (dashboard vs
@@ -130,6 +130,9 @@ token valid 30 days; Prisma 7 upgrade pending.
 - Skip alerting for now (round 11).
 - Admin second factor = authenticator app; admin should "see and control everything".
 - Review reports before fixes ("reflect before improving").
+- **2026-12-08:** prices final (no «سعر مبدئي» badge); legal pages approved as they are (no draft notice,
+  `POLICY_VERSION` 2026-12-08); the landing hero shows «حتى 2x عملاء يعودون إليك» and «حتى 30% زيادة في الإيرادات»
+  like the reference site (the owner's choice; these are not measured on Silah).
 - **No online payment for now (2026-12-08).** Free 14-day trial; to continue, the merchant fills a request form and
   the owner reaches out, takes payment privately and gives an activation code (or activates on `/admin`). Merchants
   never see bank or transfer details. A public self-service SaaS with a payment provider comes later. After a trial or
@@ -138,7 +141,7 @@ token valid 30 days; Prisma 7 upgrade pending.
 **Waiting on the owner**
 - E-mail provider (e.g. Resend, Amazon SES) and sender address.
 - SMS / WhatsApp provider for Saudi numbers (e.g. Unifonic, Taqnyat, Msegat) with a registered sender name.
-- Final prices (`app/src/config/plans.ts`, still «سعر مبدئي»). A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service.
+- A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)
 - Create the Telegram bot for owner alerts and put its two values on the server (DEPLOY.md › Owner alerts).
 - Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
 - **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address

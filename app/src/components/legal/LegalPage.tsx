@@ -12,9 +12,7 @@ export function LegalPage({ title, sections }: { title: string; sections: [strin
       </header>
       <main className="mx-auto max-w-3xl px-4 py-10">
         <h1 className="h1 text-3xl">{title}</h1>
-        {/* TODO(launch): remove this draft notice once /privacy, /terms and /data-protection have passed legal review.
-            These pages must not ship with it. */}
-        <p className="sub mb-6">مسودة أولية — تُراجع قانونيًا قبل الإطلاق.</p>
+        <div className="mb-6" />
         {sections.map(([h, p]) => (
           <section key={h} className="mb-5">
             <h2 className="h2 mb-1 text-base">{h}</h2>

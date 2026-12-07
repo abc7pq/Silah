@@ -4,7 +4,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import { createHash } from "node:crypto";
 import { db, deleteCreated, PASSWORD, signUp, stampCardWithCustomer, uniqueEmail } from "./scanner-helpers";
-import { FEATURE_LIST, PLACEHOLDER_NOTE, PLANS, lockedMessage, limitMessage, getPlan } from "../../src/config/plans";
+import { FEATURE_LIST, PLACEHOLDER_NOTE, PLANS, PRICES_ARE_PLACEHOLDER, lockedMessage, limitMessage, getPlan } from "../../src/config/plans";
 
 test.describe.configure({ mode: "serial" });
 test.afterAll(async () => {
@@ -26,8 +26,9 @@ test("plan page: three plans, monthly / yearly prices with the placeholder note,
   // during the trial the effective plan is Business
   await expect(page.getByTestId("current-plan")).toContainText("الأعمال");
   await expect(page.getByTestId("plan-business").getByTestId("plan-current")).toHaveText("خلال التجربة");
-  await expect(page.getByTestId("price-note")).toHaveCount(3);
-  await expect(page.getByTestId("price-note").first()).toHaveText(PLACEHOLDER_NOTE);
+  // prices are final since 2026-12-08: no «سعر مبدئي» badge
+  await expect(page.getByTestId("price-note")).toHaveCount(PRICES_ARE_PLACEHOLDER ? 3 : 0);
+  if (PRICES_ARE_PLACEHOLDER) await expect(page.getByTestId("price-note").first()).toHaveText(PLACEHOLDER_NOTE);
   for (const p of PLANS) {
     const card = page.getByTestId(`plan-${p.id}`);
     await expect(card.getByTestId(`price-${p.id}`)).toHaveText(String(p.priceMonthly));

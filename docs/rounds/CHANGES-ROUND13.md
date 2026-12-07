@@ -101,10 +101,10 @@ No data update is needed. The only production merchant, the showcase, has `trial
 
 ## 3. Not done / open
 
-- **Final prices.** Prices are still the placeholders in `src/config/plans.ts`, marked «سعر مبدئي».
+- ~~Final prices~~ → made final 2026-12-08 (`PRICES_ARE_PLACEHOLDER = false`).
 - **The owner's Telegram bot.** It needs creating and its two values put on the server. About 5 minutes; see DEPLOY.md.
 - **VAT invoices for manual payments.** Handled by the owner outside Silah; check with an accountant.
-- **Terms version.** The terms text changed, but `POLICY_VERSION` was not bumped: the terms are still drafts awaiting legal review.
+- ~~Terms version~~ → the owner approved the legal pages 2026-12-08: draft notice removed, `POLICY_VERSION` = `2026-12-08`.
 - **Requests and locked accounts.** Nothing stops a locked merchant from sending a request. That is intended: it is the way back.
 - **Resumed automation runs.** A run already parked in a wait when the account locks resumes later only if its step checks the plan. Sends from `runJob` are dropped.
 
