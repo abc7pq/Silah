@@ -16,6 +16,11 @@ const ACTIONS: Record<string, string> = {
   unsuspend: "إعادة تفعيل",
   reset_link: "رابط كلمة مرور",
   lead: "طلب اتصال",
+  open_as: "فتح لوحة التاجر",
+  password: "تعيين كلمة مرور",
+  edit: "تعديل بيانات",
+  staff: "موظف",
+  signout_all: "إنهاء كل الجلسات",
 };
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
