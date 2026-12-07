@@ -1,0 +1,152 @@
+# Silah: project state and knowledge base
+
+Last updated: **2026-12-07**. One page that lets a new session (or person) pick up Silah without asking the owner
+again. Keep it current: when infrastructure, a decision, or an open finding changes, edit this file in the same PR.
+
+> The repository is **public**. This file names where secrets live, never their values.
+
+## 1. What Silah is
+
+- Arabic-first (RTL) loyalty SaaS for Saudi cafés, restaurants, shops, salons and clinics. Tagline «صِلة — ولاء يقرّبك من عميلك».
+- Merchants build loyalty cards (8 types: stamps, points, cashback, membership, …) from 118 templates, send pushes and
+  campaigns, run automations. Customers keep the card as a web card (PWA) or in Apple / Google Wallet. Staff scan it
+  with the phone scanner (kiosk mode available).
+- Brand: wordmark «صِلة»; Gulf teal `#0E3B43`, date gold `#D9A441`, sea green `#1F7A74`; font Readex Pro
+  ([docs/BRAND.md](BRAND.md)).
+- Stack: Next.js 16 + React 19 + Prisma 6 + Postgres (Supabase), Tailwind, Playwright e2e. Code in [`app/`](../app/).
+
+## 2. Where everything lives
+
+| Thing | Details |
+| --- | --- |
+| GitHub | `abc7pq/Silah`, **public**, default branch `main`. Claude works on `claude/...` branches and opens PRs; **only the owner merges**. No CI yet |
+| Owner's PC | Windows, device "msi", user folder `C:\Users\Agent`. Checkout `C:\Users\Agent\Desktop\Silah` (run `restart-dev.cmd`, port 3000). Rounds 1-8 were built in `Desktop\HighlightsCards-Clone` (renamed to `Desktop\Silah`; leave old sessions alone). PC `app/.env.local` has `SCHEDULER_DISABLED=1` (must stay). The PC has an SSH alias `silah` for the VPS |
+| VPS | Hetzner CAX11 arm64 (2 vCPU / 4 GB), Ubuntu 26.04, IP in [DEPLOY.md](../app/docs/DEPLOY.md). Code `/opt/silah/repo` (system user `silah`), systemd `silah.service` (`next start` on 127.0.0.1:3000, `TZ=Asia/Riyadh`), Caddy TLS for `silah.win` (`www` → apex), ufw 22/80/443, fail2ban, SSH key-only |
+| Domain | `silah.win`, Let's Encrypt via Caddy (auto-renew). `NEXT_PUBLIC_APP_URL=https://silah.win` |
+| Database | Supabase Postgres 17, project `ovjjwhoyvbdaegeutbmc` "silah-eu" (Frankfurt), **free plan**. App uses the transaction pooler :6543 (`pgbouncer=true&connection_limit=5`), CLI/backups the session pooler :5432. RLS on every table with no policies; Data API off. Old Singapore project deleted. **No separate dev DB** |
+| Secrets | VPS: `app/.env` (DB URLs) and `app/.env.local` (everything else, incl. `AUTH_SECRET`, VAPID, wallet paths, `ADMIN_*`), `app/certs/` (wallet keys). All mode 600, owner `silah`, git-ignored. PC has its own `app/.env` / `.env.local` |
+| Backups | Nightly `pg_dump` on VPS 03:00 UTC → `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 kept). PC task **"Silah backup copy"** 10:00 Riyadh pulls them to `C:\Users\Agent\Silah-backups` (SHA-256 checked, 30 kept, `pull-backups.log`) |
+| Supabase MCP | [`.mcp.json`](../.mcp.json) points at the project for DB/advisor checks |
+
+### Deploy
+
+`sudo /opt/silah/deploy.sh` on the VPS: `git pull --ff-only` → `npm ci` → build into `.next.new` → `prisma migrate
+deploy` → swap → `systemctl restart silah`. A failed build leaves the live site untouched. Copy in
+[`deploy/deploy.sh`](../deploy/deploy.sh). Details: [app/docs/DEPLOY.md](../app/docs/DEPLOY.md).
+
+**How deploys actually happen:** the cloud container has no network path to the VPS or Supabase. Deploys and live
+checks run on the owner's PC via a Remote Control session in `C:\Users\Agent\Desktop\Silah` (`ssh silah ...`; PC
+Claude Code needs an `ssh silah *` permission rule). The owner granted "full access" for this on 2026-12-07, but
+**each deploy still needs the owner's explicit words**.
+
+## 3. What is real and what is stubbed
+
+| Real | Log-only / missing |
+| --- | --- |
+| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); outgoing webhooks and Meta conversions also log-only. **No payments**: plans switch for free. Contact details / CR / VAT not filled. Terms and privacy are drafts |
+
+**Wallets**
+- **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. Publishing
+  approval requested 2026-12-06 and **under Google review**; until granted only the issuer's own accounts can save.
+- **Apple Wallet:** connected on the VPS 2026-12-07. Pass Type ID `pass.win.silah.loyalty`, team `2AZD7872J5`;
+  certificate **expires 2028-01-06** (renew from a new CSR on the same Pass Type ID, then `npm run wallet:install`).
+  The PC keeps self-signed dev keys. (README still says Apple is pending; DEPLOY.md is authoritative.)
+
+## 4. History (all December 2026)
+
+| When | Round | What |
+| --- | --- | --- |
+| 5-6 Dec | 1-8 | Product built: card types, builder + templates, PWA, scanner, push, automations, dashboard, brand v2, 6 QA passes |
+| 6 Dec | move | GitHub repo created, Hetzner VPS, domain + HTTPS |
+| 6 Dec | 9 | SQLite → Supabase Postgres, RLS on all tables |
+| 6 Dec | 10 | Google Wallet live, Apple prepared, build-beside-live deploy, SSH hardening, PC backup copy |
+| 7 Dec | 11 | Whole-project review, 14 fixes (GTM removed; PC scheduler disabled; serial-guess guard; race fixes). Server e2e 84/84 |
+| 7 Dec | QA | Live end-to-end test as visitor, merchant, cashier, customer, attacker. Report: https://claude.ai/artifact/34HMq8guMv4ECK3qdanqD6 . Test data `QA-TEST-1207` deleted with the owner's yes |
+| 7 Dec | 12 (part) | **`/admin`** owner area: PR #1 (admin area, TOTP 2FA) and PR #2 (full control) merged |
+
+A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
+[docs/rounds/](rounds/).
+
+## 5. The owner admin area (`/admin`)
+
+- One account, configured only by env on the VPS (`app/.env.local`): `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH_B64`,
+  `ADMIN_TOTP_SECRET`. If any is missing every `/admin` page is 404. Generate with
+  `sudo -u silah -H npm run -s admin:setup -- --email <owner e-mail>` (prints the lines, a one-time password and a QR
+  code); `--keep-totp <secret>` changes only the password. Values are **never** committed.
+- Second factor: authenticator app (TOTP), because there is no e-mail provider yet. Sessions last 8 h. Every sign-in
+  and change is written to `AdminAudit` («سجل الإدارة»).
+- Screens: overview totals, merchants (plan, trial, suspend, reset link, edit details, set owner/staff passwords,
+  staff controls, **open dashboard as the merchant**), all customers, leads (handled / note), sign-ups, send log,
+  audit log. Passwords can't be shown (bcrypt), only set. Merchant delete was not requested.
+- Suspend blocks the merchant's dashboard and scanner only; customer cards and passes keep working.
+- Migration `20261207120000_admin_area` (additive).
+- **Status 2026-12-07:** all three `ADMIN_*` lines are on the VPS and `/admin/login` worked at 12:47 UTC. PR #2 merged
+  and **deployed at 13:06 UTC** (server at `6f335ab`; site, wallets and admin login checked, 0 journal warnings).
+- **Gotcha (why it 404'd):** pages built before the env existed were prerendered as 404. PR #2 made `/admin`
+  `force-dynamic`, so `ADMIN_*` changes now need only `sudo systemctl restart silah`.
+
+## 6. Open findings (QA report 2026-12-07)
+
+**Launch blockers (High)**
+- **H1** Returning customer on a new device can't recover the card: UI says an SMS was sent, SMS is log-only.
+- **H2** Password reset e-mail never sent (e-mail log-only): a merchant who forgets the password is locked out.
+- **H3** Leads saved but never shown or notified (partly addressed: `/admin` now lists leads; no notification yet).
+- **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms.
+- **H5** Choosing a plan ends the trial silently; all plans are free (no payments).
+- **H6** No contact details, CR or VAT on the site; legal pages are drafts.
+- **H7** No owner admin page → **done** (`/admin`, PRs #1-#2).
+
+**Medium:** M1 scanner accepts 99 stamps in one tap without confirmation; M2 visit counts disagree (dashboard vs
+profile); M3 "installed on home screen ✓" set on desktop; M4 one Caddy 502 from keep-alive reuse (set Node
+`keepAliveTimeout` above Caddy's idle timeout, retry lookup once); M5 scanner search reveals whether a serial exists at
+another business, outside the serial guard; M6 sign-up has no e-mail check and reveals registered e-mails; M7 map search
+not biased to Saudi Arabia; M8 no self-service account deletion; M9 internal card name shown to customers.
+
+**Low:** L1 e-mail inputs are RTL; L2 "+ختم واحد" sign placement; L3 referral mock-up shows `silah.sa/r/...`;
+L4 long names overflow marketing stickers; L5 lead-form phone hint vs error mismatch; L6 join form shows one error at
+the bottom; L7 template preview "2 of 10" vs "1 reward ready"; L8 toast covers card header; L9 unknown dashboard ids
+answer 200, one shared meta description; L10 CSP lacks `script-src`, HSTS lacks `includeSubDomains`; L11 poster link
+opens print dialog at once.
+
+**Known from round 11 (low):** automation re-run after a crash could accrue twice; plan limits can be exceeded by one
+under a race; global in-process card-write lock (~25 writes/s); sign-up 409 enumeration; logout leaves the stateless
+token valid 30 days; Prisma 7 upgrade pending.
+
+### Fix plan
+1. **Round 12, code only** (in progress; `/admin` done): H4 + M3 honest install states; H1 + H2 honest messages plus a
+   cashier-assisted "reopen my card" QR; H5 confirm plan change, keep trial, block paid plans without payment;
+   M1, M2, M5, M6, M7, M9 and L1-L11; lead notice once a channel exists.
+2. **Round 13, providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
+   then e-mail verification (M6) and self-service deletion (M8).
+3. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review, Google publishing approval.
+4. **Safety net:** separate test database, e2e on every push, basic error alerts.
+
+## 7. Decisions
+
+**Made by the owner**
+- Supabase (Frankfurt) as the database; one database shared by PC, GitHub and VPS for now.
+- Skip alerting for now (round 11).
+- Admin second factor = authenticator app; admin should "see and control everything".
+- Review reports before fixes ("reflect before improving").
+
+**Waiting on the owner**
+- E-mail provider (e.g. Resend, Amazon SES) and sender address.
+- SMS / WhatsApp provider for Saudi numbers (e.g. Unifonic, Taqnyat, Msegat) with a registered sender name.
+- Payment provider (e.g. Moyasar, Tap, HyperPay) and final prices (`app/src/config/plans.ts`).
+- Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
+- Where lead alerts should go (e-mail, WhatsApp or Telegram).
+- Whether the repo stays public; whether to add a separate development database.
+
+## 8. Lessons and gotchas
+
+- Build-time env: `NEXT_PUBLIC_*` and statically prerendered pages freeze env at build → use `deploy.sh`, or make the
+  page dynamic (see `/admin`).
+- Prisma Client does not read `.env` (the CLI does): scripts outside Next need `DATABASE_URL` in the environment.
+- Never pass a real database as `--shadow-database-url` (round 9, P3005).
+- Supabase free plan pauses after 7 idle days; the scheduler keeps it active while the VPS runs. After a long outage,
+  «Restore» in the dashboard first.
+- Test suites from the PC time out (~570 ms per query to Frankfurt): run them on the VPS (DEPLOY.md). Test merchants
+  end in `@silah.test`; sweep leftovers after a killed run.
+- Seams break, cores hold (round 11): re-review wherever two contexts meet (merchant scripts vs platform origin, PC vs
+  production, Tailwind vs colour swaps).
+- Phone screenshots from the QA pass are on the PC in `Desktop\Silah\qa-2026-12-07\mobile\` (untracked; don't commit).

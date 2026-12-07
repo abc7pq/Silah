@@ -1,7 +1,9 @@
 # Silah (صِلة): handbook for every new session
 
 Claude Code reads this file automatically in every session opened in this folder, and cloud threads read it when they
-clone the repo. It is the starting point. Details live in the linked docs: read them before changing that area.
+clone the repo. It is the starting point. **The full picture** (infrastructure, history, open findings and their fix
+plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
+non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
 it in the same change. Last full update: 2026-12-07.
 
@@ -26,6 +28,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 | Path | What |
 | --- | --- |
+| `docs/PROJECT-STATE.md` | **Full current state**: server, database, backups, wallets, deploys, history, open findings, decisions |
 | `app/` | The Next.js app (everything that runs) |
 | `app/README.md` | **What is real and what is a local stub**, env vars, scripts |
 | `app/docs/DEPLOY.md` | **Production**: server layout, deploy, database, backups, wallet credentials, admin area, running tests on the server |
@@ -126,23 +129,37 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 7. Rules (owner decisions; follow them)
 
-1. **Commit and push only when the owner asks.** Deploy only when asked. Before pushing, `git fetch` first: other
-   sessions and cloud threads (Claude Project "Silah") also push and merge PRs.
-2. **This PC talks to the production database** (`app/.env`). So:
-   - `app/.env.local` keeps `SCHEDULER_DISABLED=1`. Never remove it: otherwise the PC runs a second scheduler on
-     production with different VAPID keys.
-   - Run seeds, unit tests and e2e **on the server**, not here (~570 ms per query from the PC).
+1. **Commit, push, merge and deploy only when the owner asks**, in that conversation (e.g. "deploy it"). Before pushing,
+   `git fetch` first: other sessions and cloud threads (Claude Project "Silah") also push and merge PRs.
+   - **Cloud threads** cannot merge PRs and cannot reach the VPS or the database. They open a PR from a `claude/...`
+     branch, and the owner merges it on GitHub or asks the PC session to.
+   - **Deploys run from the owner's PC** (this folder, or Remote Control to it) with `ssh silah /opt/silah/deploy.sh`.
+2. **There is only one database: production** (Supabase project `silah-eu`). The PC, the tests and the seed all hit it.
+   - **`npm run seed` wipes the database.** Never run it now that production has real data.
+   - Label any test data clearly (test merchants end in `@silah.test`) and delete it afterwards. Deleting any other
+     production rows needs the owner's own written yes.
+   - `app/.env.local` on the PC keeps `SCHEDULER_DISABLED=1`. Never remove it: otherwise the PC runs a second
+     scheduler on production with different VAPID keys.
+   - Run unit tests and e2e **on the server**, not from the PC (~570 ms per query from here). For local database tests
+     in a cloud container, use the container's own Postgres (`service postgresql start`) and a throw-away database,
+     never production.
 3. **Never use a real database as `--shadow-database-url`.** Migrations are hand-written SQL plus `migrate deploy`.
    Run the Supabase advisors after every migration.
 4. **Secrets:**
    - Never print `.env*` or `certs/*`, and never paste them into chat.
    - The Apple private key never leaves the server.
    - Credentials go in via `npm run wallet:install` / `admin:setup` on the server.
+   - **Never type the admin password into production or ask for it in chat.** If a secret leaks, rotate it.
+   - In docs, name *where* a secret lives (e.g. "`ADMIN_TOTP_SECRET` in `app/.env.local` on the VPS"), never its value.
 5. **Privacy:** the owner's personal e-mail and phone never go on silah.win or into the repo. Refer to the owner as
    they/them.
 6. **Every write to `CustomerCard.extra`** goes through `patchCardExtra()`, or bumps `version` under a version check.
    Card writes use `withCardRetry` and `requestId` for idempotency.
 7. **Dates on the server:** never `getDate()` / `getHours()`; use the Riyadh helpers (`riyadhClock`, `endOfRiyadhDay`).
+   Timestamps in source are absolute instants (`Z` or `+03:00`): the server runs in UTC, users are in Riyadh.
+   **Build-time env:** `NEXT_PUBLIC_*` values are inlined at build, and a page Next prerenders freezes the env it saw
+   at build. `/admin` is `force-dynamic`, so `ADMIN_*` changes need only `systemctl restart silah`; any other
+   env-dependent page needs `deploy.sh`, not a restart.
 8. **No spaces inside Tailwind arbitrary values** (`rgba(14,59,67,.2)`, not `rgba(14, 59, 67, .2)`). An ESLint rule
    enforces it.
 9. **Analytics:** only GA4, Meta Pixel and TikTok, behind the consent banner. GTM was removed on purpose (it can run
@@ -152,6 +169,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 11. **Arabic copy** follows `docs/GLOSSARY-AR.md`. Bold Arabic text needs line-height ≥ 1.6, or the dots under «ي» clip.
 12. Edit files with exact-string tools or Node scripts, never shell regex substitutions. Other sessions may be editing
     the same folder: check `git status` and recent changes before editing.
+13. **Working style:** plain, short answers that lead with the result. The owner reviews reports before fixes
+    ("reflect before improving"). When something durable changes, update this file and `docs/PROJECT-STATE.md`.
 
 ## 8. Verify a change
 
