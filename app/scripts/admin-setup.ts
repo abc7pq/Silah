@@ -25,8 +25,8 @@ async function main() {
     process.exit(2);
   }
   const given = process.env.ADMIN_PASSWORD;
-  if (given !== undefined && given.length < 12) {
-    console.error("ADMIN_PASSWORD must be at least 12 characters");
+  if (given !== undefined && given.length < 8) {
+    console.error("ADMIN_PASSWORD must be at least 8 characters");
     process.exit(2);
   }
   const password = given ?? randomBytes(15).toString("base64url");
