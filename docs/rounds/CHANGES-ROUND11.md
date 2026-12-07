@@ -78,5 +78,13 @@ was read back in the code before it was fixed or recorded.
 | Live after deploy | `/`, `/join/demo-stamp`, `/login` 200; unknown serial → 404 on the page and the version API; cross-site POST to `/api/wallet/admin` → 403; Google callback still exempt (405 to GET); fixed shadow classes served; 0 warnings in the journal |
 | Leftovers | 0 `@silah.test` merchants; production still 1 merchant, 1 customer card; `.next-review` and `/tmp/wallet-dev.env` removed |
 
-**Still to do for the suite:** make `customer-phone.spec.ts` and `scanner-owner.spec.ts` create their own merchant /
-card / cashier like the other specs, so they no longer depend on seed data that production does not have.
+**Suite made self-contained (same day):** `customer-phone.spec.ts` now signs up a throw-away owner and builds the seed's
+coffee stamp card (same template and join-form fields) plus one customer card; `scanner-owner.spec.ts` makes its
+"other merchant" and cashier the same way. The first re-run exposed a mixed-case test tag (`otherA`): sign-up stores
+e-mails lower-cased, so the lookup and the cleanup missed the row and one test merchant was left behind (swept by its
+exact address). `uniqueEmail()` now lower-cases every tag.
+
+| Final run | Result |
+| --- | --- |
+| Full desktop e2e on the server (7da687b) | **84 passed, 0 failed, 2 skipped** (phone-only), 7.4 min |
+| Afterwards | 0 `@silah.test` merchants; production 1 merchant / 1 customer card; `:3101` stopped, `.next-review` and `/tmp/wallet-dev.env` removed |
