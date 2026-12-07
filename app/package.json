@@ -11,6 +11,7 @@
     "test:unit": "node scripts/test-unit.mjs",
     "test:e2e": "playwright test tests/e2e --project=desktop",
     "seed": "tsx prisma/seed.ts",
+    "admin:setup": "tsx scripts/admin-setup.ts",
     "db:reset": "prisma migrate reset --force",
     "wallet:dev-keys": "tsx scripts/wallet-dev-keys.ts",
     "wallet:selftest": "tsx --conditions=react-server scripts/wallet-selftest.ts",

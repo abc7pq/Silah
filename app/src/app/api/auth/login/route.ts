@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { loginMerchant, reserveLogin, verifyPasswordOrDummy } from "@/lib/auth";
+import { loginMerchant, reserveLogin, SUSPENDED_MESSAGE, verifyPasswordOrDummy } from "@/lib/auth";
 import { clientIp, failedMessage, hitIp, lockedResponse, tooMany } from "@/lib/rateLimit";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
@@ -45,6 +45,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: failedMessage("البريد أو كلمة المرور غير صحيحة", left), remaining: left.remaining }, { status: 401 });
   }
   r.settle(true);
+  if (m.suspendedAt) return NextResponse.json({ error: SUSPENDED_MESSAGE, suspended: true }, { status: 403 });
   await loginMerchant(m.id, m.sessionVersion);
   return NextResponse.json({ ok: true });
 }
