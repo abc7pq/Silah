@@ -1,0 +1,187 @@
+# Silah (صِلة): handbook for every new session
+
+Claude Code reads this file automatically in every session opened in this folder, and cloud threads read it when they
+clone the repo. It is the starting point. Details live in the linked docs: read them before changing that area.
+**Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
+it in the same change. Last full update: 2026-12-07.
+
+> The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
+> owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
+> (git-ignored, this PC only).
+
+## 1. What Silah is
+
+An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants such as cafés, salons and shops.
+- **Merchants** design cards (stamps, points, cashback, membership, gift, discount and others), share a join link and
+  stamp or redeem with a phone scanner.
+- **Customers** add the card to Apple Wallet, Google Wallet or a web card.
+- **Automations** send pushes: birthday, win-back and similar.
+- **Plans and pricing** live in `app/src/config/plans.ts`. Payments are still a stub.
+
+- Live site: **https://silah.win**
+- Code: https://github.com/abc7pq/Silah (branch `main`)
+- Local folder: `C:\Users\Agent\Desktop\Silah`
+
+## 2. Where things are
+
+| Path | What |
+| --- | --- |
+| `app/` | The Next.js app (everything that runs) |
+| `app/README.md` | **What is real and what is a local stub**, env vars, scripts |
+| `app/docs/DEPLOY.md` | **Production**: server layout, deploy, database, backups, wallet credentials, admin area, running tests on the server |
+| `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
+| `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
+| `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 11**, 2026-12-07; round 12 = admin area, PRs #1 and #2) |
+| `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
+| `compare/` | Before/after screenshots |
+| `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
+
+## 3. Stack
+
+- Next.js **16.5**, App Router. `src/proxy.ts` is the middleware. **Read `app/AGENTS.md`**: this Next version differs
+  from older ones, so check `node_modules/next/dist/docs/` before writing Next code.
+- React 19 and Tailwind.
+- Prisma **6.19** on **Supabase Postgres 17**:
+  - project ref `ovjjwhoyvbdaegeutbmc`, Frankfurt, free plan, Data API off, RLS on with no policies (intentional);
+  - the app connects through the transaction pooler (`connection_limit=5`);
+  - the CLI and backups use the session pooler (:5432).
+- Web Push (VAPID); Apple Wallet (`.pkpass` + APNs); Google Wallet API.
+- An in-process scheduler (`src/instrumentation.ts`, every 60 s) runs automations and wallet syncs.
+- Key libraries:
+  - `src/lib/cardModel.ts`: card rules;
+  - `src/lib/scanner.ts`: stamping and redeeming, with version-guarded writes;
+  - `src/lib/automations.ts`;
+  - `src/lib/wallet/*`;
+  - `src/lib/rateLimit.ts`, `src/lib/serialGuard.ts`;
+  - `src/lib/admin.ts`.
+
+## 4. Production
+
+- **Server:** Hetzner CAX11 (arm64, Ubuntu), `167.235.253.163`.
+  - SSH: **`ssh silah`** (alias in `~/.ssh/config`, key `~/.ssh/silah_vps_ed25519`). Key-only, no passwords.
+  - Plain `ssh root@IP` fails because it doesn't use that key.
+- **Checkout** `/opt/silah/repo`, owned by user `silah`. Run git there as `sudo -u silah git …`; as root it fails with
+  "dubious ownership".
+- **Env files:**
+  - `app/.env`: `DATABASE_URL`, `DIRECT_URL`. Read by Prisma, by `deploy.sh` and by systemd.
+  - `app/.env.local`: everything else.
+  - Both are mode 600. **Never print them.**
+- **Services:**
+  - `silah.service` (`next start` on 127.0.0.1:3000, `TZ=Asia/Riyadh`);
+  - Caddy (TLS, `www` → apex);
+  - fail2ban, ufw;
+  - `silah-backup.timer` (pg_dump at 03:00 UTC to `/var/lib/silah/backups/`).
+- **Deploy:** push to GitHub `main`, then `ssh silah /opt/silah/deploy.sh`. The script runs: pull → `npm ci` → build into
+  `.next.new` → `prisma migrate deploy` → swap → restart, and prints `local http 200`.
+- **Backups:**
+  - The PC pulls them daily at 10:00 via the Windows task "Silah backup copy", running
+    `C:\Users\Agent\Silah-backups\pull-backups.ps1`.
+  - Each copy is SHA-256 checked and 30 days are kept.
+  - There is no alerting; the owner chose to skip it for now.
+- **Health check:**
+  - `curl https://silah.win` gives 200;
+  - `systemctl is-active silah caddy silah-backup.timer`;
+  - `journalctl -u silah --since -1h | grep -ci warn`.
+
+## 5. Current state (2026-12-07)
+
+- PC = GitHub = VPS at **`6f335ab`** (PR #2 merged and deployed).
+- **Google Wallet: live.**
+  - Issuer `3388000000023256076`, service account `silah-wallet@silah-wallet.iam.gserviceaccount.com`.
+  - **Publishing access requested 2026-12-06 and under review.** Until Google approves by e-mail, only test accounts can
+    save passes. Nothing needs to change on the server when it does.
+- **Apple Wallet: live since 2026-12-07.**
+  - Pass Type ID `pass.win.silah.loyalty`, team `2AZD7872J5`.
+  - Certificate "Silah Pass" **expires 2028-01-06**. To renew: new CSR on the server, new certificate on the same Pass
+    Type ID, then `wallet:install` (see DEPLOY.md).
+  - The private key exists **only on the server**.
+  - `npm run wallet:preflight -- --live` shows apple READY and google READY.
+- **Admin area `/admin`** (round 12, PRs #1 and #2):
+  - One platform-owner account (`ADMIN_EMAIL` + `ADMIN_PASSWORD_HASH_B64` + `ADMIN_TOTP_SECRET` in the server's
+    `.env.local`), with 2FA.
+  - Features: merchants, sign-ups, leads, sends, audit log, all customers, suspend, set passwords, edit details, staff,
+    "open dashboard as merchant", sign out everywhere.
+  - Set up with `npm run admin:setup`. Pages are dynamic, so an env change needs only a restart.
+- **Production data:** one showcase merchant (landing «جرّبها» cards) and very few real customer cards. Test merchants
+  (`@silah.test`) must always be swept after tests.
+- **Real vs stub:**
+  - Real: push, scheduler, wallets.
+  - Log only (`OutboxLog`): e-mail, SMS, HTTP, Meta.
+  - Stub: payments; `choosePlan` switches plans without paying.
+
+## 6. Open items (owner-dependent or recorded, not started)
+
+- The Google publishing approval e-mail.
+- A separate **development database**. The PC points at production today, hence the guards in §7.
+- Prisma 7 upgrade, which also clears the CLI's `npm audit` highs.
+- Alerting (owner said skip for now; don't re-ask unless something changes).
+- From round 11 (`CHANGES-ROUND11.md` §4):
+  - automation idempotency on job re-runs;
+  - plan limits can be exceeded by one under a race;
+  - the global in-process card-write lock;
+  - low-severity security items: sign-up e-mail enumeration, stateless logout, `WALLET_ADMIN_EMAILS`.
+- No Silah-specific contact e-mail or phone yet. The contact config stays empty; the landing page shows the call-back
+  form.
+
+## 7. Rules (owner decisions; follow them)
+
+1. **Commit and push only when the owner asks.** Deploy only when asked. Before pushing, `git fetch` first: other
+   sessions and cloud threads (Claude Project "Silah") also push and merge PRs.
+2. **This PC talks to the production database** (`app/.env`). So:
+   - `app/.env.local` keeps `SCHEDULER_DISABLED=1`. Never remove it: otherwise the PC runs a second scheduler on
+     production with different VAPID keys.
+   - Run seeds, unit tests and e2e **on the server**, not here (~570 ms per query from the PC).
+3. **Never use a real database as `--shadow-database-url`.** Migrations are hand-written SQL plus `migrate deploy`.
+   Run the Supabase advisors after every migration.
+4. **Secrets:**
+   - Never print `.env*` or `certs/*`, and never paste them into chat.
+   - The Apple private key never leaves the server.
+   - Credentials go in via `npm run wallet:install` / `admin:setup` on the server.
+5. **Privacy:** the owner's personal e-mail and phone never go on silah.win or into the repo. Refer to the owner as
+   they/them.
+6. **Every write to `CustomerCard.extra`** goes through `patchCardExtra()`, or bumps `version` under a version check.
+   Card writes use `withCardRetry` and `requestId` for idempotency.
+7. **Dates on the server:** never `getDate()` / `getHours()`; use the Riyadh helpers (`riyadhClock`, `endOfRiyadhDay`).
+8. **No spaces inside Tailwind arbitrary values** (`rgba(14,59,67,.2)`, not `rgba(14, 59, 67, .2)`). An ESLint rule
+   enforces it.
+9. **Analytics:** only GA4, Meta Pixel and TikTok, behind the consent banner. GTM was removed on purpose (it can run
+   arbitrary JS on our origin). Never inject `analyticsScript`.
+10. **Each work round** writes `docs/rounds/CHANGES-ROUND<n>.md` (evaluation, findings with severity, what was done, not
+    done, verification) and keeps `app/README.md`, `docs/SPEC.md` and `docs/GAPS.md` in sync.
+11. **Arabic copy** follows `docs/GLOSSARY-AR.md`. Bold Arabic text needs line-height ≥ 1.6, or the dots under «ي» clip.
+12. Edit files with exact-string tools or Node scripts, never shell regex substitutions. Other sessions may be editing
+    the same folder: check `git status` and recent changes before editing.
+
+## 8. Verify a change
+
+On the PC (fast, no database):
+```
+cd app; npx tsc --noEmit; npx eslint .
+```
+On the server (full; procedure in `app/docs/DEPLOY.md` › "Running the test suites"):
+- `npm run test:unit`: engine 58, round6d 27, round8-model 51, round8-scheduler 37, plus admin.
+- The desktop e2e suite against a private dev server on :3101:
+  - start it with `NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1`, throw-away wallet keys in `/tmp/wallet-dev.env`,
+    and `E2E_CHANNEL=chromium`;
+  - last full run: **84 passed / 0 failed / 2 skipped**;
+  - afterwards kill the :3101 pid, delete `.next-review` and `/tmp/wallet-dev.env`, and confirm 0 `@silah.test`
+    merchants.
+- Wallets: `npm run wallet:selftest` (46 checks) and `npm run wallet:preflight -- --live`.
+
+After a deploy, check:
+- `/`, `/login`, `/admin/login` and `/join/demo-stamp` return 200;
+- `/dashboard` redirects to `/login`;
+- a cross-site POST to `/api/*` returns 403;
+- 0 warnings in the journal.
+
+## 9. Known pitfalls
+
+- `pkill -f "next dev -p 3101"` over ssh kills the ssh shell itself. Kill the pid from `ss -ltnp "sport = :3101"`.
+- Windows `ssh.exe` under Task Scheduler needs `-n` or it hangs.
+- PowerShell here-strings piped to `ssh … bash -s` carry a BOM and CRLF. Use the Bash tool's heredoc instead.
+- Sign-up lower-cases e-mails. Test tags must be lower case, or lookups and cleanup miss the row.
+- A side build (`NEXT_DIST_DIR=…`) rewrites `app/next-env.d.ts`. Restore it afterwards and delete the side folder.
+- In-process singletons live on `globalThis.__silah*`. After a shape change, an empty 500 in dev means a stale global:
+  restart.
+- The browser pane plus the app's service worker breaks hydration on localhost. Unregister the worker first.
