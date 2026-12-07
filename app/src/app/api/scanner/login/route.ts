@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { loginScanner, reserveLogin, SUSPENDED_MESSAGE, verifyPasswordOrDummy } from "@/lib/auth";
+import { LOCKED_MESSAGE, loginScanner, reserveLogin, SUSPENDED_MESSAGE, verifyPasswordOrDummy } from "@/lib/auth";
+import { isLocked } from "@/lib/access";
 import { clientIp, failedMessage, hitIp, lockedResponse, tooMany } from "@/lib/rateLimit";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
@@ -41,7 +42,9 @@ export async function POST(req: Request) {
   if (who) {
     r.settle(true);
     const mid = who.mid;
-    if ((await db.merchant.findUnique({ where: { id: mid }, select: { suspendedAt: true } }))?.suspendedAt) return NextResponse.json({ error: SUSPENDED_MESSAGE, suspended: true }, { status: 403 });
+    const acct = await db.merchant.findUnique({ where: { id: mid }, select: { suspendedAt: true, trial: true, trialEndsAt: true, paidUntil: true } });
+    if (acct?.suspendedAt) return NextResponse.json({ error: SUSPENDED_MESSAGE, suspended: true }, { status: 403 });
+    if (acct && isLocked(acct)) return NextResponse.json({ error: LOCKED_MESSAGE, locked: true }, { status: 403 });
     await loginScanner(who.id, who.mid);
     return NextResponse.json({ ok: true });
   }

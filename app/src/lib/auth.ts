@@ -4,6 +4,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { db } from "./db";
+import { isLocked } from "./access";
 
 // Session signing key. A production server without AUTH_SECRET would sign every session with a public default,
 // so it refuses to start instead; development keeps a fixed key so local sessions survive restarts.
@@ -77,6 +78,8 @@ export function decodeToken(token: string | undefined): Payload | null {
 
 /** Shown on owner / scanner sign-in when the right password belongs to an account suspended on /admin. */
 export const SUSPENDED_MESSAGE = "هذا الحساب موقوف مؤقتًا. تواصل مع فريق صِلة لإعادة تفعيله.";
+/** Shown on scanner sign-in when the account's trial / subscription is over (lib/access.ts). */
+export const LOCKED_MESSAGE = "انتهت فترة التجربة أو الاشتراك لهذا النشاط، لذا توقف الماسح. يستطيع صاحب النشاط تجديد الاشتراك من لوحة التحكم.";
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 10);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
@@ -145,7 +148,12 @@ export async function logout(name: string) {
   }
 }
 
-export async function currentMerchant() {
+/**
+ * The signed-in merchant owner, INCLUDING an account whose trial / subscription ended (locked, lib/access.ts). Only the
+ * subscribe page (/billing) and its two actions (ask to subscribe, enter an activation code) use this; everything else
+ * goes through currentMerchant(), which refuses a locked account.
+ */
+export async function sessionMerchant() {
   const p = decodeToken((await cookies()).get(MERCHANT_COOKIE)?.value);
   if (!p || p.k !== "m") return null;
   const m = await db.merchant.findUnique({ where: { id: p.id } });
@@ -156,9 +164,18 @@ export async function currentMerchant() {
   return m;
 }
 
+/** The signed-in merchant owner, or null — also null when the account is locked (trial / subscription over), so every
+ *  dashboard action and API route refuses it without a check of its own. */
+export async function currentMerchant() {
+  const m = await sessionMerchant();
+  return m && !isLocked(m) ? m : null;
+}
+
+/** Dashboard pages and actions: a locked account goes to the subscribe page, a missing session to sign-in. */
 export async function requireMerchant() {
-  const m = await currentMerchant();
+  const m = await sessionMerchant();
   if (!m) redirect("/login");
+  if (isLocked(m)) redirect("/billing");
   return m;
 }
 
@@ -166,7 +183,8 @@ export async function requireMerchant() {
  *  token's session version `v` is older than the account's (password changed / reset since it was issued). */
 async function scannerUser(id: string, mid: string, v: number | undefined) {
   const merchant = await db.merchant.findUnique({ where: { id: mid } });
-  if (!merchant || merchant.suspendedAt) return null;
+  // suspended on /admin, or trial / subscription over (locked): the scanner refuses every user of the account
+  if (!merchant || merchant.suspendedAt || isLocked(merchant)) return null;
   if (id === mid) {
     if ((v ?? 0) !== merchant.sessionVersion) return null;
     return {

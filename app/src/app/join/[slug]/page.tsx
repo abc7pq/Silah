@@ -12,6 +12,7 @@ import { JoinFooter } from "@/components/customer/JoinFooter";
 import { Analytics } from "@/components/customer/Analytics";
 import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
 import { cardInfoRows, deviceFromUA, marketingText, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
+import { isLocked, JOIN_LOCKED } from "@/lib/access";
 
 const TEST_LIMIT = 10;
 
@@ -56,6 +57,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
 
   let blocked: string | null = null;
   if (paused) blocked = "هذه البطاقة متوقفة مؤقتًا من قِبل النشاط التجاري، ولا يمكن إصدار بطاقات جديدة حاليًا.";
+  else if (isLocked(card.merchant)) blocked = JOIN_LOCKED;
   else if (test && issued >= TEST_LIMIT)
     blocked = `لا يمكن إصدار بطاقة الآن: هذه البطاقة ما زالت تجريبية ولم يفعّلها النشاط التجاري بعد، وقد اكتمل عدد البطاقات التجريبية المسموح (${TEST_LIMIT} بطاقات). اطلب من الموظف تفعيلها ثم أعد المحاولة.\nلصاحب النشاط: فعّل البطاقة من لوحة التحكم لإصدار المزيد.`;
   else if (s.maxCards > 0 && issued >= s.maxCards) blocked = `اكتمل العدد المتاح من هذه البطاقة (الحد الأقصى: ${s.maxCards}). تواصل مع ${brand} لمزيد من المعلومات.`;

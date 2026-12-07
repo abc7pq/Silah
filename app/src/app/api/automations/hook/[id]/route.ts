@@ -27,7 +27,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!g.nodes.some((n) => n.kind === "trigger" && n.type === "webhook" && n.enabled))
     return NextResponse.json({ error: "هذه الأتمتة لا تحتوي على محفز Webhook مفعّل" }, { status: 409 });
   if (!a.enabled) return NextResponse.json({ error: "الأتمتة متوقفة" }, { status: 409 });
-  const owner = await db.merchant.findUnique({ where: { id: a.merchantId }, select: { plan: true, trial: true, trialEndsAt: true } });
+  const owner = await db.merchant.findUnique({ where: { id: a.merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
   const locked = owner ? requireFeature(owner, "custom_push") : "الحساب غير موجود";
   if (locked) return NextResponse.json({ error: locked }, { status: 403 });
   const b = await jsonBody(req);

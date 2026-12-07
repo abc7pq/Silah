@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthForm, AuthShell } from "@/components/auth/AuthForm";
-import { currentMerchant } from "@/lib/auth";
+import { sessionMerchant } from "@/lib/auth";
 import { PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/config/plans";
 
 export const metadata: Metadata = { title: "إنشاء حساب" };
 
 export default async function Signup({ searchParams }: { searchParams: Promise<{ plan?: string | string[] }> }) {
-  if (await currentMerchant()) redirect("/dashboard");
+  if (await sessionMerchant()) redirect("/dashboard"); // a locked account goes on to /billing
   const raw = (await searchParams).plan;
   const picked = PLANS.find((p) => p.id === (Array.isArray(raw) ? raw[0] : raw));
   const trialName = PLANS.find((p) => p.id === TRIAL_PLAN)?.name ?? "";

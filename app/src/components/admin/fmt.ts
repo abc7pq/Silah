@@ -1,3 +1,5 @@
+import { accessOf } from "@/lib/access";
+
 /** Riyadh date / time for the admin tables (Latin digits, like the rest of the dashboard's numbers). */
 export const dt = (d: Date | null | undefined) =>
   d ? d.toLocaleString("en-GB", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
@@ -13,15 +15,18 @@ export function paging(sp: Record<string, string | string[] | undefined>, def = 
 
 export const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v ?? "").trim();
 
-/** Merchant status for the tables: suspended, on trial (days left), trial ended, or paying plan. */
-export function merchantStatus(m: { suspendedAt: Date | null; trial: boolean; trialEndsAt: Date | null }, now = Date.now()): { label: string; tone: string } {
+/** Merchant status for the tables: suspended, trial (days left), subscribed (until), grace, or stopped (locked). */
+export function merchantStatus(m: { suspendedAt: Date | null; trial: boolean; trialEndsAt: Date | null; paidUntil: Date | null }, now = Date.now()): { label: string; tone: string } {
   if (m.suspendedAt) return { label: "موقوف", tone: "bd-red" };
-  if (m.trial) {
-    if (m.trialEndsAt && m.trialEndsAt.getTime() > now) {
-      const days = Math.ceil((m.trialEndsAt.getTime() - now) / 864e5);
-      return { label: `تجربة · ${days} يوم`, tone: days <= 3 ? "bd-am" : "bd-ok" };
-    }
-    return { label: "انتهت التجربة", tone: "bd-gr" };
+  const a = accessOf(m, now);
+  switch (a.state) {
+    case "trial":
+      return { label: `تجربة · ${a.daysLeft} يوم`, tone: a.daysLeft <= 3 ? "bd-am" : "bd-ok" };
+    case "paid":
+      return a.endsAt ? { label: `مشترك حتى ${dOnly(a.endsAt)}`, tone: a.daysLeft !== null && a.daysLeft <= 7 ? "bd-am" : "bd-ok" } : { label: "مشترك (بلا انتهاء)", tone: "bd-ok" };
+    case "grace":
+      return { label: `${a.was === "trial" ? "انتهت التجربة" : "انتهى الاشتراك"} · مهلة ${a.daysLeft} يوم`, tone: "bd-am" };
+    default:
+      return { label: a.was === "trial" ? "متوقف · انتهت التجربة" : "متوقف · انتهى الاشتراك", tone: "bd-red" };
   }
-  return { label: "مشترك", tone: "bd-ok" };
 }

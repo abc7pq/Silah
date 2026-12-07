@@ -567,7 +567,7 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
  * Start matching automations for a product event (issue, install, scan, feedback, remove…) — called via emit() in src/lib/events.ts.
  */
 export async function fireTrigger(merchantId: string, type: string, ctx: { customerId: string; cardId?: string; origin?: string }) {
-  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { plan: true, trial: true, trialEndsAt: true } });
+  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
   if (!m || !hasFeature(m, "custom_push")) return [];
   const list = await db.automation.findMany({ where: { merchantId, enabled: true, status: "active" } });
   const out = [];

@@ -1,6 +1,8 @@
 import { requireMerchant } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { effectivePlan, trialDaysLeft } from "@/lib/limits";
+import { accessOf, daysText, fmtDateRiyadh, WARN_DAYS } from "@/lib/access";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Rail, SubBar, TopBar, Fab, BottomNav, type TopEvent } from "@/components/dash/Shell";
 import { OnboardingModal } from "@/components/dash/Onboarding";
@@ -14,6 +16,16 @@ export const metadata: Metadata = { title: { default: "لوحة التحكم", t
 export default async function DashLayout({ children }: { children: React.ReactNode }) {
   const m = await requireMerchant();
   const trialDays = trialDaysLeft(m);
+  // on every screen size (the trial chip in the top bar is desktop-only): the last days before the account stops
+  const a = accessOf(m);
+  const strip =
+    a.state === "grace"
+      ? { bad: true, text: `انتهت ${a.was === "trial" ? "التجربة المجانية" : "مدة اشتراكك"}. يتوقف الحساب بعد ${daysText(a.daysLeft)} (الماسح والإشعارات ولوحة التحكم). اطلب الاشتراك الآن ليستمر كل شيء.` }
+      : a.state === "paid" && a.daysLeft !== null && a.daysLeft <= WARN_DAYS
+        ? { bad: false, text: `ينتهي اشتراكك في ${fmtDateRiyadh(a.endsAt)} (بعد ${daysText(a.daysLeft)}). جدّده ليستمر كل شيء دون توقف.` }
+        : a.state === "trial" && a.daysLeft <= 3
+          ? { bad: false, text: `تنتهي تجربتك المجانية بعد ${daysText(a.daysLeft)}. اطلب الاشتراك ليستمر حسابك.` }
+          : null;
   const [cards, cardId, newCards, redeems, feedbacks] = await Promise.all([
     db.card.findMany({ where: { merchantId: m.id }, select: { id: true, name: true, status: true }, orderBy: { createdAt: "asc" } }),
     currentCardId(m.id),
@@ -51,6 +63,11 @@ export default async function DashLayout({ children }: { children: React.ReactNo
         currentCard={cardId ?? "all"}
         events={events}
       />
+      {strip && (
+        <Link href="/dashboard/settings" className={`block px-4 py-2 text-center text-[13px] font-semibold leading-relaxed ${strip.bad ? "bg-bad text-white" : "bg-amber text-navy"}`} data-testid="access-strip">
+          {strip.text} <span className="underline">الباقة والاشتراك</span>
+        </Link>
+      )}
       <SubBar />
       <div className="flex">
         <Rail />

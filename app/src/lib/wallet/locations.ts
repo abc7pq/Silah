@@ -13,7 +13,7 @@ export const PASS_MAX_LOCATIONS = 10;
  * then keeps the ones assigned to the card.
  */
 export async function passLocationRows(merchantId: string): Promise<LocationRow[]> {
-  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { plan: true, trial: true, trialEndsAt: true } });
+  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
   if (!m) return [];
   const cap = Math.min(PASS_MAX_LOCATIONS, Math.max(0, Math.floor(effectivePlan(m).limits.locations || 0)));
   if (!cap) return [];

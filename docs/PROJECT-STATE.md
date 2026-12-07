@@ -43,7 +43,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 
 | Real | Log-only / missing |
 | --- | --- |
-| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); outgoing webhooks and Meta conversions also log-only. **No payments**: plans switch for free. Contact details / CR / VAT not filled. Terms and privacy are drafts |
+| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); outgoing webhooks and Meta conversions also log-only. **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy are drafts |
 
 **Wallets**
 - **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. **Publishing
@@ -91,9 +91,9 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 **Launch blockers (High)**
 - **H1** Returning customer on a new device can't recover the card: UI says an SMS was sent, SMS is log-only.
 - **H2** Password reset e-mail never sent (e-mail log-only): a merchant who forgets the password is locked out.
-- **H3** Leads saved but never shown or notified (partly addressed: `/admin` now lists leads; no notification yet).
+- **H3** Leads saved but never shown or notified → **done in code** (round 13): `/admin` lists them and a Telegram alert goes out once the owner sets the bot (DEPLOY.md › Owner alerts).
 - **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms.
-- **H5** Choosing a plan ends the trial silently; all plans are free (no payments).
+- **H5** Choosing a plan ends the trial silently; all plans are free → **done** (round 13, manual subscriptions: no self-service switch, the trial really ends, subscriptions have an end date).
 - **H6** No contact details, CR or VAT on the site; legal pages are drafts.
 - **H7** No owner admin page → **done** (`/admin`, PRs #1-#2).
 
@@ -117,10 +117,11 @@ token valid 30 days; Prisma 7 upgrade pending.
 1. **Round 12, code only** (in progress; `/admin` done): H4 + M3 honest install states; H1 + H2 honest messages plus a
    cashier-assisted "reopen my card" QR; H5 confirm plan change, keep trial, block paid plans without payment;
    M1, M2, M5, M6, M7, M9 and L1-L11; lead notice once a channel exists.
-2. **Round 13, providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
+2. **Round 13, manual subscriptions → done 2026-12-08** (`docs/rounds/CHANGES-ROUND13.md`).
+3. **Round 14, providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
    then e-mail verification (M6) and self-service deletion (M8).
-3. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
-4. **Safety net:** separate test database, e2e on every push, basic error alerts.
+4. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
+5. **Safety net:** separate test database, e2e on every push, basic error alerts.
 
 ## 7. Decisions
 
@@ -129,13 +130,17 @@ token valid 30 days; Prisma 7 upgrade pending.
 - Skip alerting for now (round 11).
 - Admin second factor = authenticator app; admin should "see and control everything".
 - Review reports before fixes ("reflect before improving").
+- **No online payment for now (2026-12-08).** Free 14-day trial; to continue, the merchant fills a request form and
+  the owner reaches out, takes payment privately and gives an activation code (or activates on `/admin`). Merchants
+  never see bank or transfer details. A public self-service SaaS with a payment provider comes later. After a trial or
+  subscription ends: 3 grace days, then the account locks (customers keep their cards; nothing is deleted).
 
 **Waiting on the owner**
 - E-mail provider (e.g. Resend, Amazon SES) and sender address.
 - SMS / WhatsApp provider for Saudi numbers (e.g. Unifonic, Taqnyat, Msegat) with a registered sender name.
-- Payment provider (e.g. Moyasar, Tap, HyperPay) and final prices (`app/src/config/plans.ts`).
+- Final prices (`app/src/config/plans.ts`, still «سعر مبدئي»). A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service.
+- Create the Telegram bot for owner alerts and put its two values on the server (DEPLOY.md › Owner alerts).
 - Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
-- Where lead alerts should go (e-mail, WhatsApp or Telegram).
 - **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address
   cannot add a card on Google Cloud: it must contract through CNTXT (or a Maps reseller: iSolutions, OniGroup, Searce,
   SoftwareONE). A billing support request was sent to CNTXT on 2026-12-07 for project `silah-wallet` (reply goes to the

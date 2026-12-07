@@ -55,6 +55,7 @@ export default async function Signups({ searchParams }: { searchParams: Promise<
         phone: true,
         trial: true,
         trialEndsAt: true,
+        paidUntil: true,
         suspendedAt: true,
         onboarded: true,
         emailVerifiedAt: true,

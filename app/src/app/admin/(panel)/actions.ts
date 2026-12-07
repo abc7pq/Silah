@@ -9,14 +9,16 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from "@/lib/admin";
 import { clearLoginGuard, createResetToken, hashPassword, RESET_TTL_MS } from "@/lib/auth";
-import { PLANS, getPlan } from "@/config/plans";
+import { getPlan } from "@/config/plans";
+import { fmtDateRiyadh, monthsText } from "@/lib/access";
+import { activate, closeOpenRequests, createCode, isPlanId } from "@/lib/subscriptions";
 import { publicUrl } from "@/lib/publicUrl";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
 const DAY = 864e5;
 
 async function merchantOr404(id: string) {
-  const m = await db.merchant.findUnique({ where: { id }, select: { id: true, plan: true, trial: true, trialEndsAt: true, suspendedAt: true, email: true } });
+  const m = await db.merchant.findUnique({ where: { id }, select: { id: true, plan: true, trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true, email: true } });
   if (!m) redirect("/admin/merchants?done=missing");
   return m;
 }
@@ -27,26 +29,115 @@ const back = (id: string, done: string): never => {
   redirect(`/admin/merchants/${id}?done=${done}`);
 };
 
-/** Put the merchant on a plan as a paying customer (ends the free trial). */
+/** Months from a form field: 1–36, or 0 = no end date (only where `allowOpen`). NaN when invalid. */
+function monthsField(fd: FormData, allowOpen: boolean) {
+  const n = Math.floor(Number(str(fd, "months", 4)));
+  return Number.isFinite(n) && ((n >= 1 && n <= 36) || (allowOpen && n === 0)) ? n : NaN;
+}
+
+/**
+ * Activate a subscription after the merchant paid (outside Silah): `months` are added to the time the merchant
+ * already has; 0 = active with no end date (showcase, partners). Closes the merchant's open subscribe request.
+ */
+export async function activateMerchant(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const plan = str(fd, "plan");
+  const months = monthsField(fd, true);
+  const from = str(fd, "from") === "subs" ? "subs" : "merchant";
+  const fail = (): never => (from === "subs" ? subsBack("bad") : back(id, "bad"));
+  if (!isPlanId(plan) || Number.isNaN(months)) fail();
+  await merchantOr404(id);
+  const { paidUntil, before } = await activate(id, plan as Parameters<typeof activate>[1], months || null);
+  await closeOpenRequests(id);
+  await adminAudit("activate", id, `${getPlan(plan).nameEn} · ${months ? monthsText(months) : "no end"} → ${fmtDateRiyadh(paidUntil)} (was ${before.trial ? "trial" : "paid"} until ${fmtDateRiyadh(before.trial ? before.trialEndsAt : before.paidUntil)})`);
+  if (from === "subs") subsBack("activated");
+  back(id, "activated");
+}
+
+/** Change the plan of a subscriber, keeping its end date (an upgrade or downgrade agreed with the merchant). */
 export async function setPlan(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
   const plan = str(fd, "plan");
-  if (!PLANS.some((p) => p.id === plan)) back(id, "bad");
+  if (!isPlanId(plan)) back(id, "bad");
   const m = await merchantOr404(id);
-  await db.merchant.update({ where: { id }, data: { plan, trial: false } });
-  await adminAudit("plan", id, `${m.trial ? "trial" : m.plan} → ${plan} (${getPlan(plan).nameEn})`);
+  if (m.trial) back(id, "bad"); // a trial has every feature; activate a subscription instead
+  await db.merchant.update({ where: { id }, data: { plan } });
+  await adminAudit("plan", id, `${m.plan} → ${plan} (${getPlan(plan).nameEn}), end date kept`);
   back(id, "plan");
 }
 
-/** Add days to the trial (from its current end, or from now when it already ended). Also puts a paying merchant back on trial. */
+/** End the subscription now (refund, cancellation): the usual grace days follow, then the account locks. */
+export async function endSubscription(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const m = await merchantOr404(id);
+  if (m.trial) back(id, "bad");
+  await db.merchant.update({ where: { id }, data: { paidUntil: new Date() } });
+  await adminAudit("subscription", id, "ended now");
+  back(id, "sub_end");
+}
+
+/* ---------- subscribe requests and activation codes (/admin/subscriptions) ---------- */
+
+const subsBack = (done: string): never => {
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/subscriptions?done=${done}`);
+};
+
+const REQUEST_STATUSES = ["new", "contacted", "paid", "declined"];
+
+export async function setRequestStatus(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const status = str(fd, "status");
+  if (!REQUEST_STATUSES.includes(status)) subsBack("bad");
+  const r = await db.subscriptionRequest.findUnique({ where: { id }, select: { id: true, merchantId: true } });
+  if (!r) subsBack("missing");
+  await db.subscriptionRequest.update({
+    where: { id },
+    data: { status, handledAt: status === "new" ? null : new Date(), ...(fd.has("adminNote") ? { adminNote: str(fd, "adminNote", 1000) } : {}) },
+  });
+  await adminAudit("sub_request", r!.merchantId, `${id} → ${status}`);
+  subsBack("req");
+}
+
+/**
+ * A one-time activation code, shown once to the admin (only its hash is stored). Bound to a merchant when made from
+ * their request or page, so it works on that account only; unbound codes work on any account.
+ */
+export async function createActivationCode(input: { plan: string; months: number; merchantId?: string; requestId?: string; note?: string }): Promise<{ code: string; expiresAt: string; summary: string } | { error: string }> {
+  await requireAdmin();
+  const months = Math.floor(Number(input.months));
+  if (!isPlanId(String(input.plan)) || !(months >= 1 && months <= 36)) return { error: "اختر الباقة والمدة (1–36 شهرًا)" };
+  const merchantId = String(input.merchantId || "") || null;
+  if (merchantId && !(await db.merchant.findUnique({ where: { id: merchantId }, select: { id: true } }))) return { error: "التاجر غير موجود" };
+  const c = await createCode({ plan: input.plan as Parameters<typeof createCode>[0]["plan"], months, merchantId, requestId: String(input.requestId || "") || null, note: String(input.note || "") });
+  await adminAudit("code", merchantId ?? "", `created …${c.code.slice(-4)} · ${getPlan(input.plan).nameEn} · ${months} mo${merchantId ? "" : " · any account"}`);
+  revalidatePath("/admin/subscriptions");
+  return { code: c.code, expiresAt: fmtDateRiyadh(c.expiresAt), summary: `باقة ${getPlan(input.plan).name} · ${monthsText(months)}` };
+}
+
+export async function revokeCode(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const r = await db.activationCode.updateMany({ where: { id, usedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
+  if (!r.count) subsBack("missing");
+  await adminAudit("code", "", `revoked ${id}`);
+  subsBack("revoked");
+}
+
+/** Add days to the trial (from its current end, or from now when it already ended). Not for a subscriber: putting
+ *  them back on trial would drop their paid end date when the trial ends — activate more months instead. */
 export async function extendTrial(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
   const days = Math.floor(Number(str(fd, "days", 4)));
   if (!Number.isFinite(days) || days < 1 || days > 365) back(id, "bad");
   const m = await merchantOr404(id);
-  const from = Math.max(Date.now(), m.trial && m.trialEndsAt ? m.trialEndsAt.getTime() : 0);
+  if (!m.trial) back(id, "bad");
+  const from = Math.max(Date.now(), m.trialEndsAt ? m.trialEndsAt.getTime() : 0);
   const until = new Date(from + days * DAY);
   await db.merchant.update({ where: { id }, data: { trial: true, trialEndsAt: until } });
   await adminAudit("trial", id, `+${days} days → ${until.toISOString()}`);

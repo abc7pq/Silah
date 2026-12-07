@@ -661,7 +661,7 @@ export async function payReferralOnFirstVisit(opts: {
   const { cc } = opts;
   if (!cc.referredById) return 0;
   // «برنامج الإحالة» is a Grow+ feature: no referral payouts on plans without it
-  const merchant = await db.merchant.findUnique({ where: { id: opts.merchantId }, select: { plan: true, trial: true, trialEndsAt: true } });
+  const merchant = await db.merchant.findUnique({ where: { id: opts.merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
   if (!merchant || !hasFeature(merchant, "referral")) return 0;
   const cfg = configFromRow(cc.card);
   const ref = cfg.info.referral as { enabled?: boolean; referrer?: number; newcomer?: number; trigger?: string } | undefined;

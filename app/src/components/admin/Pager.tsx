@@ -18,7 +18,11 @@ export function AdminPager({ base, qs, page, size, total }: { base: string; qs: 
 }
 
 const NOTICES: Record<string, string> = {
-  plan: "تم تغيير الباقة.",
+  plan: "تم تغيير الباقة (تاريخ الانتهاء كما هو).",
+  activated: "تم تفعيل الاشتراك.",
+  sub_end: "تم إنهاء الاشتراك: يعمل الحساب 3 أيام مهلة ثم يتوقف.",
+  req: "تم تحديث الطلب.",
+  revoked: "تم إلغاء الرمز.",
   trial: "تم تمديد التجربة.",
   trial_end: "تم إنهاء التجربة.",
   suspended: "تم إيقاف الحساب وإنهاء كل جلساته.",

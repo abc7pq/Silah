@@ -48,11 +48,15 @@ check("next step after a used one accepted", verifyTotp(s, totp(s, now + 30_000)
 check("otpauth url", otpauthUrl("ABC", "a@b.co").startsWith("otpauth://totp/Silah%20Admin%3Aa%40b.co?secret=ABC&issuer=Silah%20Admin"));
 
 const N = Date.UTC(2026, 11, 7);
-check("status: suspended wins", merchantStatus({ suspendedAt: new Date(N), trial: true, trialEndsAt: new Date(N + 5 * 864e5) }, N).label === "موقوف");
-check("status: trial days", merchantStatus({ suspendedAt: null, trial: true, trialEndsAt: new Date(N + 5 * 864e5) }, N).label === "تجربة · 5 يوم");
-check("status: trial ending soon is amber", merchantStatus({ suspendedAt: null, trial: true, trialEndsAt: new Date(N + 2 * 864e5) }, N).tone === "bd-am");
-check("status: trial ended", merchantStatus({ suspendedAt: null, trial: true, trialEndsAt: new Date(N - 1) }, N).label === "انتهت التجربة");
-check("status: paying", merchantStatus({ suspendedAt: null, trial: false, trialEndsAt: null }, N).label === "مشترك");
+const st = (o: { suspendedAt?: Date | null; trial: boolean; trialEndsAt?: Date | null; paidUntil?: Date | null }) => merchantStatus({ suspendedAt: null, trialEndsAt: null, paidUntil: null, ...o }, N);
+check("status: suspended wins", st({ suspendedAt: new Date(N), trial: true, trialEndsAt: new Date(N + 5 * 864e5) }).label === "موقوف");
+check("status: trial days", st({ trial: true, trialEndsAt: new Date(N + 5 * 864e5) }).label === "تجربة · 5 يوم");
+check("status: trial ending soon is amber", st({ trial: true, trialEndsAt: new Date(N + 2 * 864e5) }).tone === "bd-am");
+check("status: trial ended → grace", st({ trial: true, trialEndsAt: new Date(N - 1) }).label === "انتهت التجربة · مهلة 3 يوم");
+check("status: trial ended 4 days ago → stopped", st({ trial: true, trialEndsAt: new Date(N - 4 * 864e5) }).label === "متوقف · انتهت التجربة");
+check("status: subscribed with no end", st({ trial: false }).label === "مشترك (بلا انتهاء)");
+check("status: subscribed until", st({ trial: false, paidUntil: new Date(N + 40 * 864e5) }).label.startsWith("مشترك حتى"));
+check("status: subscription ended → grace", st({ trial: false, paidUntil: new Date(N - 864e5) }).label === "انتهى الاشتراك · مهلة 2 يوم");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

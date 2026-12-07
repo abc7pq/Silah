@@ -11,7 +11,6 @@ import { redirect } from "next/navigation";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword, verifyPassword, refreshMerchantSession } from "@/lib/auth";
-import { PLANS } from "@/config/plans";
 import { hasFeature } from "@/lib/limits";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -114,16 +113,8 @@ export async function savePersonal(fd: FormData) {
   redirect("/dashboard/settings/personal?saved=1");
 }
 
-/** No real payments: "subscribing" just records the chosen plan + billing period (a setting) and ends the trial. */
-export async function choosePlan(fd: FormData) {
-  const m = await requireMerchant();
-  const plan = PLANS.find((p) => p.id === str(fd, "plan"));
-  if (!plan) redirect("/dashboard/settings");
-  await db.merchant.update({ where: { id: m.id }, data: { plan: plan.id, trial: false } });
-  await mergeSettings(m.id, { billing: str(fd, "period") === "yearly" ? "yearly" : "monthly" });
-  revalidatePath("/dashboard", "layout");
-  redirect("/dashboard/settings?saved=plan");
-}
+// Plans are no longer switched by the merchant (that let anyone take any plan for free): the merchant sends a
+// subscribe request and the platform owner activates the account (src/app/billing/actions.ts, lib/subscriptions.ts).
 
 export async function regenerateApiKey() {
   const m = await requireMerchant();

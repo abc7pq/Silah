@@ -8,7 +8,9 @@ import { effectivePlan } from "@/lib/limits";
 import { dt, merchantStatus, num, one } from "@/components/admin/fmt";
 import { Notice } from "@/components/admin/Pager";
 import { ResetLink } from "@/components/admin/ResetLink";
-import { createResetLink, endTrial, extendTrial, openAsMerchant, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
+import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, openAsMerchant, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
+import { accessOf, fmtDateRiyadh, monthsText } from "@/lib/access";
+import { CodeMaker } from "@/components/admin/CodeMaker";
 
 export const metadata: Metadata = { title: "تاجر" };
 
@@ -29,7 +31,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const m = await db.merchant.findUnique({ where: { id } });
   if (!m) notFound();
-  const [cards, customers, issued, scans, managers, locations, lastScan, sends, audit] = await Promise.all([
+  const [cards, customers, issued, scans, managers, locations, lastScan, sends, audit, requests] = await Promise.all([
     db.card.findMany({ where: { merchantId: id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, type: true, status: true, slug: true, _count: { select: { customerCards: true } } } }),
     db.customer.count({ where: { merchantId: id } }),
     db.customerCard.count({ where: { card: { merchantId: id } } }),
@@ -39,10 +41,18 @@ export default async function MerchantPage({ params, searchParams }: { params: P
     db.transaction.findFirst({ where: { merchantId: id, test: false }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     db.outboxLog.findMany({ where: { merchantId: id }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, channel: true, to: true, subject: true, status: true, createdAt: true } }),
     db.adminAudit.findMany({ where: { target: id }, orderBy: { createdAt: "desc" }, take: 10 }),
+    db.subscriptionRequest.findMany({ where: { merchantId: id }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
   const staff = await db.manager.findMany({ where: { merchantId: id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, phone: true, active: true, location: { select: { name: true } } } });
   const st = merchantStatus(m);
   const eff = effectivePlan(m);
+  const acc = accessOf(m);
+  const accText =
+    acc.state === "trial" ? `تجربة حتى ${fmtDateRiyadh(acc.endsAt)}`
+    : acc.state === "paid" ? (acc.endsAt ? `مشترك حتى ${fmtDateRiyadh(acc.endsAt)}` : "مشترك بلا تاريخ انتهاء")
+    : acc.state === "grace" ? `${acc.was === "trial" ? "انتهت التجربة" : "انتهى الاشتراك"} في ${fmtDateRiyadh(acc.endedAt)} · يتوقف في ${fmtDateRiyadh(acc.lockAt)}`
+    : `متوقف منذ انتهاء ${acc.was === "trial" ? "التجربة" : "الاشتراك"}${acc.endedAt ? ` (${fmtDateRiyadh(acc.endedAt)})` : ""}`;
+  const REQ: Record<string, string> = { new: "جديد", contacted: "تم التواصل", paid: "مدفوع", declined: "مرفوض" };
   const create = createResetLink.bind(null, id);
 
   return (
@@ -103,40 +113,97 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         </form>
       </section>
 
-      <section className="box mt-4">
-        <h2 className="h2">الباقة والتجربة</h2>
+      <section className="box mt-4" data-testid="admin-subscription">
+        <h2 className="h2">الاشتراك</h2>
         <p className="sub">
-          الباقة المختارة: {getPlan(m.plan).name} · المطبَّق الآن: {eff.name}
-          {m.trial && m.trialEndsAt ? <> · نهاية التجربة <bdi className="en">{dt(m.trialEndsAt)}</bdi></> : null}
+          {accText} · الباقة المطبَّقة الآن: {eff.name}
+          {!m.trial ? ` · باقة الاشتراك: ${getPlan(m.plan).name}` : ""}
         </p>
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <form action={setPlan} className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="id" value={m.id} />
-            <div>
-              <label className="lb" htmlFor="pl">تغيير الباقة (مشترك، ينهي التجربة)</label>
-              <select id="pl" name="plan" defaultValue={m.plan} className="inp">
-                {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.nameEn})</option>)}
-              </select>
-            </div>
-            <button className="btn">حفظ الباقة</button>
-          </form>
-          <div className="flex flex-wrap items-end gap-2">
-            <form action={extendTrial} className="flex items-end gap-2">
+        <div className="mt-3 grid gap-5 lg:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-semibold text-navy">تفعيل بعد الدفع</h3>
+            <p className="sub !mt-0.5">تُضاف المدة إلى ما تبقى للتاجر (من التجربة أو الاشتراك الحالي). «بلا انتهاء» للحسابات الخاصة فقط.</p>
+            <form action={activateMerchant} className="mt-2 flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={m.id} />
               <div>
-                <label className="lb" htmlFor="td">تمديد التجربة (أيام)</label>
-                <input id="td" name="days" type="number" min={1} max={365} defaultValue={7} className="inp en w-24" />
+                <label className="lb" htmlFor="ac-plan">الباقة</label>
+                <select id="ac-plan" name="plan" defaultValue={requests[0]?.plan ?? m.plan} className="inp">
+                  {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.nameEn})</option>)}
+                </select>
               </div>
-              <button className="btn btn-am">تمديد</button>
+              <div>
+                <label className="lb" htmlFor="ac-months">المدة</label>
+                <select id="ac-months" name="months" defaultValue={String(requests[0]?.months ?? 12)} className="inp">
+                  {[1, 3, 6, 12, 24].map((n) => <option key={n} value={n}>{monthsText(n)}</option>)}
+                  <option value="0">بلا انتهاء</option>
+                </select>
+              </div>
+              <button className="btn btn-am">تفعيل الآن</button>
             </form>
-            {m.trial && m.trialEndsAt && m.trialEndsAt > new Date() && (
-              <form action={endTrial}>
-                <input type="hidden" name="id" value={m.id} />
-                <button className="btn btn-white">إنهاء التجربة الآن</button>
-              </form>
-            )}
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-navy">أو أرسل له رمز تفعيل</h3>
+            <p className="sub !mt-0.5">يُدخله التاجر في الإعدادات ← الباقة والاشتراك. يعمل على هذا الحساب فقط.</p>
+            <div className="mt-2"><CodeMaker merchantId={m.id} plan={requests[0]?.plan ?? m.plan} months={requests[0]?.months ?? 12} compact /></div>
           </div>
         </div>
+        <div className="mt-5 grid gap-4 border-t border-line pt-4 md:grid-cols-2">
+          {m.trial ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <form action={extendTrial} className="flex items-end gap-2">
+                <input type="hidden" name="id" value={m.id} />
+                <div>
+                  <label className="lb" htmlFor="td">تمديد التجربة (أيام)</label>
+                  <input id="td" name="days" type="number" min={1} max={365} defaultValue={7} className="inp en w-24" />
+                </div>
+                <button className="btn btn-white">تمديد</button>
+              </form>
+              {acc.state === "trial" && (
+                <form action={endTrial}>
+                  <input type="hidden" name="id" value={m.id} />
+                  <button className="btn btn-white">إنهاء التجربة الآن</button>
+                </form>
+              )}
+            </div>
+          ) : (
+            <>
+              <form action={setPlan} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="id" value={m.id} />
+                <div>
+                  <label className="lb" htmlFor="pl">تغيير الباقة (يبقى تاريخ الانتهاء)</label>
+                  <select id="pl" name="plan" defaultValue={m.plan} className="inp">
+                    {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.nameEn})</option>)}
+                  </select>
+                </div>
+                <button className="btn btn-white">حفظ الباقة</button>
+              </form>
+              {(acc.state === "paid" || acc.state === "grace") && (
+                <details>
+                  <summary className="cursor-pointer text-sm text-bad">إنهاء الاشتراك الآن…</summary>
+                  <p className="sub">للإلغاء أو الاسترداد: ينتهي الاشتراك الآن، ثم مهلة 3 أيام، ثم يتوقف الحساب.</p>
+                  <form action={endSubscription} className="mt-2">
+                    <input type="hidden" name="id" value={m.id} />
+                    <button className="btn btn-danger">تأكيد إنهاء الاشتراك</button>
+                  </form>
+                </details>
+              )}
+            </>
+          )}
+        </div>
+        {requests.length > 0 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <h3 className="text-sm font-semibold text-navy">طلبات الاشتراك</h3>
+            <ul className="mt-1 space-y-1 text-[13px]">
+              {requests.map((r) => (
+                <li key={r.id}>
+                  <bdi className="en text-mut">{dt(r.createdAt)}</bdi> · باقة {getPlan(r.plan).name} · {monthsText(r.months)} · <span className="font-semibold">{REQ[r.status] ?? r.status}</span>
+                  {r.adminNote ? <span className="text-mut"> · {r.adminNote}</span> : null}
+                </li>
+              ))}
+            </ul>
+            <Link href="/admin/subscriptions" className="text-xs text-sea underline">كل الطلبات</Link>
+          </div>
+        )}
       </section>
 
       <section className="box mt-4">

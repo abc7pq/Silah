@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { notifyOwner } from "@/lib/notifyOwner";
+import { publicUrl } from "@/lib/publicUrl";
 import { db } from "@/lib/db";
 import { LEAD_ERRORS, saudiMobile } from "@/components/customer/lib";
 import { hitIp, tooMany } from "@/lib/rateLimit";
@@ -17,8 +19,10 @@ export async function POST(req: Request) {
   if (!name) return NextResponse.json({ error: LEAD_ERRORS.name, field: "name" }, { status: 400 });
   const phone = saudiMobile(String(b.phone ?? "").slice(0, 30));
   if (!phone) return NextResponse.json({ error: LEAD_ERRORS.phone, field: "phone" }, { status: 400 });
-  await db.lead.create({
+  const lead = await db.lead.create({
     data: { name, phone, business: String(b.business ?? "").slice(0, 120), city: String(b.city ?? "").slice(0, 60), cardType: String(b.cardType ?? "").slice(0, 20) },
   });
+  // the owner hears about it at once (Telegram, when configured) instead of only on /admin/leads
+  after(() => notifyOwner(["📞 طلب اتصال جديد", lead.name, lead.phone, [lead.business, lead.city].filter(Boolean).join(" · "), publicUrl("/admin/leads")].filter(Boolean).join("\n")));
   return NextResponse.json({ ok: true });
 }

@@ -22,6 +22,9 @@ model Merchant {
   plan            String    @default("business")
   trial           Boolean   @default(true)
   trialEndsAt     DateTime?
+  /// end of the paid subscription (trial = false). null = activated by the owner with no end date (showcase,
+  /// partners). Set only by the platform owner: a redeemed activation code or «تفعيل» on /admin (lib/access.ts).
+  paidUntil       DateTime?
   settings        String    @default("{}")
   apiKey          String    @default("")
   country         String    @default("SA")
@@ -57,6 +60,48 @@ model Merchant {
   automationRuns AutomationRun[]
   jobs           ScheduledJob[]
   authTokens     AuthToken[]
+  subRequests    SubscriptionRequest[]
+}
+
+/// «اطلب الاشتراك» from the merchant's dashboard: the platform owner calls back, takes payment privately, then activates
+/// the account (a code, or «تفعيل» on /admin/subscriptions). At most one open (new / contacted) request per merchant.
+model SubscriptionRequest {
+  id          String    @id @default(cuid())
+  merchantId  String
+  merchant    Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  plan        String
+  months      Int
+  phone       String
+  contactTime String    @default("")
+  note        String    @default("")
+  status      String    @default("new") // new | contacted | paid | declined
+  adminNote   String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  handledAt   DateTime?
+
+  @@index([status, createdAt])
+  @@index([merchantId])
+}
+
+/// One-time activation code made on /admin. Only the SHA-256 of the normalised code is stored (the code is shown once);
+/// `tail` is its last 4 characters for the list. A code bound to a merchant works only on that account.
+model ActivationCode {
+  id         String    @id @default(cuid())
+  codeHash   String    @unique
+  tail       String
+  plan       String
+  months     Int
+  merchantId String?
+  requestId  String?
+  note       String    @default("")
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+  usedBy     String?
+  revokedAt  DateTime?
+
+  @@index([createdAt])
 }
 
 model Card {

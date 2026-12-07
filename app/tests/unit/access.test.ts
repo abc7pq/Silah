@@ -1,0 +1,84 @@
+/**
+ * Account access and activation codes (lib/access.ts, round 13). Pure, no database.
+ *
+ *   npx tsx --conditions=react-server tests/unit/access.test.ts
+ */
+import { accessOf, addRiyadhMonths, extendPaidUntil, fmtDateRiyadh, formatCode, GRACE_DAYS, isLocked, LOCKED_PLAN, normalizeCode, planNow, priceFor } from "../../src/lib/access";
+import { getPlan } from "../../src/config/plans";
+import { checkRequest } from "../../src/lib/subscriptions";
+
+let failed = 0;
+let passed = 0;
+function check(name: string, ok: boolean, detail = "") {
+  if (ok) passed++;
+  else failed++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? `  — ${detail}` : ""}`);
+}
+
+const DAY = 864e5;
+const N = Date.parse("2026-12-08T09:00:00Z"); // 12:00 Riyadh
+const m = (o: { trial: boolean; trialEndsAt?: number | null; paidUntil?: number | null; plan?: string }) => ({
+  plan: o.plan ?? "business",
+  trial: o.trial,
+  trialEndsAt: o.trialEndsAt == null ? null : new Date(o.trialEndsAt),
+  paidUntil: o.paidUntil == null ? null : new Date(o.paidUntil),
+});
+
+// ---- states ----
+check("trial running", accessOf(m({ trial: true, trialEndsAt: N + 5 * DAY }), N).state === "trial");
+check("trial days left rounds up", (accessOf(m({ trial: true, trialEndsAt: N + 4.2 * DAY }), N) as { daysLeft: number }).daysLeft === 5);
+check("trial ended → grace", accessOf(m({ trial: true, trialEndsAt: N - DAY }), N).state === "grace");
+check("grace days left", (accessOf(m({ trial: true, trialEndsAt: N - DAY }), N) as { daysLeft: number }).daysLeft === GRACE_DAYS - 1);
+check("trial ended > grace → locked", accessOf(m({ trial: true, trialEndsAt: N - (GRACE_DAYS * DAY + 1) }), N).state === "locked");
+check("trial without end date is NOT endless (locked)", isLocked(m({ trial: true }), N));
+check("subscriber with no end date → paid forever", accessOf(m({ trial: false }), N).state === "paid" && !isLocked(m({ trial: false }), N + 3650 * DAY));
+check("subscriber running", accessOf(m({ trial: false, paidUntil: N + 40 * DAY }), N).state === "paid");
+check("subscription ended → grace", accessOf(m({ trial: false, paidUntil: N - 1 }), N).state === "grace");
+check("subscription ended long ago → locked", isLocked(m({ trial: false, paidUntil: N - 10 * DAY }), N));
+check("paidUntil is ignored during a trial", accessOf(m({ trial: true, trialEndsAt: N + DAY, paidUntil: N - 99 * DAY }), N).state === "trial");
+
+// ---- plan in force ----
+check("trial → Business", planNow(m({ trial: true, trialEndsAt: N + DAY, plan: "start" }), N).id === "business");
+check("trial grace → still Business", planNow(m({ trial: true, trialEndsAt: N - DAY, plan: "start" }), N).id === "business");
+check("paid → the activated plan", planNow(m({ trial: false, paidUntil: N + DAY, plan: "grow" }), N).id === "grow");
+check("paid grace → the activated plan", planNow(m({ trial: false, paidUntil: N - DAY, plan: "grow" }), N).id === "grow");
+check("locked → no features, no limits", planNow(m({ trial: false, paidUntil: N - 9 * DAY, plan: "business" }), N) === LOCKED_PLAN && LOCKED_PLAN.features.length === 0 && LOCKED_PLAN.limits.cards === 0);
+
+// ---- extending ----
+const ymd = (d: Date) => fmtDateRiyadh(d);
+check("+1 month from now ends at the end of that Riyadh day", addRiyadhMonths(N, 1).toISOString() === "2027-01-08T20:59:59.999Z", addRiyadhMonths(N, 1).toISOString());
+check("31 Jan + 1 month = 28 Feb", ymd(addRiyadhMonths(Date.parse("2027-01-31T12:00:00+03:00"), 1)) === "28/02/2027");
+check("late evening UTC is already the next Riyadh day", ymd(addRiyadhMonths(Date.parse("2026-12-31T22:30:00Z"), 1)) === "01/02/2027");
+check("+12 months", ymd(addRiyadhMonths(N, 12)) === "08/12/2027");
+check("paying during the trial keeps the trial days", ymd(extendPaidUntil(m({ trial: true, trialEndsAt: N + 10 * DAY }), 3, N)) === "18/03/2027");
+check("renewing early adds to the current end", ymd(extendPaidUntil(m({ trial: false, paidUntil: Date.parse("2027-02-01T20:59:59.999Z") }), 12, N)) === "01/02/2028");
+check("renewing after it ended starts today", ymd(extendPaidUntil(m({ trial: false, paidUntil: N - 2 * DAY }), 1, N)) === "08/01/2027");
+check("no-end subscriber given months starts today", ymd(extendPaidUntil(m({ trial: false }), 6, N)) === "08/06/2027");
+
+// ---- codes ----
+check("normalize: prefix, dashes, lower case", normalizeCode("slh-abcd-efgh") === "ABCDEFGH");
+check("normalize: spaces and no prefix", normalizeCode("  abcd efgh ") === "ABCDEFGH");
+check("normalize: Arabic-Indic digits", normalizeCode("SLH-٢٣٤٥-٦٧٨٩") === "23456789");
+check("normalize: confusable characters refused (0, O, 1, I, L)", normalizeCode("SLH-ABC0-EFGH") === "" && normalizeCode("ABCDEFGO") === "" && normalizeCode("ABCDEFG1") === "" && normalizeCode("ABCDEFGL") === "");
+check("normalize: wrong length refused", normalizeCode("SLH-ABCD-EFG") === "" && normalizeCode("ABCDEFGHJ") === "");
+check("format", formatCode("ABCDEFGH") === "SLH-ABCD-EFGH");
+check("round trip", normalizeCode(formatCode("XY23ZW45")) === "XY23ZW45");
+
+// ---- request form ----
+const ok = checkRequest({ plan: "grow", months: 6, phone: "0551234567", contactTime: "مساءً (4–9)", note: "  فرعان  " });
+check("request: valid", ok.ok && ok.data.phone === "+966551234567" && ok.data.note === "فرعان", JSON.stringify(ok));
+const badPhone = checkRequest({ plan: "grow", months: 6, phone: "12345", contactTime: "", note: "" });
+check("request: bad phone names the field", !badPhone.ok && badPhone.field === "phone");
+const badMonths = checkRequest({ plan: "grow", months: 2, phone: "0551234567", contactTime: "", note: "" });
+check("request: only 3 / 6 / 12 months", !badMonths.ok && badMonths.field === "months");
+const badPlan = checkRequest({ plan: "gold", months: 3, phone: "0551234567", contactTime: "", note: "" });
+check("request: unknown plan", !badPlan.ok && badPlan.field === "plan");
+const oddTime = checkRequest({ plan: "start", months: 3, phone: "0551234567", contactTime: "<script>", note: "" });
+check("request: unknown contact time falls back", oddTime.ok && oddTime.data.contactTime === "أي وقت");
+
+// ---- prices ----
+check("price: 3 months at the monthly rate", priceFor(getPlan("start"), 3) === getPlan("start").priceMonthly * 3);
+check("price: 12 months at the yearly rate", priceFor(getPlan("grow"), 12) === getPlan("grow").priceYearly * 12);
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

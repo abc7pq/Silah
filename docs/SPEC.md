@@ -15,7 +15,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Email / SMS / HTTP / Meta sends are **log-only** (`OutboxLog` + server console, `src/lib/outbox.ts`). Choice: a visible audit trail instead of a mock provider. Push is **really delivered** (Web Push / VAPID, `src/lib/webpush.ts`, round 2) and logged with its outcome.
 - [x] Background scheduler (`src/instrumentation.ts` → `src/lib/scheduler.ts`, every 60 s, round 2): due jobs, parked automation waits, push rules, scheduled pushes, promotion pushes, birthday / scheduled triggers. `SCHEDULER_DISABLED=1` turns it off; it never starts inside `next build`.
 - [x] Public password endpoints (owner login, scanner login, kiosk exit, sign-up, landing leads) are rate limited (`src/lib/rateLimit.ts`; the client address is read from the right end of `x-forwarded-for`, `TRUSTED_PROXY_HOPS`, round 6); `AUTH_SECRET` is required in production and session cookies are `secure` there.
-- [x] No real payments
+- [x] No real payments: manual subscriptions (round 13): trial → «اطلب الاشتراك» → owner activates (code or `/admin`); 3 grace days, then the account locks
 - [x] `npm run build` passes (see §12)
 
 ## 1. Landing page (LANDING-SPEC v1 + v2)
@@ -152,8 +152,8 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Locations: geo-push badge, plan quota, add form (active, name, address search, lat/lng, Leaflet map with draggable pin + radius 50–1000 m, card chips, message), edit / delete / toggle, lock-screen preview "على iPhone فقط"
 - [x] Geo-push on iPhone through the Apple pass (`locations` + `relevantText` from the card's assigned locations); not available on Google Wallet or the web card
 - [x] Managers: scanner-app link, CSV report, add / edit modal (phone, password eye, repeat, location, notes, log-only access email), status toggle, delete, search, sort, pager
-- [x] Settings: plan (choose plan; the trial-extension button was removed in round 6), personal, integrations (API key), services (connect test providers), webhooks (add, toggle, events, log-only "send test"), RFM, notifications
-- [~] Payments: plan switch only, no checkout; account self-delete, avatar upload and the integrations apps table are marked "قريباً"
+- [x] Settings: plan and subscription (status, subscribe request, activation code; no self-service plan switch since round 13), personal, integrations (API key), services (connect test providers), webhooks (add, toggle, events, log-only "send test"), RFM, notifications
+- [~] Payments: none online; manual activation by the owner (round 13); account self-delete, avatar upload and the integrations apps table are marked "قريباً"
 - [~] Public REST API: an API key is shown, but no endpoints are documented yet
 
 ## 11. Seed data

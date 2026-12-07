@@ -100,7 +100,7 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 ## 08 Settings (`08-settings-plan.jpg`, `08-settings-rfm.jpg`, `08-settings-services.jpg`)
 | Gap | Plan | Status |
 | --- | --- | --- |
-| Payments / Buy | 🟡 No real payments: plan switch only (the trial-extension button was removed in round 6, A7) | 🟡 |
+| Payments / Buy | 🟡 No online payments by design (round 13): subscribe request → owner activates with a code or on `/admin` | 🟡 |
 | Services connect cards | Test-mode connect stored in settings; sends are log-only | ✅ |
 | RFM 9 segments editor | Already in v1 | ✅ |
 

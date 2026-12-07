@@ -15,6 +15,7 @@ import { publicOrigin } from "@/lib/publicUrl";
 import { recordConsents, type ConsentInput } from "@/lib/consent";
 import { hasFeature } from "@/lib/limits";
 import { jsonBody } from "@/lib/http";
+import { isLocked, JOIN_LOCKED } from "@/lib/access";
 
 const TEST_LIMIT = 10;
 const PHOTO_MAX = 400_000; // data URL chars (client resizes to ~256px)
@@ -142,6 +143,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   }
 
   // ---- limits ----
+  // the business's trial / subscription is over (lib/access.ts): customers keep the cards they have (the returning-
+  // customer path above still answers), but no new card is issued until the account is activated again
+  const acct = await db.merchant.findUnique({ where: { id: card.merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true } });
+  if (!acct || isLocked(acct)) return err(JOIN_LOCKED, 403);
   const issued = await db.customerCard.count({ where: { cardId: card.id } });
   if (card.status !== "active" && issued >= TEST_LIMIT)
     return err(`هذه البطاقة ما زالت في الوضع التجريبي، وقد صدرت منها ${TEST_LIMIT} بطاقات تجريبية (الحد الأقصى). يجب على النشاط التجاري تفعيل البطاقة من لوحة التحكم لإصدار المزيد.`, 403);
@@ -226,7 +231,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   if (welcome) st = { ...st, ...welcome };
   const ref = referralCfg(cfg);
   // referral rewards are a Grow+ feature: after a downgrade the saved settings stay but nothing is paid
-  const owner = referrer && ref.enabled && ref.onIssue ? await db.merchant.findUnique({ where: { id: card.merchantId }, select: { plan: true, trial: true, trialEndsAt: true } }) : null;
+  const owner = referrer && ref.enabled && ref.onIssue ? await db.merchant.findUnique({ where: { id: card.merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } }) : null;
   // no referral payout for a card issued on someone else's behalf (viaSms): a referral link plus other people's phone
   // numbers must not farm stamps
   const refOnIssue = !viaSms && !!referrer && ref.enabled && ref.onIssue && !!owner && hasFeature(owner, "referral");

@@ -59,7 +59,7 @@ export default async function AdminHome() {
     db.merchant.count(),
     db.merchant.count({ where: { createdAt: { gte: d7 } } }),
     db.merchant.count({ where: { trial: true, trialEndsAt: { gt: nowD }, suspendedAt: null } }),
-    db.merchant.count({ where: { trial: false, suspendedAt: null } }),
+    db.merchant.count({ where: { trial: false, suspendedAt: null, OR: [{ paidUntil: null }, { paidUntil: { gt: nowD } }] } }),
     db.merchant.count({ where: { suspendedAt: { not: null } } }),
     db.card.count(),
     db.card.count({ where: { status: "active" } }),
@@ -73,7 +73,7 @@ export default async function AdminHome() {
     db.transaction.count({ where: { ...scans, createdAt: { gte: today } } }),
     db.lead.count({ where: { handledAt: null } }),
     db.outboxLog.groupBy({ by: ["channel"], where: { createdAt: { gte: d30 } }, _count: { _all: true } }),
-    db.merchant.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, companyName: true, email: true, createdAt: true, trial: true, trialEndsAt: true, suspendedAt: true } }),
+    db.merchant.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, companyName: true, email: true, createdAt: true, trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } }),
     db.lead.findMany({ where: { handledAt: null }, orderBy: { createdAt: "desc" }, take: 6 }),
   ]);
   const ended = merchants - onTrial - paying - suspended;
@@ -89,7 +89,7 @@ export default async function AdminHome() {
         <Kpi label="كل التجار" value={merchants} sub={`+${num(merchants7)} خلال 7 أيام`} href="/admin/merchants" />
         <Kpi label="في التجربة" value={onTrial} href="/admin/signups?f=trial" />
         <Kpi label="مشتركون" value={paying} href="/admin/merchants?status=paying" />
-        <Kpi label="انتهت تجربتهم" value={Math.max(0, ended)} href="/admin/signups?f=ended" />
+        <Kpi label="انتهت تجربتهم أو اشتراكهم" value={Math.max(0, ended)} href="/admin/merchants?status=ended" />
         <Kpi label="موقوفون" value={suspended} href="/admin/merchants?status=suspended" />
       </div>
 

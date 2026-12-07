@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { CURRENCY, FEATURE_LIST, limitText, maxYearlySaving, PLACEHOLDER_NOTE, PLANS, PRICES_ARE_PLACEHOLDER, type PlanId } from "@/config/plans";
-import { choosePlan } from "../actions";
+import { SubscribeForm, type PendingRequest } from "@/components/billing/SubscribeForm";
+import { CodeForm } from "@/components/billing/CodeForm";
 
 export type Period = "monthly" | "yearly";
 
@@ -22,10 +23,12 @@ const money = (n: number) => new Intl.NumberFormat("en-US").format(n);
 /**
  * The three plans with a monthly / yearly switch (same structure as the reference): price (placeholder SAR), the
  * three limits, then ⊕ included / ⊖ not included in FEATURE_LIST order. `current` is the plan in force now (Business
- * during the trial); `chosen` is the plan on file (what applies after the trial).
+ * during the trial). There is no online payment: «اطلب هذه الباقة» fills the subscribe request form below it, the
+ * platform owner calls back, and the account is activated with a code (the form next to it) or from /admin.
  */
-export function PlanGrid({ current, chosen, trialActive, period: initial }: { current: PlanId; chosen: PlanId; trialActive: boolean; period: Period }) {
+export function PlanGrid({ current, trialActive, period: initial, phone, pending }: { current: PlanId; trialActive: boolean; period: Period; phone: string; pending: PendingRequest }) {
   const [period, setPeriod] = useState<Period>(initial);
+  const [pick, setPick] = useState<{ plan: string; months: number; key: number }>({ plan: pending?.plan ?? current, months: pending?.months ?? (initial === "yearly" ? 12 : 3), key: 0 });
   const yearly = period === "yearly";
   const saving = maxYearlySaving();
   return (
@@ -56,13 +59,12 @@ export function PlanGrid({ current, chosen, trialActive, period: initial }: { cu
       </div>
       {trialActive && (
         <p className="mb-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink" data-testid="trial-note">
-          أنت في التجربة المجانية: كل مزايا باقة الأعمال متاحة لك الآن. بعد انتهائها تعمل الباقة التي تختارها هنا.
+          أنت في التجربة المجانية: كل مزايا باقة الأعمال متاحة لك الآن. لتستمر بعد انتهائها اطلب الباقة التي تناسبك، وسنتواصل معك. إن اشتركت قبل نهاية التجربة تُضاف أيامها المتبقية إلى اشتراكك.
         </p>
       )}
       <div className="grid gap-3.5 md:grid-cols-3">
         {PLANS.map((p) => {
           const isCurrent = p.id === current;
-          const isChosen = !trialActive && p.id === chosen;
           const price = yearly ? p.priceYearly : p.priceMonthly;
           return (
             <div key={p.id} className={`box flex flex-col ${isCurrent ? "border-navy ring-2 ring-navy/15" : ""}`} data-testid={`plan-${p.id}`} aria-current={isCurrent ? "true" : undefined}>
@@ -104,20 +106,25 @@ export function PlanGrid({ current, chosen, trialActive, period: initial }: { cu
                   );
                 })}
               </ul>
-              <form action={choosePlan} className="mt-auto">
-                <input type="hidden" name="plan" value={p.id} />
-                <input type="hidden" name="period" value={period} />
-                <button className={`btn w-full ${isChosen ? "" : "btn-am"}`} disabled={isChosen} data-testid={`choose-${p.id}`}>
-                  {isChosen ? "باقتك الحالية" : trialActive && p.id === chosen ? "تأكيد هذه الباقة" : "اختر هذه الباقة"}
-                </button>
-              </form>
+              <button
+                type="button"
+                className={`btn mt-auto w-full ${isCurrent && !trialActive ? "" : "btn-am"}`}
+                onClick={() => setPick((x) => ({ plan: p.id, months: yearly ? 12 : 3, key: x.key + 1 }))}
+                data-testid={`choose-${p.id}`}
+              >
+                {isCurrent && !trialActive ? "تجديد هذه الباقة" : "اطلب هذه الباقة"}
+              </button>
             </div>
           );
         })}
       </div>
       <p className="sub mt-3">
-        الأسعار بالريال السعودي ومبدئية (عليها علامة «{PLACEHOLDER_NOTE}») حتى تُعتمد الأسعار النهائية. الدفع غير مفعّل في هذه النسخة: اختيار الباقة يحفظها فقط ولا يُخصم أي مبلغ.
+        الأسعار بالريال السعودي{PRICES_ARE_PLACEHOLDER ? ` ومبدئية (عليها علامة «${PLACEHOLDER_NOTE}») حتى تُعتمد الأسعار النهائية` : ""}. لا يوجد دفع داخل صِلة: أرسل طلب الاشتراك وسنتواصل معك لإكماله.
       </p>
+      <div className="mt-4 grid items-start gap-3.5 lg:grid-cols-[3fr_2fr]">
+        <SubscribeForm key={pick.key} plan={pick.plan} months={pick.months} phone={phone} pending={pending} focusKey={pick.key} />
+        <CodeForm />
+      </div>
     </section>
   );
 }

@@ -7,13 +7,14 @@ const ITEMS = [
   { href: "/admin", label: "نظرة عامة" },
   { href: "/admin/merchants", label: "التجار" },
   { href: "/admin/customers", label: "العملاء" },
+  { href: "/admin/subscriptions", label: "الاشتراكات" },
   { href: "/admin/leads", label: "طلبات الاتصال" },
   { href: "/admin/signups", label: "التسجيلات والتجارب" },
   { href: "/admin/sends", label: "سجل الإرسال" },
   { href: "/admin/audit", label: "سجل الإدارة" },
 ];
 
-export function AdminNav({ email, openLeads }: { email: string; openLeads: number }) {
+export function AdminNav({ email, openLeads, openSubs }: { email: string; openLeads: number; openSubs: number }) {
   const path = usePathname();
   const router = useRouter();
   async function logout() {
@@ -42,6 +43,7 @@ export function AdminNav({ email, openLeads }: { email: string; openLeads: numbe
             <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={`chip ${on ? "chip-on" : ""}`}>
               {it.label}
               {it.href === "/admin/leads" && openLeads > 0 && <span className="bd bd-red en">{openLeads}</span>}
+              {it.href === "/admin/subscriptions" && openSubs > 0 && <span className="bd bd-red en">{openSubs}</span>}
             </Link>
           );
         })}

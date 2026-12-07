@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 11**, 2026-12-07; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 13**, manual subscriptions, 2026-12-08; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -57,7 +57,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - `src/lib/automations.ts`;
   - `src/lib/wallet/*`;
   - `src/lib/rateLimit.ts`, `src/lib/serialGuard.ts`;
-  - `src/lib/admin.ts`.
+  - `src/lib/admin.ts`;
+  - `src/lib/access.ts` (trial / paid / grace / locked) and `src/lib/subscriptions.ts` (requests, codes, `activate()`).
 
 ## 4. Production
 
@@ -108,18 +109,21 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - Features: merchants, sign-ups, leads, sends, audit log, all customers, suspend, set passwords, edit details, staff,
     "open dashboard as merchant", sign out everywhere.
   - Set up with `npm run admin:setup`. Pages are dynamic, so an env change needs only a restart.
-- **Production data:** one showcase merchant (landing «جرّبها» cards) and very few real customer cards. Test merchants
+- **Production data:** one showcase merchant (landing «جرّبها» cards) and very few real customer cards. The showcase
+  has `trial = false` and `paidUntil = null` (active with no end date): keep it that way, or its join pages stop issuing. Test merchants
   (`@silah.test`) must always be swept after tests.
 - **Real vs stub:**
   - Real: push, scheduler, wallets.
   - Log only (`OutboxLog`): e-mail, SMS, HTTP, Meta.
-  - Stub: payments; `choosePlan` switches plans without paying.
+  - No online payments by design (round 13): trial → «اطلب الاشتراك» → the owner activates on `/admin/subscriptions`
+    or with a one-time code. 3 grace days after an end, then the account locks (`src/lib/access.ts`).
 
 ## 6. Open items (owner-dependent or recorded, not started)
 
 - A separate **development database**. The PC points at production today, hence the guards in §7.
 - Prisma 7 upgrade, which also clears the CLI's `npm audit` highs.
-- Alerting (owner said skip for now; don't re-ask unless something changes).
+- Alerting (owner said skip for now; don't re-ask unless something changes). Owner alerts for leads and subscribe
+  requests exist on Telegram once the owner creates the bot (DEPLOY.md › Owner alerts).
 - From round 11 (`CHANGES-ROUND11.md` §4):
   - automation idempotency on job re-runs;
   - plan limits can be exceeded by one under a race;

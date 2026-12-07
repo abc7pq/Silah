@@ -144,6 +144,24 @@ is written to `AdminAudit` and shown on «سجل الإدارة».
 Suspending a merchant blocks their dashboard and scanner (owner and staff, sessions end at once); their customers'
 cards, wallet passes and join page keep working.
 
+**Subscriptions (round 13).** «الاشتراكات» lists the merchants' subscribe requests. Call back, take payment outside
+Silah, then press «دفع — فعّل الآن» or make a code (shown once, with a WhatsApp message to copy). The merchant page has
+the same controls plus «تغيير الباقة» (keeps the end date) and «إنهاء الاشتراك الآن». A trial or subscription that
+ends gets 3 grace days, then the account locks until it is activated again (`src/lib/access.ts`).
+
+## Owner alerts (Telegram)
+
+New leads, subscribe requests and redeemed codes are sent to the owner on Telegram when two values are set; without
+them nothing is sent and `/admin/subscriptions` says so.
+
+1. In Telegram, open @BotFather → `/newbot` → pick a name → copy the token it gives.
+2. Send any message to the new bot, then open `https://api.telegram.org/bot<token>/getUpdates` in a browser and copy
+   `chat.id` from the answer.
+3. On the server: `sudo -u silah -H nano /opt/silah/repo/app/.env.local`, add `TELEGRAM_BOT_TOKEN=…` and
+   `TELEGRAM_CHAT_ID=…`, then `sudo systemctl restart silah` (server-side values: a restart is enough).
+
+The token is a secret like the others: never in the repo or in chat.
+
 ## Running the test suites against the production database
 
 Every query from a developer PC to Frankfurt costs hundreds of milliseconds (570 ms measured from the owner's PC), which

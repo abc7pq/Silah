@@ -91,13 +91,13 @@ export function featureLabel(feature: FeatureKey): string {
 
 /**
  * Arabic upgrade prompt naming the plan that unlocks a feature:
- * «ميزة «برنامج الإحالة» متاحة في باقة النمو وما فوقها. انتقل إليها من الإعدادات ← الباقة لتفعيلها.»
+ * «ميزة «برنامج الإحالة» متاحة في باقة النمو وما فوقها. اطلبها من الإعدادات ← الباقة والاشتراك.»
  * Pure: safe in client components.
  */
 export function lockedMessage(feature: FeatureKey) {
   const p = minPlanFor(feature);
   const top = p.id === PLANS[PLANS.length - 1].id;
-  return `ميزة «${featureLabel(feature)}» متاحة في باقة ${p.name}${top ? "" : " وما فوقها"}. انتقل إليها من الإعدادات ← الباقة لتفعيلها.`;
+  return `ميزة «${featureLabel(feature)}» متاحة في باقة ${p.name}${top ? "" : " وما فوقها"}. اطلبها من الإعدادات ← الباقة والاشتراك.`;
 }
 
 /* ---------- plan limits (active cards / scanner logins / geo-push addresses) ---------- */

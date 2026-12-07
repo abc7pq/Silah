@@ -40,6 +40,7 @@ import { ALL_PRESETS, buildEvents, dueRules, isBirthdayToday, parseConfig, riyad
 import { audienceRows, cleanRules, recipientVars } from "@/components/messages/audience";
 import { parseAudience } from "@/components/messages/ops";
 import { hasFeature } from "./limits";
+import { isLocked } from "./access";
 import { merchantRfm } from "./rfm";
 
 export const RULE_EVAL_EVERY_MS = 15 * 60e3;
@@ -350,6 +351,9 @@ function parse(s: string): Record<string, unknown> {
 
 /* ------------------------------------------------------------------ jobs */
 async function runJob(kind: string, merchantId: string, p: Record<string, unknown>, attempt: number) {
+  // trial / subscription over and the grace days passed (lib/access.ts): queued sends are dropped, not retried
+  const acct = await db.merchant.findUnique({ where: { id: merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true } });
+  if (acct && isLocked(acct)) return;
   switch (kind) {
     case "push_send":
       return runPushSend(merchantId, p, attempt);
@@ -425,7 +429,7 @@ export async function createJobsDeduped(rows: JobRow[], o: { store?: JobStore; c
 /* ------------------------------------------------------------------ (c) push rules */
 /** Evaluate a merchant's enabled push rules and enqueue each due send once (dedupeKey rule/card/date). */
 export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs: number) {
-  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { id: true, companyName: true, name: true, plan: true, trial: true, trialEndsAt: true, settings: true } });
+  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { id: true, companyName: true, name: true, plan: true, trial: true, trialEndsAt: true, paidUntil: true, settings: true } });
   if (!m) return { enqueued: 0, due: 0, rules: 0 };
   // plan gates at send time: rules switched on during the trial (or before a downgrade) stop with the feature
   const kinds = [...(hasFeature(m, "auto_push") ? ["preset"] : []), ...(hasFeature(m, "custom_push") ? ["custom"] : [])];
@@ -750,7 +754,7 @@ export async function enqueueAutomationTriggers(now: Date, merchantId?: string) 
   const allowed = new Map<string, boolean>();
   for (const a of autos) {
     if (!allowed.has(a.merchantId)) {
-      const m = await db.merchant.findUnique({ where: { id: a.merchantId }, select: { plan: true, trial: true, trialEndsAt: true } });
+      const m = await db.merchant.findUnique({ where: { id: a.merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
       allowed.set(a.merchantId, !!m && hasFeature(m, "custom_push"));
     }
     if (!allowed.get(a.merchantId)) continue;
@@ -797,7 +801,7 @@ export async function enqueueAutomationTriggers(now: Date, merchantId?: string) 
 async function runAutomationTrigger(merchantId: string, p: Record<string, unknown>) {
   const a = await db.automation.findFirst({ where: { id: String(p.automationId ?? ""), merchantId } });
   if (!a || !a.enabled) return; // deleted / stopped since it was queued
-  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { plan: true, trial: true, trialEndsAt: true } });
+  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
   if (!m || !hasFeature(m, "custom_push")) return; // plan no longer includes automations
   const customerId = String(p.customerId ?? "");
   if (!(await db.customer.findFirst({ where: { id: customerId, merchantId }, select: { id: true } }))) return; // deleted / erased since

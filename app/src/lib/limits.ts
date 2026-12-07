@@ -1,21 +1,23 @@
 import { db } from "./db";
-import { getPlan, limitMessage, lockedMessage, TRIAL_PLAN, type FeatureKey, type LimitKind } from "@/config/plans";
+import { limitMessage, lockedMessage, type FeatureKey, type LimitKind } from "@/config/plans";
+import { accessOf, planNow, type AccessOwner } from "./access";
 import { defaultConfig } from "./cardModel";
 import type { CardType } from "@/config/cardTypes";
 
 export { limitMessage, lockedMessage };
 
-type PlanOwner = { plan: string; trial: boolean; trialEndsAt: Date | null };
+type PlanOwner = AccessOwner;
 
-/** Whole days left in the trial, or null when the merchant is not on a trial. */
-export function trialDaysLeft(m: { trial: boolean; trialEndsAt: Date | null }, now = Date.now()) {
-  return m.trial && m.trialEndsAt ? Math.max(0, Math.ceil((m.trialEndsAt.getTime() - now) / 864e5)) : null;
+/** Whole days left in the trial, or null when the merchant is not on a running trial. */
+export function trialDaysLeft(m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUntil">, now = Date.now()) {
+  const a = accessOf(m, now);
+  return a.state === "trial" ? a.daysLeft : null;
 }
 
-/** The plan whose limits and features apply now: Business during the free trial, otherwise the chosen plan. */
+/** The plan whose limits and features apply now (lib/access.ts): Business during the trial, the activated plan while
+ *  subscribed, nothing once the account is locked (trial / subscription over and the grace days passed). */
 export function effectivePlan(m: PlanOwner) {
-  if (m.trial && m.trialEndsAt && m.trialEndsAt > new Date()) return getPlan(TRIAL_PLAN);
-  return getPlan(m.plan);
+  return planNow(m);
 }
 
 /** null when one more card may be active, else the Arabic message naming the plan that raises the limit. */

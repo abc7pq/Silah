@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "التجار" };
 const STATUSES = [
   ["", "الكل"],
   ["trial", "في التجربة"],
-  ["ended", "انتهت التجربة"],
+  ["ended", "انتهت التجربة أو الاشتراك"],
   ["paying", "مشتركون"],
   ["suspended", "موقوفون"],
 ] as const;
@@ -38,8 +38,9 @@ export default async function Merchants({ searchParams }: { searchParams: Promis
     });
   }
   if (status === "trial") and.push({ trial: true, trialEndsAt: { gt: now }, suspendedAt: null });
-  if (status === "ended") and.push({ trial: true, OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: now } }], suspendedAt: null });
-  if (status === "paying") and.push({ trial: false, suspendedAt: null });
+  // ended = trial or subscription over (in its grace days or stopped); paying = subscription still running
+  if (status === "ended") and.push({ suspendedAt: null, OR: [{ trial: true, OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: now } }] }, { trial: false, paidUntil: { lte: now } }] });
+  if (status === "paying") and.push({ trial: false, suspendedAt: null, OR: [{ paidUntil: null }, { paidUntil: { gt: now } }] });
   if (status === "suspended") and.push({ suspendedAt: { not: null } });
   const where: Prisma.MerchantWhereInput = and.length ? { AND: and } : {};
   const [total, rows] = await Promise.all([
@@ -58,6 +59,7 @@ export default async function Merchants({ searchParams }: { searchParams: Promis
         plan: true,
         trial: true,
         trialEndsAt: true,
+        paidUntil: true,
         suspendedAt: true,
         createdAt: true,
         _count: { select: { cards: true, customers: true } },
