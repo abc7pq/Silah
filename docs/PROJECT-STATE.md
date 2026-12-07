@@ -46,8 +46,9 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); outgoing webhooks and Meta conversions also log-only. **No payments**: plans switch for free. Contact details / CR / VAT not filled. Terms and privacy are drafts |
 
 **Wallets**
-- **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. Publishing
-  approval requested 2026-12-06 and **under Google review**; until granted only the issuer's own accounts can save.
+- **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. **Publishing
+  access granted 2026-12-07** (Google's approval e-mail; console shows «تم منح الإذن بالوصول»): every customer can
+  save passes now. Both production loyalty classes are `approved`; the live save link answers 302 to Google.
 - **Apple Wallet:** connected on the VPS 2026-12-07. Pass Type ID `pass.win.silah.loyalty`, team `2AZD7872J5`;
   certificate **expires 2028-01-06** (renew from a new CSR on the same Pass Type ID, then `npm run wallet:install`).
   The PC keeps self-signed dev keys. (README still says Apple is pending; DEPLOY.md is authoritative.)
@@ -118,7 +119,7 @@ token valid 30 days; Prisma 7 upgrade pending.
    M1, M2, M5, M6, M7, M9 and L1-L11; lead notice once a channel exists.
 2. **Round 13, providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
    then e-mail verification (M6) and self-service deletion (M8).
-3. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review, Google publishing approval.
+3. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
 4. **Safety net:** separate test database, e2e on every push, basic error alerts.
 
 ## 7. Decisions

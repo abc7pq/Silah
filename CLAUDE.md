@@ -89,11 +89,13 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-07)
 
-- PC = GitHub = VPS at **`6f335ab`** (PR #2 merged and deployed).
-- **Google Wallet: live.**
+- PC = GitHub = VPS on `main` (PR #3 merged; check `git log -1` on each).
+- **Google Wallet: live for everyone since 2026-12-07.**
   - Issuer `3388000000023256076`, service account `silah-wallet@silah-wallet.iam.gserviceaccount.com`.
-  - **Publishing access requested 2026-12-06 and under review.** Until Google approves by e-mail, only test accounts can
-    save passes. Nothing needs to change on the server when it does.
+  - **Publishing access granted 2026-12-07** (console: «إذن النشر: تم منح الإذن بالوصول»). Every customer can save
+    passes, not just test accounts.
+  - New loyalty classes are inserted with `reviewStatus: "UNDER_REVIEW"` and Google approves them. Updates never send
+    `reviewStatus`, so an approved class stays approved. Both classes in production showed `approved` on 2026-12-07.
 - **Apple Wallet: live since 2026-12-07.**
   - Pass Type ID `pass.win.silah.loyalty`, team `2AZD7872J5`.
   - Certificate "Silah Pass" **expires 2028-01-06**. To renew: new CSR on the server, new certificate on the same Pass
@@ -115,7 +117,6 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 6. Open items (owner-dependent or recorded, not started)
 
-- The Google publishing approval e-mail.
 - A separate **development database**. The PC points at production today, hence the guards in §7.
 - Prisma 7 upgrade, which also clears the CLI's `npm audit` highs.
 - Alerting (owner said skip for now; don't re-ask unless something changes).
