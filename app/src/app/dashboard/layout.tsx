@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { Rail, SubBar, TopBar, Fab, BottomNav, type TopEvent } from "@/components/dash/Shell";
 import { OnboardingModal } from "@/components/dash/Onboarding";
 import { currentCardId } from "@/components/dashboard/cardFilter";
+import { impersonatedMerchantId } from "@/lib/admin";
+import { leaveMerchant } from "@/app/admin/(panel)/actions";
 
 // Dashboard home title; each section folder has its own layout.tsx with its own title (root template adds " — صِلة").
 export const metadata: Metadata = { title: { default: "لوحة التحكم", template: "%s — صِلة" } };
@@ -27,8 +29,17 @@ export default async function DashLayout({ children }: { children: React.ReactNo
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 12);
   const plan = effectivePlan(m);
+  // opened from /admin by the platform owner: say so, with a way back (the session itself is a normal owner session)
+  const viewedByAdmin = (await impersonatedMerchantId()) === m.id;
   return (
     <div className="hc min-h-screen bg-canvas">
+      {viewedByAdmin && (
+        <form action={leaveMerchant} className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-3 bg-amber px-4 py-2 text-[13px] font-semibold text-navy">
+          <input type="hidden" name="id" value={m.id} />
+          <span>أنت تتصفح لوحة «{m.companyName || m.name}» من إدارة المنصة. كل ما تفعله هنا يُنفَّذ على حسابه فعلًا.</span>
+          <button className="btn !py-1">العودة إلى الإدارة</button>
+        </form>
+      )}
       <a href="#dash-content" className="skip-link">الانتقال إلى المحتوى</a>
       <TopBar
         company={m.companyName}

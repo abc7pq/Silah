@@ -8,7 +8,7 @@ import { effectivePlan } from "@/lib/limits";
 import { dt, merchantStatus, num, one } from "@/components/admin/fmt";
 import { Notice } from "@/components/admin/Pager";
 import { ResetLink } from "@/components/admin/ResetLink";
-import { createResetLink, endTrial, extendTrial, setPlan, suspendMerchant, unsuspendMerchant } from "../../actions";
+import { createResetLink, endTrial, extendTrial, openAsMerchant, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
 
 export const metadata: Metadata = { title: "تاجر" };
 
@@ -40,6 +40,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
     db.outboxLog.findMany({ where: { merchantId: id }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, channel: true, to: true, subject: true, status: true, createdAt: true } }),
     db.adminAudit.findMany({ where: { target: id }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
+  const staff = await db.manager.findMany({ where: { merchantId: id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, phone: true, active: true, location: { select: { name: true } } } });
   const st = merchantStatus(m);
   const eff = effectivePlan(m);
   const create = createResetLink.bind(null, id);
@@ -51,7 +52,15 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         <h1 className="h1">{m.companyName || m.name || m.email}</h1>
         <span className={`bd ${st.tone}`}>{st.label}</span>
       </div>
-      <p className="sub en">{m.email}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-3">
+        <p className="sub en !mt-0">{m.email}</p>
+        {!m.suspendedAt && (
+          <form action={openAsMerchant}>
+            <input type="hidden" name="id" value={m.id} />
+            <button className="btn btn-am">فتح لوحة التاجر كأنك هو</button>
+          </form>
+        )}
+      </div>
       <div className="mt-4"><Notice done={one(sp.done)} /></div>
       {m.suspendedAt && (
         <p className="mb-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
@@ -81,6 +90,18 @@ export default async function MerchantPage({ params, searchParams }: { params: P
           <Row k="الفروع">{num(locations)}</Row>
         </section>
       </div>
+
+      <section className="box mt-4">
+        <h2 className="h2">تعديل البيانات</h2>
+        <form action={updateMerchant} className="mt-1 grid gap-x-3 md:grid-cols-4">
+          <input type="hidden" name="id" value={m.id} />
+          <div><label className="lb" htmlFor="ed-email">البريد (اسم الدخول)</label><input id="ed-email" name="email" type="email" dir="ltr" defaultValue={m.email} required className="inp en" /></div>
+          <div><label className="lb" htmlFor="ed-name">الاسم</label><input id="ed-name" name="name" defaultValue={m.name} className="inp" /></div>
+          <div><label className="lb" htmlFor="ed-co">النشاط</label><input id="ed-co" name="companyName" defaultValue={m.companyName} className="inp" /></div>
+          <div><label className="lb" htmlFor="ed-ph">الجوال</label><input id="ed-ph" name="phone" dir="ltr" defaultValue={m.phone} className="inp en" /></div>
+          <div className="mt-3 md:col-span-4"><button className="btn">حفظ البيانات</button></div>
+        </form>
+      </section>
 
       <section className="box mt-4">
         <h2 className="h2">الباقة والتجربة</h2>
@@ -120,8 +141,20 @@ export default async function MerchantPage({ params, searchParams }: { params: P
 
       <section className="box mt-4">
         <h2 className="h2">كلمة المرور</h2>
-        <p className="sub mb-3">صِلة لا ترسل البريد بعد، لذا أنشئ رابطًا هنا وأرسله للتاجر عبر واتساب. تغيير كلمة المرور يُنهي جلساته الأخرى.</p>
+        <p className="sub mb-3">كلمات المرور محفوظة مشفّرة ولا يمكن لأحد قراءتها. عيّن كلمة جديدة وأبلغ التاجر بها، أو أنشئ رابطًا يختار هو منه كلمته. أيٌّ منهما يُنهي جلساته المفتوحة.</p>
+        <form action={setMerchantPassword} className="mb-4 flex flex-wrap items-end gap-2">
+          <input type="hidden" name="id" value={m.id} />
+          <div>
+            <label className="lb" htmlFor="npw">كلمة مرور جديدة للمالك (8 أحرف على الأقل)</label>
+            <input id="npw" name="password" type="text" minLength={8} maxLength={200} required dir="ltr" autoComplete="off" className="inp en w-72" />
+          </div>
+          <button className="btn">تعيين كلمة المرور</button>
+        </form>
         <ResetLink create={create} />
+        <form action={signOutEverywhere} className="mt-4">
+          <input type="hidden" name="id" value={m.id} />
+          <button className="btn btn-white">إنهاء كل الجلسات (المالك والموظفين)</button>
+        </form>
       </section>
 
       <section className="box mt-4">
@@ -148,7 +181,46 @@ export default async function MerchantPage({ params, searchParams }: { params: P
       </section>
 
       <section className="mt-6">
-        <h2 className="h2 mb-2">البطاقات</h2>
+        <h2 className="h2 mb-2">الموظفون</h2>
+        <div className="overflow-x-auto">
+          <table className="tbl">
+            <thead><tr><th>الاسم</th><th>البريد / الجوال</th><th>الفرع</th><th>الحالة</th><th>كلمة مرور جديدة</th><th></th></tr></thead>
+            <tbody>
+              {staff.map((s) => (
+                <tr key={s.id}>
+                  <td className="font-semibold">{s.name}</td>
+                  <td><div className="en text-[12.5px]">{s.email}</div>{s.phone && <div className="en text-[11.5px] text-mut">{s.phone}</div>}</td>
+                  <td className="text-xs">{s.location?.name ?? "—"}</td>
+                  <td>{s.active ? <span className="bd bd-ok">نشط</span> : <span className="bd bd-gr">موقوف</span>}</td>
+                  <td>
+                    <form action={setManagerPassword} className="flex items-center gap-1.5">
+                      <input type="hidden" name="mid" value={m.id} />
+                      <input type="hidden" name="manager" value={s.id} />
+                      <input name="password" type="text" minLength={8} maxLength={200} required dir="ltr" autoComplete="off" aria-label={`كلمة مرور جديدة لـ ${s.name}`} className="inp en !w-40 !py-1.5 text-xs" />
+                      <button className="btn btn-gh !py-1.5">تعيين</button>
+                    </form>
+                  </td>
+                  <td>
+                    <form action={toggleManager}>
+                      <input type="hidden" name="mid" value={m.id} />
+                      <input type="hidden" name="manager" value={s.id} />
+                      <input type="hidden" name="active" value={s.active ? "0" : "1"} />
+                      <button className={s.active ? "btn btn-danger !py-1.5" : "btn btn-white !py-1.5"}>{s.active ? "إيقاف" : "تفعيل"}</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+              {!staff.length && <tr><td colSpan={6} className="text-center text-mut">لا موظفين</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="mt-6">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="h2">البطاقات</h2>
+          <Link href={`/admin/customers?m=${m.id}`} className="text-xs text-sea underline">عملاء هذا التاجر</Link>
+        </div>
         <div className="overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>الاسم</th><th>النوع</th><th>الحالة</th><th>صادرة</th><th>رابط الانضمام</th></tr></thead>

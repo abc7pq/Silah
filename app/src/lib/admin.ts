@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createHash, timingSafeEqual } from "crypto";
 import { db } from "./db";
-import { signFor } from "./auth";
+import { encodeToken, MERCHANT_COOKIE, SCANNER_COOKIE, SCANNER_OUT_COOKIE, signFor } from "./auth";
 import { clientIp } from "./rateLimit";
 
 /**
@@ -104,3 +104,40 @@ export const lastTotpStep = () => G.__silahAdminTotpStep;
 export const rememberTotpStep = (s: number) => {
   G.__silahAdminTotpStep = Math.max(s, G.__silahAdminTotpStep ?? 0);
 };
+
+/* ---------- open a merchant's dashboard as them ("impersonation") ---------- */
+
+/** Marks the dashboard session as opened from /admin: the dashboard shows a banner with a way back. */
+export const IMPERSONATE_COOKIE = "silah_admin_as";
+export const IMPERSONATE_MS = 2 * 60 * 60e3;
+
+/** Signs this browser into the merchant's dashboard for 2 hours (its own cookie, not a password login). */
+export async function startImpersonation(m: { id: string; sessionVersion: number }) {
+  const jar = await cookies();
+  const exp = Date.now() + IMPERSONATE_MS;
+  const opts = { httpOnly: true, sameSite: "lax" as const, secure: SECURE, path: "/", maxAge: IMPERSONATE_MS / 1000 };
+  jar.set(MERCHANT_COOKIE, encodeToken({ k: "m", id: m.id, mid: m.id, exp, v: m.sessionVersion }), opts);
+  jar.delete(SCANNER_COOKIE);
+  jar.delete(SCANNER_OUT_COOKIE);
+  const data = `${m.id}.${exp}`;
+  jar.set(IMPERSONATE_COOKIE, `${data}.${signFor("admin-as", data)}`, opts);
+}
+
+/** The merchant id being viewed from /admin, when this browser has both the marker and a valid admin session. */
+export async function impersonatedMerchantId(): Promise<string | null> {
+  const raw = (await cookies()).get(IMPERSONATE_COOKIE)?.value;
+  if (!raw) return null;
+  const [id, exp, sig] = raw.split(".");
+  if (!id || !exp || !sig || Number(exp) < Date.now()) return null;
+  const a = Buffer.from(sig);
+  const b = Buffer.from(signFor("admin-as", `${id}.${exp}`));
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  return (await currentAdmin()) ? id : null;
+}
+
+export async function stopImpersonation() {
+  const jar = await cookies();
+  jar.delete(MERCHANT_COOKIE);
+  jar.delete(SCANNER_COOKIE);
+  jar.delete(IMPERSONATE_COOKIE);
+}

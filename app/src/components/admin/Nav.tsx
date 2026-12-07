@@ -6,6 +6,7 @@ import { Logo } from "@/components/Brand";
 const ITEMS = [
   { href: "/admin", label: "نظرة عامة" },
   { href: "/admin/merchants", label: "التجار" },
+  { href: "/admin/customers", label: "العملاء" },
   { href: "/admin/leads", label: "طلبات الاتصال" },
   { href: "/admin/signups", label: "التسجيلات والتجارب" },
   { href: "/admin/sends", label: "سجل الإرسال" },
