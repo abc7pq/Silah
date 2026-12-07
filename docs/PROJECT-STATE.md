@@ -81,9 +81,9 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 - Suspend blocks the merchant's dashboard and scanner only; customer cards and passes keep working.
 - Migration `20261207120000_admin_area` (additive).
 - **Status 2026-12-07:** all three `ADMIN_*` lines are on the VPS and `/admin/login` worked at 12:47 UTC. PR #2 merged
-  ~13:00 UTC; confirm it is deployed (server commit = `main`) before relying on its features.
+  and **deployed at 13:06 UTC** (server at `6f335ab`; site, wallets and admin login checked, 0 journal warnings).
 - **Gotcha (why it 404'd):** pages built before the env existed were prerendered as 404. PR #2 made `/admin`
-  `force-dynamic`, so after it is deployed, `ADMIN_*` changes need only `sudo systemctl restart silah`.
+  `force-dynamic`, so `ADMIN_*` changes now need only `sudo systemctl restart silah`.
 
 ## 6. Open findings (QA report 2026-12-07)
 

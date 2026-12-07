@@ -6,6 +6,9 @@ node_modules/
 .next-*/
 *.tsbuildinfo
 
+# private Claude notes (this PC only)
+CLAUDE.local.md
+
 # secrets: env files anywhere, certificates
 .env*
 !.env.example
