@@ -1,17 +1,45 @@
 // The customer on a real phone: join -> push opt-in -> PWA card -> details, plus the full-screen barcode, the
 // home-screen install guide, the PWA head tags and the offline card. Runs on iPhone 15 (WebKit) and Pixel 7 (Chrome):
 //   npx playwright test tests/e2e/customer-phone.spec.ts --project=iphone15-webkit --project=pixel7 --trace off
-// Creates one customer per run on the demo merchant (name «اختبار ج4 …») and deletes it (and its outbox rows) afterwards.
+// Self-contained (round 11): a throw-away owner (@silah.test) with the seed's coffee stamp card — same template, same
+// join-form fields (name, e-mail, birthday) — and one customer card on it, all deleted afterwards with the merchant.
+// It used to borrow the demo merchant's `alrukn-stamps` card and a seeded customer, which production does not have.
 import { test, expect, type Page } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { getTemplate } from "../../src/config/templates";
+import { db, deleteCreated, signUp } from "./scanner-helpers";
 
-const db = new PrismaClient();
-const SLUG = "alrukn-stamps";
-// the serial of a seeded customer card on the demo stamp card: looked up, because the seed draws serials at random
-// (a hard-coded one only matched the database it was written against — round 9)
+let SLUG = "";
+/** serial of a customer card on that card: stable content for the layout checks */
 let DEMO = "";
-test.beforeAll(async () => {
-  DEMO = (await db.customerCard.findFirstOrThrow({ where: { card: { slug: SLUG }, status: "active" }, orderBy: { createdAt: "asc" }, select: { code: true } })).code;
+test.beforeAll(async ({ playwright }, info) => {
+  const req = await playwright.request.newContext({ baseURL: info.project.use.baseURL });
+  const o = await signUp(req, "phone", "نورة الحربي", "قهوة الرُّكن");
+  const m = await db.merchant.findUniqueOrThrow({ where: { email: o.email } });
+  const coffee = getTemplate("coffee-stamps")!.build("قهوة الرُّكن");
+  coffee.info.companyName = "قهوة الرُّكن";
+  SLUG = `e2e-phone-${Date.now()}-${Math.floor(Math.random() * 1e5)}`;
+  await db.card.create({
+    data: {
+      merchantId: m.id,
+      slug: SLUG,
+      name: "بطاقة أختام الرُّكن",
+      type: "stamp",
+      status: "active",
+      design: JSON.stringify(coffee.design),
+      settings: JSON.stringify({ ...coffee.settings, oncePerDay: false }),
+      info: JSON.stringify(coffee.info),
+      formFields: JSON.stringify(coffee.formFields),
+    },
+  });
+  const i = await req.post(`/api/issue/${SLUG}`, {
+    data: { phone: `05${Math.floor(10000000 + Math.random() * 89999999)}`, name: "سارة العتيبي", dial: "+966", privacy: true },
+  });
+  const issued = (await i.json()) as { serial?: string };
+  expect(issued.serial, JSON.stringify(issued)).toBeTruthy();
+  DEMO = issued.serial!;
+  // a few stamps, like a real card in use (the header shows "N من 10")
+  await db.customerCard.update({ where: { code: DEMO }, data: { stamps: 7 } });
+  await req.dispose();
 });
 const NAME = "اختبار ج4 e2e";
 // dev-only noise (HMR socket, React DevTools banner), and WebKit reporting a same-origin request that the test's own
@@ -31,11 +59,8 @@ async function noHorizontalOverflow(page: Page) {
 }
 
 test.afterAll(async () => {
-  const customers = await db.customer.findMany({ where: { name: { startsWith: "اختبار ج4" } }, select: { id: true, phone: true, email: true } });
-  const to = customers.flatMap((c) => [c.phone, c.email]).filter(Boolean);
-  if (to.length) await db.outboxLog.deleteMany({ where: { to: { in: to } } });
-  if (customers.length) await db.customer.deleteMany({ where: { id: { in: customers.map((c) => c.id) } } });
-  await db.$disconnect();
+  // the merchant takes its card, customers, transactions and outbox rows with it (onDelete: Cascade)
+  expect(await deleteCreated()).toBe(0);
 });
 
 test("join -> push -> card -> details: phone-friendly fields, no overflow, no console errors", async ({ page }, info) => {

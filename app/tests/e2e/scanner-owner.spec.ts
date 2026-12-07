@@ -25,10 +25,15 @@ test("falls back to the company name when the owner has no name", async ({ page 
 });
 
 test("a scanner session of ANOTHER merchant does not hijack the new owner's scanner", async ({ page }) => {
-  // sign in to the scanner as the demo merchant's cashier, then sign up a different owner on the same browser
-  const r = await page.request.post("/api/scanner/login", { data: { email: "cashier@silah.sa", password: "Scan1234!" } });
+  // sign in to the scanner as ANOTHER merchant's cashier (a throw-away merchant: the suite must not depend on seed data,
+  // which production does not have), then sign up a different owner on the same browser
+  const a = await signUp(page.request, "otherA", "مالك آخر", "متجر آخر");
+  const ma = await db.merchant.findUniqueOrThrow({ where: { email: a.email } });
+  const cashier = await db.manager.create({ data: { merchantId: ma.id, name: "كاشير متجر آخر", email: uniqueEmail("cashier"), passwordHash: await bcrypt.hash(PASSWORD, 10) } });
+  const r = await page.request.post("/api/scanner/login", { data: { email: cashier.email, password: PASSWORD } });
   expect(r.ok()).toBeTruthy();
   const o = await signUp(page.request, "other");
+  expect(o.email).not.toBe(a.email);
   await page.goto("/scanner");
   await expectScannerHome(page, o.name);
 });
