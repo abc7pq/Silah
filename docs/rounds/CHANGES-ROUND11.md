@@ -67,4 +67,16 @@ was read back in the code before it was fixed or recorded.
 
 ## 5. Verification
 
-See §6 of the commit's deploy notes below (filled after the deploy).
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit`, `npx eslint .` (PC) | clean; the new lint rule fails a probe file with both spaced forms and passes the fixed code |
+| IPv6 keying (offline, `tsx`) | 7 address forms → expected /64; two addresses in one /64 → one key; IPv4 and `::ffff:` unchanged |
+| Landing at 375 px (PC dev server, 2 min) | the floating bar hides while the promo bar is on screen and appears after; its shadow computes to `rgba(14,59,67,.4) 0 12px 30px` |
+| Deploy (`/opt/silah/deploy.sh`, 6b5fbe9) | build passed (60 static pages), no migrations, swap + restart, local 200 |
+| `npm run test:unit` (server) | all 4 files passed: engine 58, round6d 27, round8-model 51, round8-scheduler 37 |
+| Desktop e2e (server, :3101, Playwright Chromium) | **77 passed, 3 failed, 6 not run** (7.8 min). `analytics-consent`: one assertion still expected «Google Tag Manager» in the banner → updated (re-ask now shown with TikTok; a stored GTM id must not appear) → **4 / 4 passed**. `customer-phone` and `scanner-owner` need the demo seed (an active `demo-stamp` customer card, the demo cashier login), which was removed from production after round 9 — environment, not code; the 6 not run are the serial follow-ons of these files |
+| Live after deploy | `/`, `/join/demo-stamp`, `/login` 200; unknown serial → 404 on the page and the version API; cross-site POST to `/api/wallet/admin` → 403; Google callback still exempt (405 to GET); fixed shadow classes served; 0 warnings in the journal |
+| Leftovers | 0 `@silah.test` merchants; production still 1 merchant, 1 customer card; `.next-review` and `/tmp/wallet-dev.env` removed |
+
+**Still to do for the suite:** make `customer-phone.spec.ts` and `scanner-owner.spec.ts` create their own merchant /
+card / cashier like the other specs, so they no longer depend on seed data that production does not have.
