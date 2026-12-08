@@ -8,12 +8,14 @@ import { requireMerchant } from "@/lib/auth";
 import { configFromRow, initialState } from "@/lib/cardModel";
 import { serialCode } from "@/lib/ids";
 import { logSend } from "@/lib/outbox";
-import { countSegment, parseBirthday, parseRules, type Rule } from "@/lib/segments";
+import { countSegment, parseRules, type Rule } from "@/lib/segments";
 import { arCount } from "@/components/dashboard/plural";
 import { recordConsents } from "@/lib/consent";
 import { purgeCustomers } from "./[id]/data";
 import { latinDigits, parseNumberInput } from "@/lib/digits";
 import { cleanName } from "@/lib/phone";
+import { riyadhDateKey } from "@/lib/pushRules";
+import { BIRTHDAY_ERROR, importCellProblem, normBirthday } from "@/lib/birthday";
 import { CARD_BUSY, CardBusyError, CONFLICT, freshRefCode, isUniqueViolation, withCardRetry, writeCardGuarded } from "@/lib/scanner";
 
 const TEST_LIMIT = 10; // same as the public issue page: inactive cards allow 10 test cards
@@ -43,26 +45,6 @@ function normGender(g: string) {
   if (["m", "male", "man", "ذكر", "رجل", "م"].includes(s)) return "m";
   if (["f", "female", "woman", "أنثى", "انثى", "امرأة", "ث"].includes(s)) return "f";
   return "";
-}
-
-/**
- * Normalise a birthday to "dd/mm" (or "dd/mm/yyyy" when a year is given); "" when invalid. Any digit set; the day must
- * exist in that month (31/02 is refused: the birthday push would never fire), 29/02 only in a leap year when a year
- * is given, and a year between 1900 and this year.
- */
-function normBirthday(s: string) {
-  const t = latinDigits(String(s ?? "")).trim();
-  const b = parseBirthday(t);
-  if (!b) return "";
-  const p = (n: number) => String(n).padStart(2, "0");
-  const y = t.match(/^(\d{4})-/)?.[1] ?? t.match(/[/.\-](\d{4})$/)?.[1];
-  if (b.d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][b.m - 1]) return "";
-  if (y) {
-    const yr = Number(y);
-    if (yr < 1900 || yr > new Date().getFullYear()) return "";
-    if (b.m === 2 && b.d === 29 && !(yr % 4 === 0 && (yr % 100 !== 0 || yr % 400 === 0))) return "";
-  }
-  return `${p(b.d)}/${p(b.m)}${y ? "/" + y : ""}`;
 }
 
 /** `activate` = the card id when the issue was stopped by the test-mode limit (the UI links to its activation dialog). */
@@ -112,7 +94,7 @@ export async function addCustomerAction(input: { name: string; phone: string; em
   const email = String(input.email ?? "").trim();
   if (email.length > EMAIL_MAX) return { error: `البريد الإلكتروني أطول من ${EMAIL_MAX} حرفًا` };
   if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: "البريد الإلكتروني غير صحيح" };
-  if (input.birthday && !normBirthday(input.birthday)) return { error: "تاريخ الميلاد غير صحيح (يوم/شهر)" };
+  if (input.birthday && !normBirthday(input.birthday)) return { error: BIRTHDAY_ERROR };
   if (await db.customer.findUnique({ where: { merchantId_phone: { merchantId: m.id, phone } } })) return { error: "يوجد عميل بنفس رقم الجوال" };
   const c = await db.customer.create({
     data: { merchantId: m.id, name, phone, email, birthday: normBirthday(input.birthday ?? ""), gender: normGender(input.gender ?? ""), marketing: !!input.marketing, utm: "dashboard|manual|", device: "" },
@@ -146,7 +128,8 @@ const cell = (v: unknown, max: number) => (typeof v === "string" ? v : typeof v 
  */
 export async function importCustomers(rows: ImportRow[], cardId?: string) {
   const m = await requireMerchant();
-  const res = { total: 0, created: 0, updated: 0, skipped: 0, duplicates: 0, invalid: 0, issued: 0, errors: [] as string[], issueErrors: [] as string[], invalidRows: [] as number[], activate: "" };
+  // dropped = rows saved without a bad e-mail / birthday cell, so nothing is lost silently (QA 2026-12-08)
+  const res = { total: 0, created: 0, updated: 0, skipped: 0, duplicates: 0, invalid: 0, issued: 0, errors: [] as string[], issueErrors: [] as string[], invalidRows: [] as number[], dropped: [] as string[], droppedCount: 0, activate: "" };
   // the action body is whatever the client sent: not an array of objects → refused, not a 500 on `r.name`
   if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r))) return { ...res, error: "ملف الاستيراد غير صالح: أعد تصدير الملف بصيغة CSV وجرّب مرة أخرى" };
   res.total = rows.length;
@@ -155,7 +138,7 @@ export async function importCustomers(rows: ImportRow[], cardId?: string) {
   const seen = new Set<string>();
   const existing = new Set((await db.customer.findMany({ where: { merchantId: m.id }, select: { phone: true } })).map((c) => c.phone));
   const toIssue: string[] = [];
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = riyadhDateKey(new Date());
   type Data = { merchantId: string; name: string; phone: string; email: string; birthday: string; gender: string; utm: string; device: string; extra: string };
   const toCreate: Data[] = [];
   for (let i = 0; i < rows.length; i++) {
@@ -178,6 +161,11 @@ export async function importCustomers(rows: ImportRow[], cardId?: string) {
     }
     seen.add(phone);
     const email = cell(r.email, 400).trim();
+    const bad = (["email", "birthday"] as const).map((k) => importCellProblem(k, cell(r[k], 400))).filter(Boolean);
+    if (bad.length) {
+      res.droppedCount++;
+      if (res.dropped.length < 20) res.dropped.push(`الصف ${i + 2}: ${bad.join(" و")}`);
+    }
     toCreate.push({
       merchantId: m.id, name, phone, email: email.length <= EMAIL_MAX && /^\S+@\S+\.\S+$/.test(email) ? email : "", birthday: normBirthday(cell(r.birthday, 40)), gender: normGender(cell(r.gender, 20)),
       utm: "import|csv|", device: "", extra: JSON.stringify({ _import: stamp }),
@@ -374,7 +362,7 @@ export async function updateCustomer(fd: FormData) {
   if (email.length > EMAIL_MAX) fail(`البريد الإلكتروني أطول من ${EMAIL_MAX} حرفًا`);
   if (!validPhone(phone)) fail("رقم الجوال غير صحيح");
   if (email && !/^\S+@\S+\.\S+$/.test(email)) fail("البريد الإلكتروني غير صحيح");
-  if (bdRaw && !normBirthday(bdRaw)) fail("تاريخ الميلاد غير صحيح (يوم/شهر)");
+  if (bdRaw && !normBirthday(bdRaw)) fail(BIRTHDAY_ERROR);
   if (phone !== c.phone && (await db.customer.findUnique({ where: { merchantId_phone: { merchantId: m.id, phone } } }))) fail("يوجد عميل آخر بنفس رقم الجوال");
   const extra = (() => {
     try {

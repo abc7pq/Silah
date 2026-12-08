@@ -29,7 +29,7 @@ import {
 } from "@/lib/scanner";
 import { deniedMessage } from "@/lib/permissions";
 
-const fail = (error: string, status = 200) => NextResponse.json({ ok: false, error }, { status });
+const fail = (error: string, status = 422) => NextResponse.json({ ok: false, error }, { status });
 const LATER = "لا يمكن التراجع: تمت عملية أخرى على هذه البطاقة بعدها. عدّل الرصيد من ملف العميل في لوحة التحكم إن لزم.";
 
 /**

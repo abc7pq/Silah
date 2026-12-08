@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { formatPhone, storedPhone } from "@/lib/phone";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -147,7 +148,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
     e.preventDefault();
     if (!f.name.trim()) return setErr({ msg: "أدخل الاسم الكامل.", field: "name" });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setErr({ msg: "أدخل بريدًا إلكترونيًا صحيحًا.", field: "email" });
-    if (f.phone.replace(/\D/g, "").length < 7) return setErr({ msg: "أدخل رقم جوال صحيحًا.", field: "phone" });
+    if (!storedPhone(f.phone)) return setErr({ msg: "أدخل رقم جوال صحيحًا، مثل 05X XXX XXXX", field: "phone" });
     if (!editing || f.password) {
       const weak = passwordProblem(f.password, f.email);
       if (weak) return setErr({ msg: weak + ".", field: "password" });
@@ -333,7 +334,7 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
               <tr key={r.id} className={busy === r.id ? "opacity-50" : ""}>
                 <td>
                   <b className="block">{r.name}</b>
-                  <span className="en block text-xs text-mut">{r.email}{r.phone ? ` · ${r.phone}` : ""}</span>
+                  <span className="en block text-xs text-mut">{r.email}{r.phone ? ` · ${formatPhone(r.phone)}` : ""}</span>
                   {/* phones: the table scrolls sideways, so the permissions summary also sits under the name */}
                   <span className={`bd mt-1 md:hidden ${r.permissions.length >= ALL_PERMISSIONS.length ? "bd-gr" : "bd-am"}`}>{permsSummary(r.permissions)}</span>
                 </td>
@@ -353,7 +354,7 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
                 <td>
                   <span className="flex gap-1.5">
                     <button
-                      onClick={() => { setMsg(null); setModal({ id: r.id, name: r.name, email: r.email, phone: r.phone, password: "", password2: "", locationId: r.locationId ?? "", notes: r.notes, sendEmail: false, permissions: [...r.permissions] }); }}
+                      onClick={() => { setMsg(null); setModal({ id: r.id, name: r.name, email: r.email, phone: formatPhone(r.phone), password: "", password2: "", locationId: r.locationId ?? "", notes: r.notes, sendEmail: false, permissions: [...r.permissions] }); }}
                       className="chip p-1.5"
                       title="تعديل"
                       aria-label={`تعديل ${r.name}`}

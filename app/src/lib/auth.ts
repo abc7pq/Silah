@@ -22,6 +22,9 @@ export const SCANNER_COOKIE = "silah_scanner";
  *  re-opening the scanner automatically, so the device can be handed to a manager. Its value is tied to the
  *  dashboard session that was active at sign-out, so a later sign-up / login never inherits it (and both clear it). */
 export const SCANNER_OUT_COOKIE = "silah_scanner_out";
+/** Readable by scripts and carries nothing but "1": lets the static landing page show «لوحة التحكم» to a signed-in
+ *  owner (QA 2026-12-08). Never trusted for access; the session cookie decides. */
+export const SIGNED_IN_HINT = "silah_in";
 const MAX_AGE = 60 * 60 * 24 * 30;
 
 /** `v` = the account's sessionVersion when the token was issued (Merchant for "m" and for an owner "s", Manager for a
@@ -97,6 +100,7 @@ export async function verifyPasswordOrDummy(pw: string, hash: string | null | un
 async function setCookie(name: string, p: Payload) {
   const jar = await cookies();
   jar.set(name, encodeToken(p), { httpOnly: true, sameSite: "lax", secure: SECURE, path: "/", maxAge: MAX_AGE });
+  if (name === MERCHANT_COOKIE) jar.set(SIGNED_IN_HINT, "1", { httpOnly: false, sameSite: "lax", secure: SECURE, path: "/", maxAge: MAX_AGE });
 }
 
 /** Scanner sign-out marker for one dashboard session (empty when there is none). */
@@ -141,6 +145,7 @@ export async function loginScanner(id: string, merchantId: string) {
 export async function logout(name: string) {
   const jar = await cookies();
   jar.delete(name);
+  if (name === MERCHANT_COOKIE) jar.delete(SIGNED_IN_HINT);
   if (name === SCANNER_COOKIE) {
     const marker = outMarker(jar.get(MERCHANT_COOKIE)?.value);
     if (marker) jar.set(SCANNER_OUT_COOKIE, marker, { httpOnly: true, sameSite: "lax", secure: SECURE, path: "/", maxAge: MAX_AGE });

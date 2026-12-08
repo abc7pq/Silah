@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Brand";
 import { BUSINESS_TYPES } from "@/config/cardTypes";
 import { TRIAL_DAYS } from "@/config/plans";
+import { storedPhone } from "@/lib/phone";
 
-type Field = "name" | "companyName" | "email" | "password" | "acceptTerms";
+type Field = "name" | "companyName" | "phone" | "email" | "password" | "acceptTerms";
 type Errors = Partial<Record<Field, string>>;
-const ORDER: Field[] = ["name", "companyName", "email", "password", "acceptTerms"];
-const IDS: Record<Field, string> = { name: "su-name", companyName: "su-company", email: "au-email", password: "au-password", acceptTerms: "su-terms" };
+const ORDER: Field[] = ["name", "companyName", "phone", "email", "password", "acceptTerms"];
+const IDS: Record<Field, string> = { name: "su-name", companyName: "su-company", phone: "su-phone", email: "au-email", password: "au-password", acceptTerms: "su-terms" };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Network failure (offline, dropped mobile signal): shown instead of leaving the button on «لحظة…». */
 export const NETWORK_ERROR = "تعذّر الاتصال، تحقق من الإنترنت وحاول مرة أخرى";
@@ -23,6 +24,7 @@ function validate(mode: "login" | "signup", v: Record<string, FormDataEntryValue
   if (mode === "signup") {
     if (!String(v.name ?? "").trim()) e.name = "أدخل اسمك";
     if (!String(v.companyName ?? "").trim()) e.companyName = "أدخل اسم النشاط التجاري";
+    if (storedPhone(String(v.phone ?? "")) === null) e.phone = "رقم الجوال غير صحيح، مثل 05X XXX XXXX";
   }
   if (!email) e.email = "أدخل البريد الإلكتروني";
   else if (!EMAIL_RE.test(email)) e.email = "البريد الإلكتروني غير صحيح، مثال: name@example.com";
@@ -104,6 +106,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <option value="">اختر نوع النشاط</option>
             {BUSINESS_TYPES.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
+          <label className="lb" htmlFor="su-phone">رقم الجوال <span className="font-normal text-mut">(اختياري، لنتواصل معك قبل نهاية التجربة)</span></label>
+          <input id="su-phone" name="phone" type="tel" inputMode="tel" maxLength={20} dir="ltr" className={`inp en text-end${bad("phone")}`} autoComplete="tel" placeholder="05X XXX XXXX" {...a11y("phone")} />
+          <FieldError id="su-phone" msg={fieldErr.phone} />
         </>
       )}
       <label className="lb" htmlFor="au-email">البريد الإلكتروني</label>

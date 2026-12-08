@@ -38,7 +38,8 @@ test("10 parallel adds on a 10-stamp card: exactly 10 stamps written, one reward
 
   const out = await burst(page.request, 10, () => ({ id: cc.id, action: "add", qty: 1 }));
   // every operation either committed or was told the card was busy (never a silent loss, never a 500)
-  expect(out.every((o) => o.status === 200 || o.status === 409), JSON.stringify(out)).toBeTruthy();
+  // 200 done, 409 busy, 422 refused (e.g. no reward left; QA 2026-12-08: business refusals are no longer 200)
+  expect(out.every((o) => [200, 409, 422].includes(o.status)), JSON.stringify(out)).toBeTruthy();
   const committed = out.filter((o) => o.ok && !o.duplicate);
   const busy = out.filter((o) => o.busy);
   expect(committed.length + busy.length, JSON.stringify(out)).toBe(10);
@@ -84,7 +85,8 @@ test("mixed burst (adds and redeems together) keeps stamps + 10·rewards equal t
   expect((await card(cc.id)).rewardsAvailable).toBe(2);
 
   const out = await burst(page.request, 20, (i) => ({ id: cc.id, action: i % 5 < 3 ? "add" : "redeem", qty: 1 }));
-  expect(out.every((o) => o.status === 200 || o.status === 409), JSON.stringify(out)).toBeTruthy();
+  // 200 done, 409 busy, 422 refused (e.g. no reward left; QA 2026-12-08: business refusals are no longer 200)
+  expect(out.every((o) => [200, 409, 422].includes(o.status)), JSON.stringify(out)).toBeTruthy();
 
   const rows = await txs(cc.id);
   const after = await card(cc.id);

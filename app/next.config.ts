@@ -43,8 +43,10 @@ const nextConfig: NextConfig = {
       // Next's inline / eval'd scripts in dev or prod (a script-src policy would need per-request nonces via a proxy).
       // camera=(self): the scanner reads QR codes with the camera; nothing else asks for device features.
       { source: "/:path*", headers: SECURITY_HEADERS },
-      // HSTS only when the request reached the proxy over https (a plain-http dev server never sends it)
-      { source: "/:path*", has: [{ type: "header", key: "x-forwarded-proto", value: "https" }], headers: [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] },
+      // HSTS only when the request reached the proxy over https (a plain-http dev server never sends it).
+      // includeSubDomains: every silah.win host is https (QA 2026-12-08). No «preload»: that is a commitment to browsers
+      // that takes months to undo, so it is the owner's call.
+      { source: "/:path*", has: [{ type: "header", key: "x-forwarded-proto", value: "https" }], headers: [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] },
       { source: "/samples/:path*", headers: [{ key: "Cache-Control", value: PUBLIC_CACHE }] },
       { source: "/icon.svg", headers: [{ key: "Cache-Control", value: PUBLIC_CACHE }] },
     ];

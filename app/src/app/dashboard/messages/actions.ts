@@ -14,13 +14,19 @@ import { DEV_TOOLS } from "@/components/ui/devTools";
 /** Merchant-typed text is stored with the WebKit-safe tanween («ًا», no tanween after lam-alef). */
 const clean = (v: unknown) => fixTanween(String(v ?? "").trim());
 import {
-  ALL_PRESETS, CUSTOM_TRIGGERS, MAX_PUSH, describeDelay, parseConfig, presetKey,
+  ALL_PRESETS, CUSTOM_TRIGGERS, MAX_PUSH, PLACEHOLDER_KEYS, describeDelay, parseConfig, presetKey,
   type RuleConfig,
 } from "@/lib/pushRules";
 
 export type ActionResult = { ok: boolean; msg: string };
 const ok = (msg: string): ActionResult => ({ ok: true, msg });
 const fail = (msg: string): ActionResult => ({ ok: false, msg });
+/** A message with {variables} the sender doesn't know would reach customers with literal braces (QA 2026-12-08). */
+function unknownVarsError(message: string): string | null {
+  // the same list the composer checks (lib/pushRules PLACEHOLDERS: what recipientVars fills)
+  const bad = [...new Set([...message.matchAll(/\{(\w+)\}/g)].map((x) => x[1]).filter((k) => !PLACEHOLDER_KEYS.includes(k)))];
+  return bad.length ? `متغيرات غير معروفة: ${bad.map((b) => `{${b}}`).join("، ")}. احذفها أو اختر من «إدراج متغير»، وإلا ظهرت كما هي للعميل.` : null;
+}
 
 /** Campaign fan-out (email/SMS, log-only): one OutboxLog row per recipient, capped; above the cap one summary row carries the remaining count. */
 const LOG_CAP = 200;
@@ -36,6 +42,8 @@ export async function sendPushAction(input: { cardId: string; audience: "all" | 
   const message = clean(input.message);
   if (!message) return fail("اكتب نص الرسالة أولا.");
   if (message.length > MAX_PUSH) return fail(`الرسالة أطول من ${MAX_PUSH} حرفًا.`);
+  const vars = unknownVarsError(message);
+  if (vars) return fail(vars);
   const card = await db.card.findFirst({ where: { id: String(input.cardId || ""), merchantId: m.id } });
   if (!card) return fail("اختر البطاقة التي سيستلم عملاؤها الإشعار.");
   if (card.status !== "active") return fail(`البطاقة «${card.name}» غير مفعّلة، لذلك لا يمكن إرسال إشعارات لعملائها. فعّلها من صفحة البطاقات ثم أعد المحاولة.`);
@@ -85,6 +93,8 @@ export async function savePreset(input: { cardId: string; key: string; enabled: 
   const message = clean(input.message);
   if (input.enabled && !message) return fail("لا يمكن تفعيل إشعار بلا نص.");
   if (message.length > MAX_PUSH) return fail(`الرسالة أطول من ${MAX_PUSH} حرفًا.`);
+  const presetVars = unknownVarsError(message);
+  if (presetVars) return fail(presetVars);
   const amount = Math.round(Number(input.amount));
   if (!Number.isFinite(amount) || amount < 0 || amount > (def.unit === "days" ? 365 : 720)) return fail("قيمة المدة غير صالحة.");
   const config: RuleConfig = { unit: def.unit, amount, direction: def.direction, ...(def.segment ? { segment: def.segment } : {}) };
@@ -118,6 +128,8 @@ export async function saveCustomRule(input: {
   const message = clean(input.message);
   if (!message) return fail("اكتب نص الرسالة.");
   if (message.length > MAX_PUSH) return fail(`الرسالة أطول من ${MAX_PUSH} حرفًا.`);
+  const ruleVars = unknownVarsError(message);
+  if (ruleVars) return fail(ruleVars);
   const unit = input.unit === "days" ? "days" : "hours";
   const amount = Math.round(Number(input.amount));
   if (!Number.isFinite(amount) || amount < 0 || amount > (unit === "days" ? 365 : 720)) return fail("قيمة المدة غير صالحة.");
@@ -226,6 +238,8 @@ export async function createCampaign(input: { name: string; channel: Channel; ru
   const message = clean(input.message);
   if (!message) return fail("اكتب نص الحملة.");
   if (channel === "sms" && message.length > 480) return fail("رسالة SMS أطول من 480 حرفًا.");
+  const campaignVars = unknownVarsError(`${input.subject ?? ""} ${message}`);
+  if (campaignVars) return fail(campaignVars);
   const subject = clean(input.subject).slice(0, 120);
   if (channel === "email" && !subject) return fail("اكتب عنوان البريد.");
   const rows = await audienceRows(m.id, cleanRules(input.rules), channel);

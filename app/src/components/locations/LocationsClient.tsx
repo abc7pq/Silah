@@ -12,11 +12,12 @@ export type CardOpt = { id: string; name: string; status: string };
 
 const EMPTY: LocationInput = { name: "", address: "", lat: null, lng: null, radius: 100, active: true, cardIds: [], message: "" };
 
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+/** `idle`: switched on but linked to no card, so it sends nothing: «مفعّل» in amber, never «نشط» (QA 2026-12-08). */
+function Switch({ on, onChange, label, idle = false }: { on: boolean; onChange: (v: boolean) => void; label: string; idle?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className="flex items-center gap-2 text-sm max-md:min-h-11">
       <span className={`tg ${on ? "on" : ""}`} />
-      <span className={on ? "text-ok" : "text-mut"}>{on ? "نشط" : "متوقف"}</span>
+      <span className={on ? (idle ? "text-amber-700" : "text-ok") : "text-mut"}>{on ? (idle ? "مفعّل" : "نشط") : "متوقف"}</span>
     </button>
   );
 }
@@ -59,7 +60,7 @@ function LocationForm({
     <form method="post" onSubmit={submit} className="box mt-3 space-y-1" aria-label={initial.id ? "تعديل موقع" : "إضافة موقع"}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="h2">{initial.id ? "تعديل الموقع" : "موقع جديد"}</h2>
-        <Switch on={f.active} onChange={(v) => set("active", v)} label="تفعيل الموقع" />
+        <Switch on={f.active} onChange={(v) => set("active", v)} label="تفعيل الموقع" idle={!f.cardIds.length} />
       </div>
       <label className="lb" htmlFor="loc-name">اسم الموقع *</label>
       <input id="loc-name" value={f.name} onChange={(e) => set("name", e.target.value)} className="inp" placeholder="مثال: فرع العليا" maxLength={80} />
@@ -89,11 +90,15 @@ function LocationForm({
         />
         <p className="mt-1 text-xs text-mut">اضغط على الخريطة أو اسحب العلامة لضبط الموقع. الدائرة تمثل نطاق الإشعار.</p>
       </div>
-      <label className="lb" htmlFor="loc-radius">نطاق الإشعار: <b className="text-navy">{f.radius} م</b></label>
+      <label className="lb" htmlFor="loc-radius">نطاق الإشعار: <b className="text-navy">{Math.min(1000, Math.max(50, f.radius))} م</b></label>
       <div className="flex items-center gap-3">
-        <input type="range" min={50} max={1000} step={10} value={f.radius} onChange={(e) => set("radius", Number(e.target.value))} className="flex-1 accent-amber-500" aria-label="نطاق الإشعار بالأمتار" />
-        <NumberInput id="loc-radius" min={50} max={1000} value={f.radius} onChange={(e) => set("radius", Math.min(1000, Number(e.target.value) || 0))} onBlur={() => set("radius", Math.min(1000, Math.max(50, f.radius)))} className="inp w-24 py-1.5" />
+        <input type="range" min={50} max={1000} step={10} value={Math.min(1000, Math.max(50, f.radius))} onChange={(e) => set("radius", Number(e.target.value))} className="flex-1 accent-amber-500" aria-label="نطاق الإشعار بالأمتار" />
+        {/* the typed number is kept while typing and clamped on leaving the box, with a note (QA 2026-12-08: 100000 silently stayed 520) */}
+        <NumberInput id="loc-radius" min={50} max={1000} value={f.radius} onChange={(e) => set("radius", Number(e.target.value) || 0)} onBlur={() => set("radius", Math.min(1000, Math.max(50, f.radius)))} aria-describedby="loc-radius-note" className="inp w-24 py-1.5" />
       </div>
+      {(f.radius < 50 || f.radius > 1000) && (
+        <p id="loc-radius-note" className="mt-1 text-xs text-amber-700">النطاق بين 50 و1000 متر؛ سيُضبط على {f.radius > 1000 ? 1000 : 50} م.</p>
+      )}
       <label className="lb">تطبيق على البطاقات</label>
       {cards.length === 0 ? (
         <p className="text-xs text-mut">لا توجد بطاقات بعد — أنشئ بطاقة أولا لربطها بهذا الموقع.</p>
@@ -115,6 +120,9 @@ function LocationForm({
             );
           })}
         </div>
+      )}
+      {f.active && cards.length > 0 && !f.cardIds.length && (
+        <p className="mt-1.5 text-xs text-amber-700">لن يُرسل هذا الموقع أي إشعار قبل ربطه ببطاقة واحدة على الأقل.</p>
       )}
       <label className="lb" htmlFor="loc-msg">رسالة الإشعار الجغرافي</label>
       <textarea
@@ -196,7 +204,7 @@ export function LocationsClient({ rows, cards, limit, limitMsg, planName, brand 
     <div className="grid xl:grid-cols-[minmax(0,1fr)_380px]">
       <main className="px-4 pb-28 pt-5 md:px-[26px]">
         {confirmNode}
-        <h1 className="h1 flex flex-wrap items-center gap-2">المواقع <span className="bd bd-bl">إشعار جغرافي ضمن 100 م</span></h1>
+        <h1 className="h1 flex flex-wrap items-center gap-2">المواقع <span className="bd bd-bl">إشعار جغرافي حسب نطاق كل موقع</span></h1>
         <p className="sub text-sm">
           باقتك ({planName}) تتيح <b>{limit === 1 ? "موقعًا واحدًا" : `${limit} ${limit <= 10 ? "مواقع" : "موقعًا"}`}</b>، والمستخدم منها: {rows.length}. ضمن نطاق الموقع يرى العميل رسالتك على شاشة القفل.
         </p>
@@ -245,7 +253,7 @@ export function LocationsClient({ rows, cards, limit, limitMsg, planName, brand 
                   <div className="sub mt-0 truncate">{r.address || "بدون عنوان"}</div>
                 </div>
                 <span className="flex items-center gap-2">
-                  <Switch on={r.active} onChange={() => toggle(r)} label={`تفعيل ${r.name}`} />
+                  <Switch on={r.active} onChange={() => toggle(r)} label={`تفعيل ${r.name}`} idle={!r.cardIds.some((id) => cardName.has(id))} />
                   <button onClick={() => { setAdding(false); setEditing(r.id); setPreview(r.message); }} className="chip justify-center p-1.5 max-md:min-h-11 max-md:min-w-11" title="تعديل" aria-label={`تعديل ${r.name}`}><Icon name="edit" size={15} /></button>
                   <button onClick={() => remove(r)} className="chip justify-center p-1.5 text-bad max-md:min-h-11 max-md:min-w-11" title="حذف" aria-label={`حذف ${r.name}`}><Icon name="trash" size={15} /></button>
                 </span>

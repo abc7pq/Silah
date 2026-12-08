@@ -31,7 +31,8 @@ export function StampGrid({ cfg, total, filled, onImage, kind = "stamps" }: { cf
         const style: React.CSSProperties = on
           ? { background: d.stampBg, color: d.stampOn, borderColor: d.outline, boxShadow: "0 1px 3px rgba(0,0,0,.25)" }
           : {
-              background: alpha(d.stampBg, onImage ? "59" : "40"),
+              // on a photo the empty circle is mostly opaque, so the image (e.g. the cup in the coffee strip) does not show through it
+              background: alpha(d.stampBg, onImage ? "A6" : "40"),
               color: d.stampOff,
               borderColor: alpha(d.outline, "73"),
               backdropFilter: onImage ? "blur(3px)" : undefined,

@@ -55,6 +55,12 @@ export const BUSINESS_TYPES = [
   "أخرى",
 ];
 
+/** A business type from the list, else `fallback` (QA 2026-12-08: «cafe» sent through the API was stored as is). */
+export function cleanBusinessType(v: unknown, fallback = ""): string {
+  const s = String(v ?? "").trim();
+  return (BUSINESS_TYPES as readonly string[]).includes(s) ? s : fallback;
+}
+
 export const STAMP_ICONS = ["coffee", "star", "heart", "check", "cup", "scissors", "flower", "croissant", "dumbbell", "leaf", "gift", "crown"];
 
 /** The badge shown above a type's name (landing showcase, templates gallery, builder): one of three, never two on one card. */

@@ -94,7 +94,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
       <style>{`html,body{background:${/^#[0-9a-fA-F]{3,8}$/.test(pageBg) ? pageBg : "#F1F5F9"}}`}</style>
       <div className="mx-auto max-w-md px-4 pb-[calc(40px+env(safe-area-inset-bottom))] pt-6">
         <header className="mb-4 flex items-center gap-2.5" style={{ color: fg }}>
-          {d.showLogoOnForm && <BrandMark cfg={cfg} brand={brand} size={40} />}
+          {d.showLogoOnForm && <BrandMark cfg={cfg} brand={brand} size={44} wide />}
           <div className="min-w-0">
             <div className="truncate text-[15px] font-bold"><bdi>{brand}</bdi></div>
             <div className="truncate text-[12px] opacity-80"><bdi>{cfg.name}</bdi></div>

@@ -320,7 +320,7 @@ export function PosterIllo() {
           </div>
           <div className="flex flex-col items-center px-3 py-3">
             <FakeQR size={92} seed={29} />
-            <span className="mt-2 rounded-full bg-amber-soft px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">القهوة السادسة علينا</span>
+            <span className="mt-2 rounded-full bg-amber-soft px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">القهوة العاشرة علينا</span>
           </div>
         </div>
         <div className="h-[8px] w-[120px] rounded-b-md bg-gradient-to-b from-[#cbd5e1] to-[#94a3b8]" />
@@ -412,7 +412,7 @@ export function ScannerIllo() {
           <div className="mt-2 rounded-xl bg-navy py-2 text-center text-[11px] font-bold text-white">أضف أختامًا</div>
           <div className="mt-2 divide-y divide-line rounded-lg border border-line">
             {[
-              ["الأختام", "3 من 5"],
+              ["الأختام", "4 من 10"],
               ["المكافآت المتاحة", "1"],
               ["آخر زيارة", "اليوم"],
             ].map(([l, v]) => (

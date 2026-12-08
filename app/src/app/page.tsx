@@ -4,6 +4,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Brand";
 import { TRIAL_DAYS } from "@/config/plans";
 import { HeroWallet } from "@/components/landing/HeroWallet";
+import { AccountLinks } from "@/components/landing/AccountLinks";
 import hero from "@/components/landing/hero.module.css";
 import { Showcase } from "@/components/landing/Showcase";
 import { ContactBlock } from "@/components/landing/Contact";
@@ -160,10 +161,10 @@ export default function Landing() {
             </nav>
           </div>
           <div className="flex items-center gap-3 text-[14px] md:gap-4">
-            <Link href="/login" className="lp-btn font-medium text-ink hover:text-amber-700">دخول</Link>
-            <Link href="/signup" className="lp-btn whitespace-nowrap rounded-full border-[1.5px] border-navy px-4 py-2 font-semibold text-navy hover:bg-navy hover:text-white">
-              ابدأ مجانًا
-            </Link>
+            <AccountLinks
+              loginClass="lp-btn font-medium text-ink hover:text-amber-700"
+              startClass="lp-btn whitespace-nowrap rounded-full border-[1.5px] border-navy px-4 py-2 font-semibold text-navy hover:bg-navy hover:text-white"
+            />
             <MobileMenu />
           </div>
         </div>

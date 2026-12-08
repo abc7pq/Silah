@@ -114,18 +114,24 @@ export function fieldKind(f: Pick<FormField, "key" | "type">): FieldKind {
  * Birthday / date field check with a reason, so the form can say what is wrong:
  * "incomplete" (not dd/mm/yyyy yet), "invalid" (e.g. 31/02), "future" (dob only), or the parsed date.
  */
-export function checkDmy(v: string, opts: { noFuture?: boolean; now?: Date } = {}): { ok: true; d: number; m: number; y: number } | { ok: false; reason: "incomplete" | "invalid" | "future" } {
+/** Oldest birthday year accepted: 110 years back (QA 2026-12-08: 1800 was accepted). */
+export const DOB_MAX_AGE = 110;
+
+export function checkDmy(v: string, opts: { noFuture?: boolean; now?: Date } = {}): { ok: true; d: number; m: number; y: number } | { ok: false; reason: "incomplete" | "invalid" | "future" | "old" } {
   v = latinDigits(v).trim(); // the server sees the raw input; the form converts as the customer types
   if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v)) return { ok: false, reason: "incomplete" };
   const p = parseDmy(v);
   if (!p) return { ok: false, reason: "invalid" };
   if (opts.noFuture && new Date(p.y, p.m - 1, p.d) > (opts.now ?? new Date())) return { ok: false, reason: "future" };
+  // birthdays only (noFuture): a year more than DOB_MAX_AGE back is a typo
+  if (opts.noFuture && p.y < (opts.now ?? new Date()).getUTCFullYear() - DOB_MAX_AGE) return { ok: false, reason: "old" };
   return { ok: true, ...p };
 }
 
 export const DATE_ERRORS = {
   invalid: "تاريخ غير صحيح",
   future: "تاريخ الميلاد لا يمكن أن يكون في المستقبل",
+  old: "سنة الميلاد غير منطقية. اكتبها بأربعة أرقام، مثل 1995",
 } as const;
 
 /** Validate a dd/mm/yyyy string. */

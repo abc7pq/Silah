@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { currentMerchant } from "@/lib/auth";
 import { categoryForBusiness } from "@/config/templates";
 import { jsonBody } from "@/lib/http";
+import { cleanBusinessType } from "@/config/cardTypes";
 
 /** Where the owner goes after the onboarding modal: an owner with no cards yet goes to the templates of their business. */
 async function nextUrl(merchantId: string, businessType: string) {
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, next: await nextUrl(m.id, m.businessType) });
   }
   const companyName = String(b.companyName ?? "").trim().slice(0, 120);
-  const businessType = String(b.businessType ?? "").trim().slice(0, 60);
+  const businessType = String(b.businessType ?? "").trim() ? cleanBusinessType(b.businessType, "أخرى") : "";
   if (!companyName || !businessType) return NextResponse.json({ error: "missing" }, { status: 400 });
   const address = String(b.address ?? "").trim().slice(0, 300);
   const lat = coord(b.lat, 90);

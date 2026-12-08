@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { PLANS, FEATURE_LIST, CURRENCY, TRIAL_DAYS, TRIAL_PLAN, PRICES_ARE_PLACEHOLDER, PLACEHOLDER_NOTE, getPlan, maxYearlySaving } from "@/config/plans";
 import { LANDING_EVENT, openLanding, type LandingModal } from "./events";
 import { useDialog } from "./useDialog";
+import { AccountLinks } from "./AccountLinks";
 
 /** The modals (and qrcode / tour illustrations) load on demand; see Modals.tsx. */
 const loadModals = () => import("./Modals");
@@ -290,8 +291,11 @@ export function MobileMenu() {
               </button>
               <a href="#faq" onClick={close} className={MENU_ITEM}>الأسئلة</a>
               <div className="mt-3 flex gap-3 border-t border-black/10 pt-4 text-[15px]">
-                <Link href="/login" onClick={close} className="lp-btn flex-1 rounded-full border-[1.5px] border-navy py-2.5 text-center font-semibold text-navy">دخول</Link>
-                <Link href="/signup" onClick={close} className="lp-btn flex-1 rounded-full bg-navy py-2.5 text-center font-semibold text-white">ابدأ مجانًا</Link>
+                <AccountLinks
+                  onClick={close}
+                  loginClass="lp-btn flex-1 rounded-full border-[1.5px] border-navy py-2.5 text-center font-semibold text-navy"
+                  startClass="lp-btn flex-1 rounded-full bg-navy py-2.5 text-center font-semibold text-white"
+                />
               </div>
             </nav>
           </div>,

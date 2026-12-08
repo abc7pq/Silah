@@ -36,6 +36,10 @@ export async function saveLocation(input: LocationInput): Promise<ActionResult> 
   if (!name) return { ok: false, error: "أدخل اسم الموقع." };
   const lat = coord(input.lat, 90);
   const lng = coord(input.lng, 180);
+  // a value typed but out of range says so (QA 2026-12-08: latitude 999 said «enter both»)
+  const typed = (v: unknown) => v !== null && v !== undefined && v !== "";
+  if (typed(input.lat) && lat === null) return { ok: false, error: "خط العرض يجب أن يكون رقمًا بين ‎-90 و90 (مثل 24.7136)." };
+  if (typed(input.lng) && lng === null) return { ok: false, error: "خط الطول يجب أن يكون رقمًا بين ‎-180 و180 (مثل 46.6753)." };
   if ((lat === null) !== (lng === null)) return { ok: false, error: "أدخل خط العرض وخط الطول معًا أو حدد الموقع على الخريطة." };
   const radius = Math.round(Number(input.radius));
   if (!Number.isFinite(radius) || radius < 50 || radius > 1000) return { ok: false, error: "نطاق الإشعار يجب أن يكون بين 50 و1000 متر." };

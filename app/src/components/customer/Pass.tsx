@@ -11,10 +11,11 @@ import { Code128Svg, Pdf417Svg } from "@/components/builder/Barcodes";
 import { BarcodeZoom } from "./BarcodeZoom";
 import { textDir } from "./lib";
 
-export function BrandMark({ cfg, size = 28, brand }: { cfg: CardConfig; size?: number; brand?: string }) {
+/** `wide`: a logo keeps its own shape up to 3.5× as wide as tall (a wordmark squeezed into a square was unreadable, QA 2026-12-08). */
+export function BrandMark({ cfg, size = 28, brand, wide = false }: { cfg: CardConfig; size?: number; brand?: string; wide?: boolean }) {
   if (cfg.design.logo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={cfg.design.logo} alt="" className="shrink-0 rounded-lg object-contain" style={{ width: size, height: size }} />;
+    return <img src={cfg.design.logo} alt="" className="shrink-0 rounded-lg object-contain" style={wide ? { height: size, width: "auto", maxWidth: size * 3.5 } : { width: size, height: size }} />;
   return (
     <span
       className="grid shrink-0 place-items-center rounded-[9px] font-bold"

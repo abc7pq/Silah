@@ -9,6 +9,7 @@ import { checkLimit, hasFeature } from "@/lib/limits";
 import { ALL_PERMISSIONS, serializePermissions, type PermissionKey } from "@/lib/permissions";
 import { logSend } from "@/lib/outbox";
 import { origin } from "@/lib/origin";
+import { storedPhone } from "@/lib/phone";
 
 export type ManagerInput = {
   id?: string;
@@ -36,7 +37,8 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   const pw2 = String(input.password2 ?? "");
   if (!name) return { ok: false, error: "أدخل الاسم الكامل.", field: "name" };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "أدخل بريدًا إلكترونيًا صحيحًا.", field: "email" };
-  if (phone.replace(/\D/g, "").length < 7) return { ok: false, error: "أدخل رقم جوال صحيحًا.", field: "phone" };
+  const stored = storedPhone(phone);
+  if (!stored) return { ok: false, error: "أدخل رقم جوال صحيحًا، مثل 05X XXX XXXX", field: "phone" };
   const isNew = !input.id;
   if (isNew || pw) {
     const weak = passwordProblem(pw, email);
@@ -60,12 +62,12 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
       const over = checkLimit(m, "scanners", n);
       if (over) return { ok: false, error: over };
       // "" (all permissions) is the column default, so it is only written when the owner narrowed it
-      id = (await db.manager.create({ data: { merchantId: m.id, name, email, phone, notes, locationId, passwordHash: await hashPassword(pw), ...(perms ? { permissions: perms } : {}) } })).id;
+      id = (await db.manager.create({ data: { merchantId: m.id, name, email, phone: stored, notes, locationId, passwordHash: await hashPassword(pw), ...(perms ? { permissions: perms } : {}) } })).id;
     } else {
       const r = await db.manager.updateMany({
         where: { id, merchantId: m.id },
         // a new password ends this manager's open scanner sessions (tokens carry Manager.sessionVersion)
-        data: { name, email, phone, notes, locationId, ...(pw ? { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } : {}), ...(perms !== null ? { permissions: perms } : {}) },
+        data: { name, email, phone: stored, notes, locationId, ...(pw ? { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } : {}), ...(perms !== null ? { permissions: perms } : {}) },
       });
       if (!r.count) return { ok: false, error: "الموظف غير موجود." };
     }

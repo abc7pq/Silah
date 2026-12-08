@@ -111,9 +111,12 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
           <span className="en text-xs text-mut">{list.length}</span>
         </div>
         {list.length === 0 ? (
-          <div className="grid place-items-center gap-2 py-16 text-center text-sm text-mut">
+          <div className="grid place-items-center gap-2 px-4 py-16 text-center text-sm text-mut">
             <Icon name="chat" size={26} />
-            {q ? "لا توجد رسائل تطابق البحث." : msgs.length ? "لا توجد رسائل في هذا المجلد." : "لا توجد رسائل بعد. ستظهر هنا ردود عملائك ورسائلهم."}
+            {/* its own wrapping block: as a bare text node it ran past the narrow column (QA 2026-12-08) */}
+            <p className="w-full min-w-0 max-w-[280px] break-words leading-6">
+              {q ? "لا توجد رسائل تطابق البحث." : msgs.length ? "لا توجد رسائل في هذا المجلد." : "لا توجد رسائل بعد. ستظهر هنا ردود عملائك ورسائلهم."}
+            </p>
             {q || msgs.length ? (
               <Link href="/dashboard/messages" className="btn btn-white mt-1">عرض كل الرسائل</Link>
             ) : (

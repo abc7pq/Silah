@@ -209,7 +209,8 @@ export default async function Customer({
             <>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0" data-testid="stat-tiles">
                 <Tile label="القيمة الدائمة للعميل"value={fmtSar(cc.totalSpend)} />
-                <Tile label="الأختام المكتسبة" value={fmtNum((earned?._sum.amount ?? 0))} />
+                {/* counts scanner stamps only; a manual +/− is an adjustment, not a visit (QA 2026-12-08) */}
+                <Tile label="أختام الزيارات" value={fmtNum(earned?._sum.amount ?? 0)} sub="بدون التعديلات اليدوية" />
                 <Tile label="إجمالي الزيارات" value={fmtNum(cc.visits)} sub={cc.lastVisitAt ? `آخر زيارة ${ago(cc.lastVisitAt)}` : "لا زيارات بعد"} />
                 <Tile label="المكافآت المكتسبة" value={fmtNum(cc.rewardsAvailable + cc.rewardsRedeemed)} />
                 <Tile label="المكافآت المتاحة" value={fmtNum(cc.rewardsAvailable)} adjust={{ id: cc.id, field: "rewardsAvailable" }} />
@@ -322,7 +323,7 @@ export default async function Customer({
             <div><label className="lb" htmlFor="pf-name">الاسم *</label><input id="pf-name" dir="auto" name="name" required defaultValue={c.name} className="inp" /></div>
             <div><label className="lb" htmlFor="pf-phone">الجوال *</label><input id="pf-phone" type="tel" name="phone" required defaultValue={c.phone} className="inp en text-end" dir="ltr" /></div>
             <div><label className="lb" htmlFor="pf-email">البريد</label><input id="pf-email" name="email" type="email" defaultValue={c.email} className="inp en" dir="ltr" /></div>
-            <div><label className="lb" htmlFor="pf-bday">تاريخ الميلاد (يوم/شهر)</label><input id="pf-bday" name="birthday" defaultValue={c.birthday} placeholder="14/03" className="inp en" /></div>
+            <div><label className="lb" htmlFor="pf-bday">تاريخ الميلاد</label><input id="pf-bday" name="birthday" defaultValue={c.birthday} placeholder="14/03 أو 14/03/1995" className="inp en" /></div>
             <div>
               <label className="lb" htmlFor="pf-gender">الجنس</label>
               <select id="pf-gender" name="gender" defaultValue={c.gender} className="inp"><option value="">غير محدد</option><option value="m">ذكر</option><option value="f">أنثى</option></select>

@@ -22,6 +22,9 @@ export type JoinFormProps = {
 };
 
 const ERR_ID = "join-err";
+// one message per invalid field, under that field (QA 2026-12-08: one error at a time, far from its field, moved the button)
+const fieldErrId = (key: string) => `err-${key}`;
+const TERMS_ERR_ID = "err-terms";
 
 const BUTTON: Record<JoinFormProps["wallet"], { label: string; note: string }> = {
   apple: {
@@ -115,7 +118,7 @@ export function JoinForm(p: JoinFormProps) {
   const [termsBad, setTermsBad] = useState(false);
   const termsRef = useRef<HTMLInputElement>(null);
   const [mkt, setMkt] = useState(false);
-  const [bad, setBad] = useState<string | null>(null);
+  const [errs, setErrs] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   // same phone already has this card AND this device opened it before: offer to open it (see /api/issue)
@@ -126,38 +129,43 @@ export function JoinForm(p: JoinFormProps) {
   const set = (k: string, v: string) => {
     setVals((o) => ({ ...o, [k]: v }));
     if (found) setFound(null);
-    if (bad === k) {
-      setBad(null);
-      setErr("");
-    }
+    if (errs[k])
+      setErrs((o) => {
+        const n = { ...o };
+        delete n[k];
+        return n;
+      });
   };
 
-  function validate(): string | null {
+  /** Every invalid field at once: key → message. */
+  function validate(): Record<string, string> {
+    const out: Record<string, string> = {};
     for (const f of p.fields) {
-      const kind = fieldKind(f);
-      const v = (vals[f.key] ?? "").trim();
-      const fail = (m: string) => {
-        setBad(f.key);
-        document.getElementById(`f-${f.key}`)?.focus();
-        return m;
-      };
-      if ((f.required || f.locked || kind === "phone") && !v) return fail(`أكمل حقل «${f.label}»`);
-      if (!v) continue;
-      if (kind === "phone") {
-        const n = v.replace(/\D/g, "").replace(/^0+/, "");
-        // Saudi numbers: the same rule as the lead form and the server (9 digits starting with 5; QA 2026-12-08 M4)
-        if (country.iso === "SA" && !/^5\d{8}$/.test(n.replace(/^966/, ""))) return fail("رقم الجوال غير صحيح: 9 أرقام تبدأ بـ 5، مثل 5X XXX XXXX");
-        if (n.length < 7 || n.length > 12) return fail(`رقم الجوال غير صحيح (${country.name}: ${country.len} أرقام عادة)`);
-      }
-      if (kind === "email" && !/^\S+@\S+\.\S+$/.test(v)) return fail("البريد الإلكتروني غير صحيح");
-      if (kind === "url" && !/^https?:\/\/\S+\.\S+/.test(v)) return fail(`«${f.label}» يجب أن يبدأ بـ https://`);
-      if (kind === "number" && !Number.isFinite(Number(v))) return fail(`«${f.label}» يجب أن يكون رقمًا`);
-      if (kind === "dob" || kind === "date") {
-        const r = checkDmy(v, { noFuture: kind === "dob" });
-        if (!r.ok) {
-          if (r.reason === "incomplete") return fail(`أكمل «${f.label}» بصيغة يوم/شهر/سنة (مثال 07/03/1995)`);
-          return fail(DATE_ERRORS[r.reason]);
-        }
+      const m = fieldError(f);
+      if (m) out[f.key] = m;
+    }
+    return out;
+  }
+
+  function fieldError(f: FormField): string | null {
+    const kind = fieldKind(f);
+    const v = (vals[f.key] ?? "").trim();
+    if ((f.required || f.locked || kind === "phone") && !v) return `أكمل حقل «${f.label}»`;
+    if (!v) return null;
+    if (kind === "phone") {
+      const n = v.replace(/\D/g, "").replace(/^0+/, "");
+      // Saudi numbers: the same rule as the lead form and the server (9 digits starting with 5; QA 2026-12-08 M4)
+      if (country.iso === "SA" && !/^5\d{8}$/.test(n.replace(/^966/, ""))) return "رقم الجوال غير صحيح: 9 أرقام تبدأ بـ 5، مثل 5X XXX XXXX";
+      if (n.length < 7 || n.length > 12) return `رقم الجوال غير صحيح (${country.name}: ${country.len} أرقام عادة)`;
+    }
+    if (kind === "email" && !/^\S+@\S+\.\S+$/.test(v)) return "البريد الإلكتروني غير صحيح";
+    if (kind === "url" && !/^https?:\/\/\S+\.\S+/.test(v)) return `«${f.label}» يجب أن يبدأ بـ https://`;
+    if (kind === "number" && !Number.isFinite(Number(v))) return `«${f.label}» يجب أن يكون رقمًا`;
+    if (kind === "dob" || kind === "date") {
+      const r = checkDmy(v, { noFuture: kind === "dob" });
+      if (!r.ok) {
+        if (r.reason === "incomplete") return `أكمل «${f.label}» بصيغة يوم/شهر/سنة (مثال 07/03/1995)`;
+        return DATE_ERRORS[r.reason];
       }
     }
     return null;
@@ -167,12 +175,15 @@ export function JoinForm(p: JoinFormProps) {
     e.preventDefault();
     if (p.blocked) return setErr(p.blocked);
     setErr("");
-    const v = validate();
-    if (v) return setErr(v);
-    if (p.privacyRequired && !terms) {
-      setTermsBad(true);
-      termsRef.current?.focus();
-      return setErr("يجب الموافقة على الشروط وسياسة الخصوصية لإصدار البطاقة.");
+    const invalid = validate();
+    setErrs(invalid);
+    const noTerms = p.privacyRequired && !terms;
+    setTermsBad(noTerms);
+    const first = p.fields.find((f) => invalid[f.key]);
+    if (first || noTerms) {
+      if (first) document.getElementById(`f-${first.key}`)?.focus();
+      else termsRef.current?.focus();
+      return;
     }
     setBusy(true);
     const r = await fetch(`/api/issue/${p.slug}`, {
@@ -200,7 +211,9 @@ export function JoinForm(p: JoinFormProps) {
   const renderField = (f: FormField, idx: number) => {
     const kind: FieldKind = fieldKind(f);
     const v = vals[f.key] ?? "";
-    const isBad = bad === f.key;
+    const fieldErr = errs[f.key];
+    const isBad = !!fieldErr;
+    const errId = fieldErrId(f.key);
     const id = `f-${f.key}`;
     const req = f.required || f.locked || kind === "phone";
     const label = (
@@ -231,7 +244,7 @@ export function JoinForm(p: JoinFormProps) {
             <input
               id={id}
               aria-invalid={isBad || undefined}
-              aria-describedby={isBad ? ERR_ID : undefined}
+              aria-describedby={isBad ? errId : undefined}
               type="tel"
               inputMode="tel"
               autoComplete="tel"
@@ -255,7 +268,7 @@ export function JoinForm(p: JoinFormProps) {
         break;
       case "dob":
       case "date":
-        input = <DateSegments id={id} value={v} onChange={(x) => set(f.key, x)} bad={isBad} label={f.label} describedBy={ERR_ID} birthday={kind === "dob"} />;
+        input = <DateSegments id={id} value={v} onChange={(x) => set(f.key, x)} bad={isBad} label={f.label} describedBy={errId} birthday={kind === "dob"} />;
         break;
       case "photo":
         input = (
@@ -277,7 +290,7 @@ export function JoinForm(p: JoinFormProps) {
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
-                if (file.size > 8_000_000) return setErr("حجم الصورة كبير جدًا (الحد 8 ميجابايت)");
+                if (file.size > 8_000_000) return setErrs((o) => ({ ...o, [f.key]: "حجم الصورة كبير جدًا (الحد 8 ميجابايت)" }));
                 set(f.key, await resizePhoto(file).catch(() => ""));
               }}
             />
@@ -293,7 +306,7 @@ export function JoinForm(p: JoinFormProps) {
           <input
             id={id}
             aria-invalid={isBad || undefined}
-            aria-describedby={isBad ? ERR_ID : undefined}
+            aria-describedby={isBad ? errId : undefined}
             type={type}
             inputMode={kind === "number" ? "decimal" : kind === "email" ? "email" : kind === "url" ? "url" : undefined}
             autoComplete={auto}
@@ -311,6 +324,11 @@ export function JoinForm(p: JoinFormProps) {
       <div key={f.key}>
         {label}
         {input}
+        {fieldErr && (
+          <p id={errId} data-field-error={f.key} className="mt-1.5 text-[12.5px] leading-5 text-bad">
+            {fieldErr}
+          </p>
+        )}
       </div>
     );
   };
@@ -353,18 +371,20 @@ export function JoinForm(p: JoinFormProps) {
                 checked={terms}
                 required
                 aria-invalid={termsBad || undefined}
-                aria-describedby={termsBad ? ERR_ID : undefined}
+                aria-describedby={termsBad ? TERMS_ERR_ID : undefined}
                 onChange={(e) => {
                   setTerms(e.target.checked);
-                  if (e.target.checked) {
-                    setTermsBad(false);
-                    setErr("");
-                  }
+                  if (e.target.checked) setTermsBad(false);
                 }}
                 className="mt-0.5 h-5 w-5 shrink-0 accent-amber"
               />
               <span>
                 {p.consentText} <span className="text-bad">*</span>
+                {termsBad && (
+                  <span id={TERMS_ERR_ID} className="mt-1 block font-medium">
+                    يجب الموافقة على الشروط وسياسة الخصوصية لإصدار البطاقة.
+                  </span>
+                )}
               </span>
             </label>
           )}

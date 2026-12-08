@@ -13,6 +13,8 @@ import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword, verifyPassword, refreshMerchantSession } from "@/lib/auth";
 import { hasFeature } from "@/lib/limits";
+import { storedPhone } from "@/lib/phone";
+import { cleanBusinessType } from "@/config/cardTypes";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
 
@@ -96,9 +98,11 @@ export async function savePersonal(fd: FormData) {
   const data: Record<string, unknown> = {
     name: str(fd, "name", 80) || m.name,
     companyName: str(fd, "companyName", 120),
-    phone: str(fd, "phone", 30),
-    businessType: str(fd, "businessType", 60),
+    businessType: cleanBusinessType(str(fd, "businessType", 60)),
   };
+  const phone = storedPhone(str(fd, "phone", 30));
+  if (phone === null) redirect("/dashboard/settings/personal?error=phone");
+  data.phone = phone;
   const pw = String(fd.get("password") ?? "");
   if (pw) {
     if (pw.length < 8 || pw !== String(fd.get("password2") ?? "")) redirect("/dashboard/settings/personal?error=password");

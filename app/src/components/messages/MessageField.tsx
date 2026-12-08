@@ -73,8 +73,8 @@ export function MessageField({
         </span>
       </div>
       {bad.length > 0 && (
-        <p className="mt-1 rounded-md bg-amber-soft px-2 py-1 text-[11px] text-amber-800">
-          متغيرات غير معروفة ستظهر كما هي للعميل: <span className="en">{bad.map((b) => `{${b}}`).join(" ")}</span>
+        <p className="mt-1 rounded-md bg-bad-soft px-2 py-1 text-[11px] text-bad" role="alert">
+          متغيرات غير معروفة، ولن تُرسل الرسالة قبل حذفها أو تصحيحها: <span className="en">{bad.map((b) => `{${b}}`).join(" ")}</span>
         </p>
       )}
     </div>

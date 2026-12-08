@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { addCustomerAction, importCustomers, setExportMaskPhones } from "@/app/dashboard/customers/actions";
 import { ActivateLink } from "./ActivateLink";
 import { cleanName } from "@/lib/phone";
+import { importCellProblem } from "@/lib/birthday";
 import { Modal } from "./Modal";
 import type { CardOpt } from "./CustomerTable";
 import { ACTION_FAILED, attempt } from "@/components/ui/States";
@@ -81,7 +82,7 @@ function ImportModal({ open, onClose, cards }: { open: boolean; onClose: () => v
     <Modal open={open} onClose={() => { onClose(); reset(); }} title="استيراد العملاء من CSV" width={720}>
       {!res && (
         <>
-          <p className="sub mb-3">ملف CSV بصف عناوين في الأعلى. الأعمدة المدعومة: الاسم، الجوال، البريد، تاريخ الميلاد (يوم/شهر)، الجنس. يتم تجاهل الأرقام المكررة.</p>
+          <p className="sub mb-3">ملف CSV بصف عناوين في الأعلى. الأعمدة المدعومة: الاسم، الجوال، البريد، تاريخ الميلاد (يوم/شهر أو يوم/شهر/سنة)، الجنس. يتم تجاهل الأرقام المكررة.</p>
           <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-surface px-4 py-6 text-sm text-mut hover:border-navy">
             <Icon name="upload" />
             {file ? <span className="text-navy">{file} — {body.length} صف</span> : "اختر ملف CSV"}
@@ -108,7 +109,18 @@ function ImportModal({ open, onClose, cards }: { open: boolean; onClose: () => v
                   <thead><tr>{TARGETS.map((t) => <th key={t.key}>{t.label}</th>)}</tr></thead>
                   <tbody>
                     {mapped.slice(0, 5).map((r, i) => (
-                      <tr key={i}>{TARGETS.map((t) => <td key={t.key} className={t.required && !r[t.key] ? "bg-bad-soft" : ""}>{r[t.key] || "—"}</td>)}</tr>
+                      <tr key={i}>
+                        {TARGETS.map((t) => {
+                          // a missing required cell or a value the import would drop (bad e-mail / birthday) is marked here
+                          const problem = t.required && !r[t.key] ? "مطلوب" : importCellProblem(t.key, r[t.key] ?? "");
+                          return (
+                            <td key={t.key} className={problem ? "bg-bad-soft" : ""} title={problem || undefined}>
+                              {r[t.key] || "—"}
+                              {problem && <span className="block text-[10px] text-bad">{problem}</span>}
+                            </td>
+                          );
+                        })}
+                      </tr>
                     ))}
                   </tbody>
                 </table>
@@ -154,6 +166,12 @@ function ImportModal({ open, onClose, cards }: { open: boolean; onClose: () => v
             </div>
           )}
           {res.invalidRows.length > 0 && <p className="mt-3 text-xs text-mut">صفوف ينقصها الاسم أو رقم جوال صحيح: {res.invalidRows.join("، ")}</p>}
+          {res.droppedCount > 0 && (
+            <div className="mt-3 text-xs text-amber-700" data-testid="import-dropped">
+              <p>حُفظ {res.droppedCount} عميل بدون قيمة غير صحيحة (البريد أو تاريخ الميلاد). صحّحها من ملف العميل:</p>
+              <p className="mt-1 text-mut">{res.dropped.join("، ")}{res.droppedCount > res.dropped.length ? "…" : ""}</p>
+            </div>
+          )}
           {res.issueErrors.map((e) => <p key={e} className="mt-2 text-sm text-amber-700" role="alert">{e} <ActivateLink cardId={res.activate} /></p>)}
           <div className="mt-4 flex gap-2">
             <button type="button" className="btn" onClick={() => { onClose(); reset(); }}>تم</button>
@@ -210,7 +228,7 @@ function AddModal({ open, onClose, cards }: { open: boolean; onClose: () => void
         <div><label className="lb" htmlFor="ac-name">الاسم *</label><input id="ac-name" dir="auto" name="name" required maxLength={120} autoComplete="off" className="inp" /></div>
         <div><label className="lb" htmlFor="ac-phone">الجوال *</label><input id="ac-phone" type="tel" inputMode="tel" autoComplete="off" name="phone" required placeholder="05xxxxxxxx" className="inp en text-end" dir="ltr" /></div>
         <div><label className="lb" htmlFor="ac-email">البريد</label><input id="ac-email" name="email" type="email" className="inp en" dir="ltr" /></div>
-        <div><label className="lb" htmlFor="ac-bday">تاريخ الميلاد</label><input id="ac-bday" name="birthday" placeholder="يوم/شهر مثل 14/03" className="inp en" /></div>
+        <div><label className="lb" htmlFor="ac-bday">تاريخ الميلاد</label><input id="ac-bday" name="birthday" placeholder="يوم/شهر أو يوم/شهر/سنة، مثل 14/03/1995" className="inp en" /></div>
         <div>
           <label className="lb" htmlFor="ac-gender">الجنس</label>
           <select id="ac-gender" name="gender" className="inp"><option value="">غير محدد</option><option value="m">ذكر</option><option value="f">أنثى</option></select>

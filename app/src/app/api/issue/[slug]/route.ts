@@ -65,7 +65,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
           if (r.reason === "incomplete") return err(`«${f.label}»: أدخل تاريخًا كاملا بصيغة يوم/شهر/سنة`);
           return err(`«${f.label}»: ${DATE_ERRORS[r.reason]}`);
         }
-        if (kind === "dob" && r.y < 1900) return err(`«${f.label}»: تاريخ الميلاد غير منطقي`);
       }
     }
     vals[f.key] = v;

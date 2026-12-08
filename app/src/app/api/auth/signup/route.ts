@@ -9,7 +9,8 @@ import { hitIp, tooMany } from "@/lib/rateLimit";
 import { POLICY_VERSION } from "@/lib/consent";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
-import { cleanName } from "@/lib/phone";
+import { cleanName, storedPhone } from "@/lib/phone";
+import { cleanBusinessType } from "@/config/cardTypes";
 
 export async function POST(req: Request) {
   if (!isSameOriginRequest(req)) return crossSiteResponse();
@@ -25,7 +26,10 @@ export async function POST(req: Request) {
   const name = cleanName(String(b.name ?? "")).slice(0, 120);
   // business name / type from the sign-up form (optional for API callers); the onboarding modal is prefilled from these
   const companyName = String(b.companyName ?? "").trim().slice(0, 120);
-  const businessType = String(b.businessType ?? "").trim().slice(0, 60);
+  const businessType = cleanBusinessType(b.businessType);
+  // optional: lets the owner call before the trial ends (the FAQ promises it)
+  const phone = storedPhone(String(b.phone ?? "").slice(0, 30));
+  if (phone === null) return NextResponse.json({ error: "رقم الجوال غير صحيح، مثل 05X XXX XXXX", field: "phone" }, { status: 400 });
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "البريد الإلكتروني غير صحيح" }, { status: 400 });
   const weak = passwordProblem(password, email);
   if (weak) return NextResponse.json({ error: weak, field: "password" }, { status: 400 });
@@ -45,6 +49,7 @@ export async function POST(req: Request) {
         name,
         companyName,
         businessType,
+        phone,
         passwordHash: await hashPassword(password),
         plan: TRIAL_PLAN,
         trial: true,

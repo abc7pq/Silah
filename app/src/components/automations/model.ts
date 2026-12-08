@@ -77,8 +77,10 @@ export const TRIGGERS: Def[] = [
 
 /* ---------------- condition fields (ids match src/lib/segments.ts FIELDS) ---------------- */
 export type CondType = "bool" | "number" | "text" | "date" | "enum";
-export const COND_FIELDS: { id: string; label: string; type: CondType; options?: { value: string; label: string }[] }[] = [
-  { id: "installed", label: "البطاقة مثبتة في المحفظة", type: "bool" },
+/** `no`: how a yes/no field reads when the condition checks «لا», so the step says «البطاقة غير مثبتة في المحفظة» instead
+ *  of the double negative «البطاقة مثبتة في المحفظة؟ لا» (QA 2026-12-08). */
+export const COND_FIELDS: { id: string; label: string; type: CondType; no?: string; options?: { value: string; label: string }[] }[] = [
+  { id: "installed", label: "البطاقة مثبتة في المحفظة", type: "bool", no: "البطاقة غير مثبتة في المحفظة" },
   { id: "installedVia", label: "طريقة التثبيت", type: "enum", options: [{ value: "apple", label: "Apple Wallet" }, { value: "google", label: "Google Wallet" }, { value: "pwa", label: "تطبيق ويب" }, { value: "", label: "غير مثبتة" }] },
   { id: "cardStatus", label: "حالة البطاقة", type: "enum", options: [{ value: "active", label: "نشطة" }, { value: "expired", label: "منتهية" }, { value: "removed", label: "محذوفة" }] },
   { id: "stamps", label: "رصيد الأختام", type: "number" },
@@ -92,7 +94,7 @@ export const COND_FIELDS: { id: string; label: string; type: CondType; options?:
   { id: "expiresAt", label: "تاريخ انتهاء البطاقة", type: "date" },
   { id: "rfm", label: "شريحة RFM", type: "text" },
   { id: "rating", label: "متوسط التقييم", type: "number" },
-  { id: "marketing", label: "موافقة على الرسائل التسويقية", type: "bool" },
+  { id: "marketing", label: "موافقة على الرسائل التسويقية", type: "bool", no: "لم يوافق على الرسائل التسويقية" },
   { id: "gender", label: "الجنس", type: "enum", options: [{ value: "m", label: "ذكر" }, { value: "f", label: "أنثى" }] },
   { id: "email", label: "البريد الإلكتروني", type: "text" },
   { id: "phone", label: "رقم الجوال", type: "text" },
@@ -198,7 +200,7 @@ export function condText(c: Cfg) {
   const f = condField(c.field);
   if (!f) return "";
   const op = String(c.op ?? "");
-  if (f.type === "bool") return `${f.label}؟ ${c.value === "false" ? "لا" : "نعم"}`;
+  if (f.type === "bool") return c.value === "false" ? (f.no ?? `${f.label}: لا`) : f.label;
   if (!opNeedsValue(op)) return `${f.label} ${OP_LABEL[op] ?? ""}`;
   const v = f.options?.find((o) => o.value === c.value)?.label ?? (f.id === "utmSource" ? sourceLabel(String(c.value ?? "")) : String(c.value ?? ""));
   return `${f.label} ${OP_LABEL[op] ?? ""} ${v}`;

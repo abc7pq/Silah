@@ -3,6 +3,7 @@ import { currentMerchant } from "@/lib/auth";
 import { customFieldLabels, isInternalKey, loadList } from "@/components/customers/query";
 import { sourceLabel } from "@/lib/sources";
 import { maskPhone } from "@/lib/phone";
+import { riyadhDateKey } from "@/lib/pushRules";
 
 // spreadsheet formula guard: a cell starting with = @ or with + / - not followed by a plain number gets a leading apostrophe
 const safe = (v: string) => (/^[=@\t\r]/.test(v) || (/^[+-]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) ? `'${v}` : v);
@@ -31,7 +32,7 @@ export async function GET(req: Request) {
   const lines = list.rows.map((r) => {
     const cc = cards.filter((x) => x.customerId === r.id);
     return [
-      r.name, maskPhones ? maskPhone(r.phone) : r.phone, r.email, GENDER[r.gender] ?? "", r.birthday, r.createdAt.toISOString().slice(0, 10), sourceLabel(r.utmSource), r.utmSource, r.utmMedium, r.utmCampaign, r.device === "—" ? "" : r.device,
+      r.name, maskPhones ? maskPhone(r.phone) : r.phone, r.email, GENDER[r.gender] ?? "", r.birthday, riyadhDateKey(r.createdAt) /* the Riyadh day, as the dashboard shows it (QA 2026-12-08: was UTC) */, sourceLabel(r.utmSource), r.utmSource, r.utmMedium, r.utmCampaign, r.device === "—" ? "" : r.device,
       r.installedVias.map((v) => VIA[v] ?? v).join(" | ") || "غير مثبتة", cc.map((x) => x.card.name).join(" | "), cc.map((x) => x.code).join(" | "),
       r.visits, r.totalSpend, r.rfm, r.rating === null ? "" : r.rating.toFixed(1), r.marketing ? "نعم" : "لا", ...customKeys.map((k) => r.extra[k] ?? ""),
     ]
@@ -39,6 +40,6 @@ export async function GET(req: Request) {
       .join(",");
   });
   return new Response("﻿" + [head.map(esc).join(","), ...lines].join("\n"), {
-    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="silah-customers-${new Date().toISOString().slice(0, 10)}.csv"` },
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="silah-customers-${riyadhDateKey(new Date())}.csv"` },
   });
 }

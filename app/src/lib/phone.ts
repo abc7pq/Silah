@@ -49,6 +49,19 @@ export const telHref = (p: string | null | undefined) => {
   return d.length >= 8 ? `tel:+${d}` : "";
 };
 
+/**
+ * A phone typed by an owner or for a staff member, as it is stored: "" when empty, null when it can't be a real
+ * number, otherwise "+<digits>" with Saudi local forms made international ("0500000009" / "500000009" →
+ * "+966500000009"; QA 2026-12-08: a staff phone was kept as «500000009»). A number starting 9665 must be a full mobile.
+ */
+export function storedPhone(raw: string | null | undefined): string | null {
+  if (!String(raw ?? "").trim()) return "";
+  const d = phoneDigits(raw);
+  if (d.length < 8 || d.length > 15) return null;
+  if (d.startsWith("9665") && !/^9665\d{8}$/.test(d)) return null;
+  return "+" + d;
+}
+
 /** Masked form for exports when the merchant turns on «إخفاء أرقام الجوال في التصدير»: "+966 57 *** 0029". */
 export function maskPhone(p: string | null | undefined): string {
   const d = phoneDigits(p);

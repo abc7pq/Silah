@@ -16,7 +16,8 @@ function heroCfg() {
     ...c.design,
     bg: "#1F140E",
     stripBg: "#3B2418",
-    stampCount: 5,
+    // same as the «عرض تجريبي» card (demo-stamp: 10 stamps, «القهوة العاشرة علينا»; QA 2026-12-08)
+    stampCount: 10,
     stampIconOn: "coffee",
     stampIconOff: "coffee",
     stampOn: "#D9A441",
@@ -24,13 +25,13 @@ function heroCfg() {
     labelLeft: "أختام حتى المكافأة",
     labelRight: "المكافآت المتاحة",
     logo: SAMPLE_LOGO.stamp,
-    offerText: "القهوة السادسة علينا",
+    offerText: "القهوة العاشرة علينا",
   };
   c.settings.barcode = "pdf417";
   return c;
 }
 const HERO_CFG = heroCfg();
-const HERO_STATE: CardState = { ...EMPTY_STATE, stamps: 2 };
+const HERO_STATE: CardState = { ...EMPTY_STATE, stamps: 4 };
 
 /** Fictional cards that sit in the customer's wallet around the Silah pass. */
 // Light and coloured cards mixed, like a real wallet. Each brand has its own wordmark (public/samples/logos/wallet-*.png).

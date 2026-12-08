@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createHash, timingSafeEqual } from "crypto";
 import { db } from "./db";
-import { encodeToken, MERCHANT_COOKIE, SCANNER_COOKIE, SCANNER_OUT_COOKIE, signFor } from "./auth";
+import { encodeToken, MERCHANT_COOKIE, SCANNER_COOKIE, SCANNER_OUT_COOKIE, SIGNED_IN_HINT, signFor } from "./auth";
 import { clientIp } from "./rateLimit";
 
 /**
@@ -138,6 +138,7 @@ export async function impersonatedMerchantId(): Promise<string | null> {
 export async function stopImpersonation() {
   const jar = await cookies();
   jar.delete(MERCHANT_COOKIE);
+  jar.delete(SIGNED_IN_HINT);
   jar.delete(SCANNER_COOKIE);
   jar.delete(IMPERSONATE_COOKIE);
 }

@@ -41,7 +41,9 @@ import { loadStampLife } from "@/components/customer/server";
 import { arCount } from "@/components/dashboard/plural";
 
 // Business-rule rejections answer 200 + { ok:false, error } so the PWA can show them inline (no failed-request noise).
-const fail = (error: string, field?: string) => NextResponse.json({ ok: false, error, field });
+// a refused operation (rule, limit, balance) is 422 with the Arabic reason, so monitoring can tell it from success
+// (QA 2026-12-08); the scanner shows data.error for any status below 500, and its offline queue retries only 409 busy
+const fail = (error: string, field?: string) => NextResponse.json({ ok: false, error, field }, { status: 422 });
 /** The kiosk never redeems (a walk-up customer must not spend someone else's reward). */
 const KIOSK_NO_REDEEM = "الصرف غير متاح في الكشك. اطلب من الموظف إتمام الصرف.";
 

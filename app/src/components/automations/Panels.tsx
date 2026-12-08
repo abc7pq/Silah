@@ -205,8 +205,8 @@ export function StepPanel({ id, data, issues, cards, segments, webhookUrl, onCha
         if (cf.type === "bool")
           return (
             <select id={fid(f)} className={inpCls} value={sv || "true"} onChange={(e) => set(f.key, e.target.value)}>
-              <option value="true">نعم</option>
-              <option value="false">لا</option>
+              <option value="true">نعم — {cf.label}</option>
+              <option value="false">لا — {cf.no ?? `ليس: ${cf.label}`}</option>
             </select>
           );
         if (cf.type === "enum")
