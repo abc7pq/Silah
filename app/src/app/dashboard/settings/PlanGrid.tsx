@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CURRENCY, FEATURE_LIST, limitText, maxYearlySaving, PLACEHOLDER_NOTE, PLANS, PRICES_ARE_PLACEHOLDER, type PlanId } from "@/config/plans";
+import { CURRENCY, FEATURE_LIST, SOON_NOTE, limitText, maxYearlySaving, PLACEHOLDER_NOTE, PLANS, PRICES_ARE_PLACEHOLDER, type PlanId } from "@/config/plans";
 import { SubscribeForm, type PendingRequest } from "@/components/billing/SubscribeForm";
 import { CodeForm } from "@/components/billing/CodeForm";
 
@@ -100,6 +100,7 @@ export function PlanGrid({ current, trialActive, period: initial, phone, pending
                       <Mark on={has} />
                       <span>
                         {f.label}
+                        {f.soon && <span className="ms-1.5 rounded-full bg-amber/15 px-2 text-[11px] font-semibold leading-5" data-soon>{SOON_NOTE}</span>}
                         <span className="sr-only">{has ? " (مشمولة)" : " (غير مشمولة)"}</span>
                       </span>
                     </li>

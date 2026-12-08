@@ -76,7 +76,8 @@ was checked against the code first.
 ## 3. Not done / open
 
 - Same owner decisions and providers as round 14 §3 (SMS / e-mail providers, contact and CR details, «واجهة API»).
-  Done the same day: Telegram owner alerts live (@silah_alerts_bot); QA test data deleted with the owner's yes.
+  Done the same day: Telegram owner alerts live (@silah_alerts_bot); QA test data deleted with the owner's yes;
+  «واجهة API» marked «قريبًا» on the Business plan (owner's choice).
 - HSTS `preload`: owner's call.
 
 ## 4. Verification

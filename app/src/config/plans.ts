@@ -25,7 +25,10 @@ export const TRIAL_PLAN: PlanId = "business";
 export type FeatureKey = "unlimited_customers" | "unlimited_push" | "reviews" | "custom_fields" | "referral" | "auto_push" | "custom_push" | "api" | "staff_roles";
 
 /** Same order and split as the reference's ⊕/⊖ lists (Start → Grow → Business). */
-export const FEATURE_LIST: { key: FeatureKey; label: string }[] = [
+/** Shown beside a listed feature that is not ready yet (`soon: true`), so no plan promises what does not exist. */
+export const SOON_NOTE = "قريبًا";
+
+export const FEATURE_LIST: { key: FeatureKey; label: string; soon?: boolean }[] = [
   { key: "unlimited_customers", label: "عملاء بلا حدود" },
   { key: "unlimited_push", label: "إشعارات مجانية بلا حدود" },
   { key: "reviews", label: "جمع التقييمات" },
@@ -33,7 +36,8 @@ export const FEATURE_LIST: { key: FeatureKey; label: string }[] = [
   { key: "referral", label: "برنامج الإحالة" },
   { key: "auto_push", label: "4 إشعارات تلقائية جاهزة" },
   { key: "custom_push", label: "منشئ الإشعارات التلقائية المخصصة" },
-  { key: "api", label: "واجهة API" },
+  // the public API is not built yet (owner 2026-12-08: list it as «قريبًا» rather than drop it)
+  { key: "api", label: "واجهة API", soon: true },
   { key: "staff_roles", label: "صلاحيات مخصصة لكل موظف" },
 ];
 
@@ -85,7 +89,8 @@ export function minPlanFor(feature: FeatureKey): Plan {
 }
 
 export function featureLabel(feature: FeatureKey): string {
-  return FEATURE_LIST.find((f) => f.key === feature)?.label ?? feature;
+  const f = FEATURE_LIST.find((x) => x.key === feature);
+  return f ? (f.soon ? `${f.label} (${SOON_NOTE})` : f.label) : feature;
 }
 
 /**

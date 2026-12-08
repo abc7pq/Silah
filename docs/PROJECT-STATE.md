@@ -130,6 +130,8 @@ token valid 30 days; Prisma 7 upgrade pending.
 ## 7. Decisions
 
 **Made by the owner**
+- «واجهة API» stays on the Business plan marked «قريبًا» until the public API is built (2026-12-08; `soon: true` in
+  `config/plans.ts`, shown on the landing pricing, the plan grid and the locked-feature message).
 - Supabase (Frankfurt) as the database; one database shared by PC, GitHub and VPS for now.
 - Skip alerting for now (round 11).
 - Admin second factor = authenticator app; admin should "see and control everything".

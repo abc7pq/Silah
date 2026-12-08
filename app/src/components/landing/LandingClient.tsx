@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { PLANS, FEATURE_LIST, CURRENCY, TRIAL_DAYS, TRIAL_PLAN, PRICES_ARE_PLACEHOLDER, PLACEHOLDER_NOTE, getPlan, maxYearlySaving } from "@/config/plans";
+import { PLANS, FEATURE_LIST, SOON_NOTE, CURRENCY, TRIAL_DAYS, TRIAL_PLAN, PRICES_ARE_PLACEHOLDER, PLACEHOLDER_NOTE, getPlan, maxYearlySaving } from "@/config/plans";
 import { LANDING_EVENT, openLanding, type LandingModal } from "./events";
 import { useDialog } from "./useDialog";
 import { AccountLinks } from "./AccountLinks";
@@ -473,6 +473,7 @@ export function Pricing() {
                         <CirclePlus on={has} />
                       </span>
                       <span>{f.label}</span>
+                      {f.soon && <span className="rounded-full bg-amber/15 px-2 text-[11px] font-semibold leading-5 text-navy" data-soon>{SOON_NOTE}</span>}
                       <span className="sr-only">{has ? "(متضمنة)" : "(غير متضمنة)"}</span>
                     </li>
                   );

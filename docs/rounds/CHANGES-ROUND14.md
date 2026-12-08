@@ -62,6 +62,7 @@ silah.win. Each finding was checked against the code and the production database
 - **Real SMS** (true card recovery on a new device, the real H1 gap) and **e-mail verification (M3)** need providers.
 - **Contact e-mail and CR number** on the privacy pages (M6, R5). The join consent link and listing every collected field are still to do.
 - **R5** «واجهة API» is listed on the Business plan but not ready. The owner decides: remove it or mark it «قريبًا».
+  → **Owner chose «قريبًا» (2026-12-08)**: shown beside it on every plan list.
 - **Low / UX list not done this round:**
   - join form inline errors and layout shift;
   - birthday year;
