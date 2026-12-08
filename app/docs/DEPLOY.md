@@ -157,8 +157,12 @@ them nothing is sent and `/admin/subscriptions` says so.
 1. In Telegram, open @BotFather → `/newbot` → pick a name → copy the token it gives.
 2. Send any message to the new bot, then open `https://api.telegram.org/bot<token>/getUpdates` in a browser and copy
    `chat.id` from the answer.
-3. On the server: `sudo -u silah -H nano /opt/silah/repo/app/.env.local`, add `TELEGRAM_BOT_TOKEN=…` and
-   `TELEGRAM_CHAT_ID=…`, then `sudo systemctl restart silah` (server-side values: a restart is enough).
+3. On the server: add `TELEGRAM_CHAT_ID=…` to `/opt/silah/repo/app/.env.local`, then from the PC run
+   `ssh -t silah /opt/silah/set-telegram-token.sh` (copy in `deploy/`): it asks for the token without showing it, checks it
+   with Telegram, stores it, restarts Silah and sends a test alert. To rotate the token (BotFather `/revoke`), run it
+   again.
+
+Set up 2026-12-08: bot @silah_alerts_bot; token and chat ID are in the server's `.env.local`.
 
 The token is a secret like the others: never in the repo or in chat.
 

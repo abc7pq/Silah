@@ -94,7 +94,7 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 **Launch blockers (High)**
 - **H1** Returning customer on a new device can't recover the card: UI says an SMS was sent, SMS is log-only.
 - **H2** Password reset e-mail never sent (e-mail log-only): a merchant who forgets the password is locked out.
-- **H3** Leads saved but never shown or notified → **done in code** (round 13): `/admin` lists them and a Telegram alert goes out once the owner sets the bot (DEPLOY.md › Owner alerts).
+- **H3** Leads saved but never shown or notified → **done in code** (round 13): `/admin` lists them and a Telegram alert goes out (bot @silah_alerts_bot, live 2026-12-08; DEPLOY.md › Owner alerts).
 - **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms → **done in code** (round 14, R9): the link records intent only; the signed save callback sets the install. Not yet confirmed by a real Android save.
 - **H5** Choosing a plan ends the trial silently; all plans are free → **done** (round 13, manual subscriptions: no self-service switch, the trial really ends, subscriptions have an end date).
 - **H6** No contact details, CR or VAT on the site. Legal pages **approved by the owner 2026-12-08** (draft notice removed, version `2026-12-08`); not reviewed by a lawyer.
@@ -146,7 +146,6 @@ token valid 30 days; Prisma 7 upgrade pending.
 - E-mail provider (e.g. Resend, Amazon SES) and sender address.
 - SMS / WhatsApp provider for Saudi numbers (e.g. Unifonic, Taqnyat, Msegat) with a registered sender name.
 - A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)
-- Create the Telegram bot for owner alerts and put its two values on the server (DEPLOY.md › Owner alerts).
 - Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
 - **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address
   cannot add a card on Google Cloud: it must contract through CNTXT (or a Maps reseller: iSolutions, OniGroup, Searce,

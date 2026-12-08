@@ -122,8 +122,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 - A separate **development database**. The PC points at production today, hence the guards in §7.
 - Prisma 7 upgrade, which also clears the CLI's `npm audit` highs.
-- Alerting (owner said skip for now; don't re-ask unless something changes). Owner alerts for leads and subscribe
-  requests exist on Telegram once the owner creates the bot (DEPLOY.md › Owner alerts).
+- Alerting (owner said skip for now; don't re-ask unless something changes). Owner alerts for leads, subscribe
+  requests and redeemed codes are **live on Telegram since 2026-12-08** (bot @silah_alerts_bot; DEPLOY.md › Owner alerts).
 - From round 11 (`CHANGES-ROUND11.md` §4):
   - automation idempotency on job re-runs;
   - plan limits can be exceeded by one under a race;
