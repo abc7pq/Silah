@@ -156,13 +156,18 @@ export default async function WalletsPage() {
         </section>
       </div>
 
-      <h2 className="h2 mb-2.5 mt-5">جاهزية الربط</h2>
-      <div className="box">
-        <WalletPreflight />
-        <p className="sub mt-3">
-          عند وصول الملفات من Apple وGoogle، أمر واحد يركّبها ويتحقق منها: <code className="en rounded bg-slate-100 px-1.5 py-0.5 text-[12px]">npm run wallet:install -- --apple-cert pass.cer --apple-key pass-key.pem --wwdr AppleWWDRCAG4.cer --google service-account.json --issuer &lt;ID&gt; --origin https://…</code> ثم إعادة تشغيل الخادم. التفاصيل في <span className="en">docs/WALLETS.md</span>.
-        </p>
-      </div>
+      {/* platform set-up (commands, env names, file checks): the operator only (QA 2026-12-08 R4); merchants see the status badges above */}
+      {admin && (
+        <>
+          <h2 className="h2 mb-2.5 mt-5">جاهزية الربط</h2>
+          <div className="box">
+            <WalletPreflight />
+            <p className="sub mt-3">
+              عند وصول الملفات من Apple وGoogle، أمر واحد يركّبها ويتحقق منها: <code className="en rounded bg-slate-100 px-1.5 py-0.5 text-[12px]">npm run wallet:install -- --apple-cert pass.cer --apple-key pass-key.pem --wwdr AppleWWDRCAG4.cer --google service-account.json --issuer &lt;ID&gt; --origin https://…</code> ثم إعادة تشغيل الخادم. التفاصيل في <span className="en">docs/WALLETS.md</span>.
+            </p>
+          </div>
+        </>
+      )}
 
       <h2 className="h2 mb-2.5 mt-5">كيف تعمل</h2>
       <div className="box text-[13px] leading-7">

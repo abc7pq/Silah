@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -148,7 +149,8 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setErr({ msg: "أدخل بريدًا إلكترونيًا صحيحًا.", field: "email" });
     if (f.phone.replace(/\D/g, "").length < 7) return setErr({ msg: "أدخل رقم جوال صحيحًا.", field: "phone" });
     if (!editing || f.password) {
-      if (f.password.length < 8) return setErr({ msg: "كلمة المرور 8 أحرف على الأقل.", field: "password" });
+      const weak = passwordProblem(f.password, f.email);
+      if (weak) return setErr({ msg: weak + ".", field: "password" });
       if (f.password !== f.password2) return setErr({ msg: "كلمتا المرور غير متطابقتين.", field: "password2" });
     }
     setErr(null);
@@ -161,7 +163,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-navy/55 p-3" role="dialog" aria-modal="true" aria-labelledby="mgr-title" onKeyDown={(e) => e.key === "Escape" && onClose()}>
-      <form onSubmit={submit} className="my-4 w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+      <form method="post" onSubmit={submit} className="my-4 w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h2 id="mgr-title" className="h1 text-xl">{editing ? "تعديل بيانات الموظف" : "إضافة موظف"}</h2>
           <button type="button" onClick={onClose} className="text-mut hover:text-navy" aria-label="إغلاق"><Icon name="x" /></button>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import { db } from "@/lib/db";
 import { hashPassword, loginMerchant } from "@/lib/auth";
 import { TRIAL_DAYS, TRIAL_PLAN } from "@/config/plans";
@@ -26,7 +27,8 @@ export async function POST(req: Request) {
   const companyName = String(b.companyName ?? "").trim().slice(0, 120);
   const businessType = String(b.businessType ?? "").trim().slice(0, 60);
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "البريد الإلكتروني غير صحيح" }, { status: 400 });
-  if (password.length < 8) return NextResponse.json({ error: "كلمة المرور 8 أحرف على الأقل" }, { status: 400 });
+  const weak = passwordProblem(password, email);
+  if (weak) return NextResponse.json({ error: weak, field: "password" }, { status: 400 });
   if (!name) return NextResponse.json({ error: "أدخل اسمك" }, { status: 400 });
   // the Terms and the privacy policy must be accepted (checkbox on /signup); the time and text version are recorded
   if (b.acceptTerms !== true && b.acceptTerms !== "on" && b.acceptTerms !== "true")

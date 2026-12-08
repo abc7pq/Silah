@@ -437,7 +437,9 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   if (!ruleRows.length) return { enqueued: 0, due: 0, rules: 0 };
   const [cards, customers, feedbacks] = await Promise.all([
     db.card.findMany({ where: { merchantId }, select: { id: true, name: true, status: true } }),
-    db.customer.findMany({ where: { merchantId }, select: { id: true, name: true, phone: true, birthday: true, createdAt: true } }),
+    // automatic pushes are marketing: only customers who agreed to it (PDPL; QA 2026-12-08 R1). A card whose customer
+    // is not loaded here is skipped below («!cu»).
+    db.customer.findMany({ where: { merchantId, marketing: true }, select: { id: true, name: true, phone: true, birthday: true, createdAt: true } }),
     db.feedback.findMany({ where: { merchantId, createdAt: { gte: new Date(+now - 60 * DAY) } }, select: { customerId: true, createdAt: true } }),
   ]);
   const activeIds = cards.filter((c) => c.status === "active").map((c) => c.id);

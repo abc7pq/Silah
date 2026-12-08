@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { clearLoginGuard, consumeResetToken, loginMerchant } from "@/lib/auth";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import { hitIp, tooMany } from "@/lib/rateLimit";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
@@ -20,8 +21,8 @@ export async function POST(req: Request) {
   const b = await jsonBody(req);
   const token = String(b.token ?? "");
   const password = String(b.password ?? "");
-  if (password.length < 8) return NextResponse.json({ error: "كلمة المرور 8 أحرف على الأقل", field: "password" }, { status: 400 });
-  if (password.length > 200) return NextResponse.json({ error: "كلمة المرور طويلة جدًا", field: "password" }, { status: 400 });
+  const weak = passwordProblem(password);
+  if (weak) return NextResponse.json({ error: weak, field: "password" }, { status: 400 });
   if (b.password2 !== undefined && String(b.password2) !== password) return NextResponse.json({ error: "كلمتا المرور غير متطابقتين", field: "password2" }, { status: 400 });
   const m = await consumeResetToken(token, password);
   if (!m) return NextResponse.json({ error: "رابط إعادة التعيين غير صالح أو انتهت صلاحيته.", expired: true }, { status: 400 });

@@ -32,7 +32,7 @@ export function AdminLoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="mt-2" noValidate>
+    <form method="post" onSubmit={submit} className="mt-2" noValidate>
       <label className="lb" htmlFor="ad-email">البريد الإلكتروني</label>
       <input id="ad-email" name="email" type="email" autoComplete="username" dir="ltr" required className="inp en" />
       <label className="lb" htmlFor="ad-pw">كلمة المرور</label>

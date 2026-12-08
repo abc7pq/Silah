@@ -145,6 +145,8 @@ export function JoinForm(p: JoinFormProps) {
       if (!v) continue;
       if (kind === "phone") {
         const n = v.replace(/\D/g, "").replace(/^0+/, "");
+        // Saudi numbers: the same rule as the lead form and the server (9 digits starting with 5; QA 2026-12-08 M4)
+        if (country.iso === "SA" && !/^5\d{8}$/.test(n.replace(/^966/, ""))) return fail("رقم الجوال غير صحيح: 9 أرقام تبدأ بـ 5، مثل 5X XXX XXXX");
         if (n.length < 7 || n.length > 12) return fail(`رقم الجوال غير صحيح (${country.name}: ${country.len} أرقام عادة)`);
       }
       if (kind === "email" && !/^\S+@\S+\.\S+$/.test(v)) return fail("البريد الإلكتروني غير صحيح");
@@ -314,7 +316,7 @@ export function JoinForm(p: JoinFormProps) {
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form method="post" onSubmit={submit} noValidate>
       {p.fields.map(renderField)}
 
       <div role="alert" aria-live="assertive">

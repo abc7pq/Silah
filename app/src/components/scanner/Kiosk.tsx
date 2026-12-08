@@ -272,7 +272,7 @@ export function KioskRun({ kiosk, prefs, onExit, onActivity }: { kiosk: KioskPre
         <h1 className="text-center text-2xl font-bold">امسح بطاقتك هنا</h1>
         <p className="mt-1 text-center text-sm text-white/70">اعرض رمز البطاقة من محفظة جوالك أمام الكاميرا</p>
         <CameraView id="kiosk-reader" onCode={(code) => void lookup(code, true)} paused={paused} className="mt-5 aspect-square w-full max-w-[360px] rounded-3xl" box={210} />
-        <form
+        <form method="post"
           className="mt-5 flex w-full max-w-[360px] gap-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -450,7 +450,7 @@ function ExitPrompt({ onCancel, onOk }: { onCancel: () => void; onOk: () => void
   useDialog(ref, true, onCancel, { initial: "input" });
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-6 text-ink" role="dialog" aria-modal="true" aria-labelledby="k-exit-title">
-      <form
+      <form method="post"
         ref={ref}
         className="w-full max-w-[300px] overflow-hidden rounded-[14px] bg-white/95 text-center shadow-xl backdrop-blur"
         onSubmit={(e) => {

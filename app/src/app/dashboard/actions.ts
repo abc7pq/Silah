@@ -7,6 +7,7 @@
  * function is a callable endpoint even when no page uses it, so unused actions are removed, not kept.
  */
 import { revalidatePath } from "next/cache";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import { redirect } from "next/navigation";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
@@ -32,8 +33,10 @@ export async function savePromotion(fd: FormData) {
   // the quick form posts datetime-local strings; anything else (or an end before the start) is a bad request, not a 500 from Prisma
   const startsAt = s ? new Date(s) : new Date();
   const endsAt = e ? new Date(e) : null;
-  if (isNaN(+startsAt) || (endsAt && isNaN(+endsAt))) redirect("/dashboard/cards/promotions?error=date");
-  if (endsAt && +endsAt < +startsAt) redirect("/dashboard/cards/promotions?error=range");
+  // a refused save says why and keeps what was typed (QA 2026-12-08 R3)
+  const back = (error: string): never => redirect(`/dashboard/cards/promotions?${new URLSearchParams({ error, name: str(fd, "name", 80), description: str(fd, "description"), startsAt: s.slice(0, 30), endsAt: e.slice(0, 30) })}#new`);
+  if (isNaN(+startsAt) || (endsAt && isNaN(+endsAt))) back("date");
+  if (endsAt && +endsAt < +startsAt) back("range");
   await db.promotion.create({
     data: {
       merchantId: m.id,
@@ -99,6 +102,7 @@ export async function savePersonal(fd: FormData) {
   const pw = String(fd.get("password") ?? "");
   if (pw) {
     if (pw.length < 8 || pw !== String(fd.get("password2") ?? "")) redirect("/dashboard/settings/personal?error=password");
+    if (passwordProblem(pw, m.email)) redirect("/dashboard/settings/personal?error=weak");
     if (!(await verifyPassword(String(fd.get("current") ?? ""), m.passwordHash))) redirect("/dashboard/settings/personal?error=current");
     data.passwordHash = await hashPassword(pw);
     // a new password ends every other session (other browsers, the owner's scanner sign-ins); this one is re-issued below

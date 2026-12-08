@@ -15,12 +15,13 @@ export async function POST(req: Request) {
     return NextResponse.json(body, init);
   }
   const b = await jsonBody(req);
-  const name = String(b.name ?? "").trim().slice(0, 120);
-  if (!name) return NextResponse.json({ error: LEAD_ERRORS.name, field: "name" }, { status: 400 });
+  // the same limits as the form (QA 2026-12-08 M7): name 2–60, business 80, city 40
+  const name = String(b.name ?? "").trim().slice(0, 60);
+  if (name.length < 2) return NextResponse.json({ error: LEAD_ERRORS.name, field: "name" }, { status: 400 });
   const phone = saudiMobile(String(b.phone ?? "").slice(0, 30));
   if (!phone) return NextResponse.json({ error: LEAD_ERRORS.phone, field: "phone" }, { status: 400 });
   const lead = await db.lead.create({
-    data: { name, phone, business: String(b.business ?? "").slice(0, 120), city: String(b.city ?? "").slice(0, 60), cardType: String(b.cardType ?? "").slice(0, 20) },
+    data: { name, phone, business: String(b.business ?? "").trim().slice(0, 80), city: String(b.city ?? "").trim().slice(0, 40), cardType: String(b.cardType ?? "").slice(0, 20) },
   });
   // the owner hears about it at once (Telegram, when configured) instead of only on /admin/leads
   after(() => notifyOwner(["📞 طلب اتصال جديد", lead.name, lead.phone, [lead.business, lead.city].filter(Boolean).join(" · "), publicUrl("/admin/leads")].filter(Boolean).join("\n")));

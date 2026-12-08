@@ -76,6 +76,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const phone = normPhone(byKind.phone ?? "", dial);
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 9 || digits.length > 15) return err("رقم الجوال غير صحيح، تأكد من رمز الدولة والرقم");
+  // a Saudi number is a mobile: +966 5XXXXXXXX, like the lead form (QA 2026-12-08 M4: 412345678 was accepted)
+  if (digits.startsWith("966") && !/^9665\d{8}$/.test(digits)) return err("رقم الجوال غير صحيح: 9 أرقام تبدأ بـ 5");
   if (cfg.settings.privacyPolicy && !b.privacy) return err("يجب الموافقة على الشروط وسياسة الخصوصية");
 
   const fullName = byKind.name || [byKind.first, byKind.last].filter(Boolean).join(" ").trim();
@@ -158,7 +160,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const u = (b.utm && typeof b.utm === "object" ? b.utm : {}) as Record<string, string>;
   const utm = packUtm({ source: u.source, medium: u.medium, campaign: u.campaign });
   // ?ref= is the referrer's public refCode; a serial from a link shared before round 6 still credits the referrer
-  const referrer = await findReferrer(card.id, b.ref);
+  // no self-referral: ignored when this device already holds the referrer's card, or the referrer is this same
+  // customer (QA 2026-12-08 R6). Merchants who want stricter rules pay referrals on the first visit (ref.trigger).
+  const found = await findReferrer(card.id, b.ref);
+  const referrer = found && !held.includes(found.code) && found.customerId !== customer?.id ? found : null;
 
   const extra: Record<string, string> = {};
   for (const f of cfg.formFields) {

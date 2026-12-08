@@ -301,7 +301,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
           <button key={k} type="button" onClick={() => { setTab(k); setErr(""); }} className={`flex-1 rounded-md py-1.5 font-semibold ${tab === k ? "bg-white text-navy shadow-sm" : "text-mut"}`}>{l}</button>
         ))}
       </div>
-      <form onSubmit={submit}>
+      <form method="post" onSubmit={submit}>
         <label className="lb mt-0" htmlFor="auto-name">اسم الأتمتة</label>
         <input id="auto-name" autoFocus className="inp" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={tab === "import" ? "اتركه فارغًا لاستخدام الاسم المستورد" : "مثال: ترحيب بالعملاء الجدد"} />
         {tab === "import" && (

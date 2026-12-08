@@ -41,7 +41,7 @@ export function OnboardingModal({ defaultCompany, defaultType = "" }: { defaultC
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-navy/55 p-3 sm:p-4">
-      <form
+      <form method="post"
         ref={panel}
         role="dialog"
         aria-modal="true"

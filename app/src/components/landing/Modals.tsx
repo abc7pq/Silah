@@ -116,7 +116,7 @@ function LeadModal({ onClose, contact = false }: { onClose: () => void; contact?
     const form = e.currentTarget;
     const fd = Object.fromEntries(new FormData(form)) as Record<string, string>;
     const errs: Partial<Record<LeadField, string>> = {};
-    if (!String(fd.name ?? "").trim()) errs.name = LEAD_ERRORS.name;
+    if (String(fd.name ?? "").trim().length < 2) errs.name = LEAD_ERRORS.name;
     if (!saudiMobile(String(fd.phone ?? ""))) errs.phone = LEAD_ERRORS.phone;
     setFieldErr(errs);
     setErr("");
@@ -156,7 +156,7 @@ function LeadModal({ onClose, contact = false }: { onClose: () => void; contact?
           <p className="sub">{contact ? "سيتصل بك فريق صِلة قريبًا." : "سيتواصل معك فريق صِلة لتجهيز بطاقتك بهوية متجرك."}</p>
         </div>
       ) : (
-        <form onSubmit={submit} noValidate>
+        <form method="post" onSubmit={submit} noValidate>
           <p className="text-[14px] leading-7 text-mut">
             {contact ? "اترك اسمك ورقم جوالك ويتصل بك فريق صِلة للإجابة عن أسئلتك." : "اترك بياناتك ويصمم لك خبراؤنا بطاقة الولاء الأولى بهوية متجرك، مجانًا."}
           </p>
@@ -164,6 +164,7 @@ function LeadModal({ onClose, contact = false }: { onClose: () => void; contact?
           <input
             id="ld-name"
             name="name"
+            maxLength={60}
             className={`inp ${fieldErr.name ? "!border-bad" : ""}`}
             placeholder="اسمك"
             autoComplete="name"
@@ -177,6 +178,7 @@ function LeadModal({ onClose, contact = false }: { onClose: () => void; contact?
             id="ld-phone"
             name="phone"
             type="tel"
+            maxLength={16}
             inputMode="tel"
             className={`inp en text-end ${fieldErr.phone ? "!border-bad" : ""}`}
             placeholder="05x xxx xxxx"
@@ -187,11 +189,11 @@ function LeadModal({ onClose, contact = false }: { onClose: () => void; contact?
           />
           {fieldMsg("phone")}
           <label className="lb" htmlFor="ld-biz">اسم النشاط</label>
-          <input id="ld-biz" name="business" className="inp" placeholder="مثال: قهوة الرُّكن" />
-          <div className="grid grid-cols-2 gap-3">
+          <input id="ld-biz" name="business" maxLength={80} className="inp" placeholder="مثال: قهوة الرُّكن" />
+          <div className={`grid gap-3 ${contact ? "" : "grid-cols-2"}`}>
             <div>
               <label className="lb" htmlFor="ld-city">المدينة</label>
-              <input id="ld-city" name="city" className="inp" placeholder="الرياض" />
+              <input id="ld-city" name="city" maxLength={40} className="inp" placeholder="الرياض" />
             </div>
             <div hidden={contact}>
               <label className="lb" htmlFor="ld-type">نوع البطاقة</label>

@@ -45,7 +45,7 @@ export function PushComposer({ cards, fields, extra, defaultCardId, initialRules
 
   const card = cards.find((c) => c.id === cardId);
   const inactive = !!card && card.status !== "active";
-  const { count, loading, error, incomplete } = useSegmentCount({ cardId, rules: aud === "segment" ? rules : [], fields, skip: !cardId });
+  const { count, noConsent, loading, error, incomplete } = useSegmentCount({ cardId, rules: aud === "segment" ? rules : [], fields, skip: !cardId });
   const segEmpty = aud === "segment" && rules.filter((r) => isComplete(r, fields)).length === 0;
 
   const reason = !cardId
@@ -104,7 +104,7 @@ export function PushComposer({ cards, fields, extra, defaultCardId, initialRules
           <RuleBuilder fields={fields} rules={rules} onChange={setRules} extra={extra} />
         </>
       )}
-      {cardId ? <AudienceCount count={count} loading={loading} error={error} /> : <p className="mt-2 text-center text-[13px] text-mut">اختر البطاقة لمعرفة عدد المستلمين.</p>}
+      {cardId ? <AudienceCount count={count} noConsent={noConsent} loading={loading} error={error} /> : <p className="mt-2 text-center text-[13px] text-mut">اختر البطاقة لمعرفة عدد المستلمين.</p>}
       {aud === "segment" && incomplete > 0 && <p className="text-center text-[11px] text-amber-800">لم يُحتسب {incomplete === 1 ? "شرط واحد غير مكتمل" : `${incomplete} شروط غير مكتملة`}.</p>}
 
       <div className="mt-3 border-t border-line pt-3">

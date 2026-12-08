@@ -32,7 +32,7 @@ export function ScannerLogin() {
       <Mark size={56} className="mx-auto mb-3 rounded-2xl" />
       <h1 className="text-lg font-bold text-navy">ماسح صِلة</h1>
       <p className="sub">سجّل الدخول بحساب الموظف</p>
-      <form
+      <form method="post"
         className="mt-6 text-start"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -123,7 +123,7 @@ function SearchDialog({ onPick, onClose, announce, codeOnly = false }: { onPick:
         className="w-full max-w-[340px] overflow-hidden rounded-[14px] bg-white text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-      <form
+      <form method="post"
         onSubmit={(e) => {
           e.preventDefault();
           clearTimeout(timer.current);

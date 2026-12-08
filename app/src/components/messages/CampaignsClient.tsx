@@ -83,7 +83,7 @@ function CreateModal({ providers, fields, extra, onClose }: { providers: Provide
   const [rules, setRules] = useState<RuleLite[]>([]);
   const [res, setRes] = useState<Res>(null);
   const [pending, start] = useTransition();
-  const { count, loading, error } = useSegmentCount({ rules, channel, fields });
+  const { count, noConsent, loading, error } = useSegmentCount({ rules, channel, fields });
   const prov = providers[channel];
   const reason = !prov
     ? `قناة ${channel === "sms" ? "SMS" : "البريد"} غير مربوطة.`
@@ -110,7 +110,7 @@ function CreateModal({ providers, fields, extra, onClose }: { providers: Provide
       <label className="lb">الجمهور</label>
       <p className="sub mt-0">بدون شروط تصل الحملة لكل العملاء الموافقين على الرسائل التسويقية{channel === "email" ? " ولديهم بريد" : ""}.</p>
       <RuleBuilder fields={fields} rules={rules} onChange={setRules} extra={extra} />
-      <AudienceCount count={count} loading={loading} error={error} />
+      <AudienceCount count={count} noConsent={noConsent} loading={loading} error={error} />
       {channel === "email" && (
         <>
           <label className="lb" htmlFor="camp-subj">عنوان البريد *</label>

@@ -62,7 +62,7 @@ export function SubscribeForm({ plan: planProp, months: monthsProp, phone, pendi
 
   const bad = (f: string) => (err?.field === f ? "!border-bad" : "");
   return (
-    <form ref={ref} onSubmit={submit} className="box" aria-labelledby="sub-title" data-testid="sub-form" noValidate>
+    <form method="post" ref={ref} onSubmit={submit} className="box" aria-labelledby="sub-title" data-testid="sub-form" noValidate>
       <h2 id="sub-title" className="h2">اطلب الاشتراك</h2>
       <p className="sub">اختر الباقة والمدة، وسنتصل بك لإكمال الاشتراك. لا تحتاج إلى أي دفع هنا.</p>
       {pending && (

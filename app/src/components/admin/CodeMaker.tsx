@@ -33,7 +33,7 @@ export function CodeMaker({ merchantId, requestId, plan = "start", months = 12, 
 
   return (
     <div>
-      <form onSubmit={go} className="flex flex-wrap items-end gap-2">
+      <form method="post" onSubmit={go} className="flex flex-wrap items-end gap-2">
         <div>
           <label className="lb" htmlFor={`cm-plan-${uid}`}>الباقة</label>
           <select id={`cm-plan-${uid}`} name="plan" defaultValue={plan} className="inp">

@@ -197,8 +197,10 @@ export function googleTracked(cc: { installedVia: string; extra: string }, now =
 /** Remember that the customer opened the Google save link (the signed callback later confirms the real save).
  * Guarded write: the scanner may be writing the same row's `extra` at this moment. */
 export async function markGoogleSave(cc: { id: string }) {
-  await patchCardExtra(cc.id, (extra, row) => {
+  // intent only: «في Google Wallet» is set by Google's signed save callback, never by opening the link (QA 2026-12-08
+  // R9: fetching the link counted as an install)
+  await patchCardExtra(cc.id, (extra) => {
     extra.googleSavedAt = new Date().toISOString();
-    return !row.installedVia || row.installedVia === "pwa" ? { installedVia: "google", installedAt: new Date() } : undefined;
+    return undefined;
   });
 }

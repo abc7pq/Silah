@@ -1,5 +1,6 @@
 import { fmtHijri } from "./hijri";
 import { syncWallets } from "@/lib/wallet/sync";
+import { isPublicHttpsUrl } from "./publicHttps";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
@@ -88,7 +89,7 @@ export type RunContext = {
   waitNodeId?: string;
 };
 
-type Cust = { id: string; name: string; email: string; phone: string };
+type Cust = { id: string; name: string; email: string; phone: string; marketing: boolean };
 type CC = NonNullable<Awaited<ReturnType<typeof loadCC>>>;
 const loadCC = (id: string) => db.customerCard.findUnique({ where: { id }, include: { card: true } });
 
@@ -376,7 +377,10 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
           const subject = fill(s.type === "email" ? c.subject : c.title);
           const body = fill(c.body);
           const unknown = missingPlaceholders(`${c.subject ?? ""} ${c.title ?? ""} ${c.body ?? ""}`, PLACEHOLDER_KEYS);
-          if (!to) {
+          if (!customer.marketing) {
+            // automations are marketing flows: nothing goes out without the customer's consent (PDPL; QA 2026-12-08 R1)
+            L("skip", "العميل لم يوافق على الرسائل التسويقية — لم تُرسل");
+          } else if (!to) {
             L("skip", s.type === "email" ? "لا يوجد بريد إلكتروني للعميل — لم تُرسل" : s.type === "sms" ? "لا يوجد رقم جوال للعميل — لم تُرسل" : "لا توجد بطاقة للعميل — لم يُرسل الإشعار");
           } else if (!body.trim()) {
             L("fail", "نص الرسالة فارغ");
@@ -392,7 +396,7 @@ async function execute(env: Env, runId: string, steps: RunStep[]) {
         }
         case "http": {
           const url = fill(c.url);
-          if (!/^https?:\/\//i.test(url)) L("fail", "رابط غير صالح");
+          if (!isPublicHttpsUrl(url)) L("fail", "رابط غير صالح: يجب أن يبدأ بـ https وأن يكون عنوانًا عامًا");
           else {
             await logSend({ merchantId: a.merchantId, channel: "http", to: url, subject: String(c.method ?? "POST"), body: c.method === "GET" ? "" : fill(c.body) || JSON.stringify({ customerId: customer.id, phone: customer.phone, serial: cc?.code ?? null }), source });
             L("ok", `سُجّل طلب ${c.method ?? "POST"} إلى ${url} (لم يُرسل فعليًا)`);

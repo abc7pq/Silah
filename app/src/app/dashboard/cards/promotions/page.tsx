@@ -9,18 +9,36 @@ import { EmptyState } from "@/components/ui/States";
 import { devProbe } from "@/lib/devProbe";
 import { fmtHijri, isoDay, nextOccurrence, OCCASIONS } from "@/lib/hijri";
 
-// DD/MM on the Riyadh calendar (the server runs in UTC: a promotion starting at 00:00 Riyadh showed the day before)
+// DD/MM/YYYY on the Riyadh calendar (the server runs in UTC: a promotion starting at 00:00 Riyadh showed the day before;
+// the year matters for Ramadan / Eid presets a year ahead, QA 2026-12-08 R2)
 const d = (x: Date | null) => {
   if (!x) return "…";
   const r = new Date(x.getTime() + 3 * 36e5);
-  return `${String(r.getUTCDate()).padStart(2, "0")}/${String(r.getUTCMonth() + 1).padStart(2, "0")}`;
+  return `${String(r.getUTCDate()).padStart(2, "0")}/${String(r.getUTCMonth() + 1).padStart(2, "0")}/${r.getUTCFullYear()}`;
+};
+/** module-level so the render stays pure (react-hooks/purity) */
+const clock = () => Date.now();
+/** What the merchant sees: paused, scheduled (starts later), ended, or running now (QA 2026-12-08 R2). */
+function promoState(p: { status: string; startsAt: Date | null; endsAt: Date | null }, now: number): [string, string] {
+  if (p.status !== "active") return ["موقوف", "bd-gr"];
+  if (p.startsAt && p.startsAt.getTime() > now) return ["مجدول", "bd-am"];
+  if (p.endsAt && p.endsAt.getTime() < now) return ["انتهى", "bd-gr"];
+  return ["نشط", "bd-ok"];
+}
+const ERR: Record<string, string> = {
+  range: "تاريخ نهاية العرض قبل تاريخ بدايته. صحّح التاريخين ثم أعد المحاولة.",
+  date: "تاريخ غير صحيح. اختر التاريخ من التقويم.",
 };
 
-export default async function Promotions({ searchParams }: { searchParams: Promise<{ occasion?: string }> }) {
+export default async function Promotions({ searchParams }: { searchParams: Promise<{ occasion?: string; error?: string; name?: string; description?: string; startsAt?: string; endsAt?: string }> }) {
   const m = await requireMerchant();
   await devProbe("cards");
   // ?occasion=ramadan prefills the quick form with the next Umm al-Qura / calendar window of that occasion
-  const { occasion } = await searchParams;
+  const sp = await searchParams;
+  const { occasion } = sp;
+  const now = clock();
+  // after a refused save the form comes back with what was typed (QA 2026-12-08 R3: it was cleared silently)
+  const kept = sp.error ? { name: sp.name ?? "", description: sp.description ?? "", startsAt: sp.startsAt ?? "", endsAt: sp.endsAt ?? "" } : null;
   const preset = OCCASIONS.find((o) => o.key === occasion);
   const win = preset ? nextOccurrence(preset) : null;
   const rows = await db.promotion.findMany({ where: { merchantId: m.id }, orderBy: { createdAt: "desc" } });
@@ -61,7 +79,7 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
                 </td>
                 <td>{p.cardId ? <a className="text-info" href={`/dashboard/cards/${p.cardId}/edit?step=settings`}>{cards.get(p.cardId) ?? "—"}</a> : "كل البطاقات"}</td>
                 <td>{p.description || "—"}</td>
-                <td><span className={`bd ${p.status === "active" ? "bd-ok" : "bd-gr"}`}>{p.status === "active" ? "نشط" : "موقوف"}</span></td>
+                <td>{(() => { const [l, t] = promoState(p, now); return <span className={`bd ${t}`}>{l}</span>; })()}</td>
                 <td className="en">{d(p.startsAt)} – {d(p.endsAt)}</td>
                 <td>{p.customers}</td>
                 <td>{p.usages}</td>
@@ -80,6 +98,7 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
       )}
       <form id="new" action={savePromotion} className="box mt-5 scroll-mt-4">
         <h2 className="h2">عرض جديد</h2>
+        {sp.error && <p role="alert" className="mt-2 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{ERR[sp.error] ?? "تعذّر إنشاء العرض. راجع البيانات ثم أعد المحاولة."}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="kl me-1">مناسبة سعودية:</span>
           {OCCASIONS.map((o) => {
@@ -93,10 +112,10 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
         </div>
         {preset && win && <p className="kl mt-1.5">{preset.name}: {fmtHijri(win.start)} – {fmtHijri(win.end)} (تقويم أم القرى)</p>}
         <div key={preset?.key ?? "blank"} className="mt-2 grid gap-2.5 md:grid-cols-4">
-          <input name="name" required placeholder="اسم العرض *" aria-label="اسم العرض" className="inp" defaultValue={preset?.title ?? ""} />
-          <input name="description" placeholder="الوصف (مثال: أختام مضاعفة 3–5 عصرًا)" aria-label="الوصف" className="inp md:col-span-3" defaultValue={preset?.description ?? ""} />
-          <div><span className="kl">من</span><DateField name="startsAt" label="تاريخ بداية العرض" value={win ? isoDay(win.start) : undefined} /></div>
-          <div><span className="kl">إلى</span><DateField name="endsAt" label="تاريخ نهاية العرض" value={win ? isoDay(win.end) : undefined} /></div>
+          <input name="name" required placeholder="اسم العرض *" aria-label="اسم العرض" className="inp" defaultValue={kept?.name || (preset?.title ?? "")} />
+          <input name="description" placeholder="الوصف (مثال: أختام مضاعفة 3–5 عصرًا)" aria-label="الوصف" className="inp md:col-span-3" defaultValue={kept?.description || (preset?.description ?? "")} />
+          <div><span className="kl">من</span><DateField name="startsAt" label="تاريخ بداية العرض" value={kept?.startsAt || (win ? isoDay(win.start) : undefined)} /></div>
+          <div><span className="kl">إلى</span><DateField name="endsAt" label="تاريخ نهاية العرض" value={kept?.endsAt || (win ? isoDay(win.end) : undefined)} /></div>
         </div>
         <button className="btn mt-3">إنشاء العرض</button>
         <p className="sub">لإنشاء عرض بصورة وإشعارات وحدود استخدام لبطاقة محددة: افتح البطاقة ← الإعدادات ← «العروض الترويجية».</p>

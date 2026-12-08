@@ -21,9 +21,14 @@ export function cleanRules(input: unknown): Rule[] {
   return out;
 }
 
-/** The implicit rules every audience gets: no removed cards; marketing consent + a reachable contact for SMS / email. */
+/**
+ * The implicit rules every audience gets: no removed cards, and marketing consent on EVERY channel (PDPL; QA 2026-12-08
+ * R1: a push reached a customer who had declined marketing), plus a reachable contact for SMS / email. Card updates
+ * (a stamp added, a reward ready) are pass updates, not messages: they never go through an audience.
+ */
 export function withChannelRules(rules: Rule[], channel: AudienceChannel): Rule[] {
   const base: Rule[] = [{ field: "cardStatus", op: "neq", value: "removed" }];
+  if (channel === "push") base.push({ field: "marketing", op: "eq", value: "true" });
   if (channel === "sms") base.push({ field: "marketing", op: "eq", value: "true" }, { field: "phone", op: "notEmpty" });
   if (channel === "email") base.push({ field: "marketing", op: "eq", value: "true" }, { field: "email", op: "notEmpty" });
   return [...base, ...rules];

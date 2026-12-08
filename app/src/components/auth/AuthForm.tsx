@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Brand";
@@ -26,7 +27,7 @@ function validate(mode: "login" | "signup", v: Record<string, FormDataEntryValue
   if (!email) e.email = "أدخل البريد الإلكتروني";
   else if (!EMAIL_RE.test(email)) e.email = "البريد الإلكتروني غير صحيح، مثال: name@example.com";
   if (!pw) e.password = "أدخل كلمة المرور";
-  else if (mode === "signup" && pw.length < 8) e.password = "كلمة المرور 8 أحرف على الأقل";
+  else if (mode === "signup" && passwordProblem(pw, email)) e.password = passwordProblem(pw, email)!;
   if (mode === "signup" && !terms) e.acceptTerms = "يجب الموافقة على الشروط والأحكام وسياسة الخصوصية";
   return e;
 }
@@ -89,7 +90,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setBusy(false);
   }
   return (
-    <form onSubmit={submit} noValidate className="w-full">
+    <form method="post" onSubmit={submit} noValidate className="w-full">
       {mode === "signup" && (
         <>
           <label className="lb" htmlFor="su-name">اسمك</label>

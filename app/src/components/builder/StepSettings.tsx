@@ -158,7 +158,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
               {s.earnMode === "visit" && (
                 <>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
-                    زيارة واحدة = <Num className="w-20" value={s.stampsPerVisit} min={1} max={30} onChange={(n) => setS("stampsPerVisit", n)} label="أختام لكل زيارة" /> ختم
+                    زيارة واحدة = <Num className="w-20" value={s.stampsPerVisit} min={1} max={Math.max(1, cfg.design.stampCount || 30)} onChange={(n) => setS("stampsPerVisit", n)} label="أختام لكل زيارة" /> ختم
                   </div>
                   <label className="mt-2.5 flex items-center justify-between gap-2 text-sm">
                     تسجيل زيارة واحدة كحد أقصى في اليوم

@@ -99,7 +99,7 @@ test("a full config round-trips unchanged (save → read → save → read, deep
   expect((await page.request.get(`/join/${c.slug}`)).status()).toBe(200);
 });
 
-test("images: SVG is refused with 400, a mislabelled data URL too, PNG / public paths / https pass; oversize text is a 400", async ({ page }) => {
+test("images: SVG is refused with 400, a mislabelled data URL too, PNG / public paths pass, outside links refused; oversize text is a 400", async ({ page }) => {
   await signUp(page.request, "r8-img");
   const c = await card(page.request, { name: "بطاقة", type: "stamp" });
   const put = (design: Record<string, unknown>, extra: Record<string, unknown> = {}) => page.request.put(`/api/cards/${c.id}`, { data: { design, ...extra } });
@@ -109,8 +109,13 @@ test("images: SVG is refused with 400, a mislabelled data URL too, PNG / public 
   expect((await put({ stripImage: "data:image/png;base64," + Buffer.from("<svg/>").toString("base64") })).status()).toBe(400); // wrong magic bytes
   expect((await put({ pushIcon: "data:text/html;base64,PGh0bWw+" })).status()).toBe(400);
   expect((await put({ stampIconOn: "javascript:alert(1)" })).status()).toBe(400);
-  expect((await put({ logo: "http://example.com/logo.png" })).status()).toBe(400); // https only
-  expect((await put({ logo: PNG_1PX, stripImage: "/samples/cafe.svg", pushIcon: "https://example.com/icon.png", stampIconOn: "coffee", stampIconOff: "" })).status()).toBe(200);
+  expect((await put({ logo: "http://example.com/logo.png" })).status()).toBe(400);
+  // round 14 (QA M1): an image on another site could track every customer who opens the card, so https links are refused too
+  expect((await put({ pushIcon: "https://example.com/icon.png" })).status()).toBe(400);
+  // colours: hex only; anything else falls back to the default instead of being stored
+  expect((await put({ bg: "red;}</style><script>alert(1)</script>" })).status()).toBe(200);
+  expect(JSON.stringify(parsed(await db.card.findUniqueOrThrow({ where: { id: c.id } })).design)).not.toContain("script");
+  expect((await put({ logo: PNG_1PX, stripImage: "/samples/cafe.svg", stampIconOn: "coffee", stampIconOff: "" })).status()).toBe(200);
   const row = parsed(await db.card.findUniqueOrThrow({ where: { id: c.id } }));
   expect(row.design.stampIconOff).toBe("star");
   // every string is bounded, so the only way past 600k characters is many long items: 20 links × 500 chars is fine, but a

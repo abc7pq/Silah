@@ -36,6 +36,13 @@ export function NumberInput({
       autoComplete={rest.autoComplete ?? "off"}
       spellCheck={false}
       data-number-input=""
+      // a key the field would drop anyway (a «-» without negatives, letters…) must not replace the selection first:
+      // typing «-5» over a selected «1» gave «15» (QA 2026-12-08 M8)
+      onKeyDown={(e) => {
+        rest.onKeyDown?.(e);
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+        if (cleanNumberInput(e.key, { decimal, negative }) === "") e.preventDefault();
+      }}
       onChange={(e) => {
         const clean = cleanNumberInput(e.target.value, { decimal, negative });
         if (clean !== e.target.value) e.target.value = clean;

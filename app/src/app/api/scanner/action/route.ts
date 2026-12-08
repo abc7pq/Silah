@@ -113,6 +113,8 @@ export async function POST(req: Request) {
   const s = await currentScanner();
   if (!s) return NextResponse.json({ ok: false, error: "سجّل الدخول أولا" }, { status: 401 });
   const b = await jsonBody(req);
+  // only the two actions the scanner and kiosk send; anything else used to fall through to «add» (QA 2026-12-08 R8)
+  if (b.action !== "add" && b.action !== "redeem") return NextResponse.json({ ok: false, error: "إجراء غير معروف" }, { status: 400 });
   // per-manager permissions: «إضافة» needs earn, «صرف» (incl. renewals) needs redeem; the owner has both
   const perms = scannerPerms(s);
   const device = b.device === "kiosk" ? "kiosk" : "scanner";

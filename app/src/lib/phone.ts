@@ -57,3 +57,11 @@ export function maskPhone(p: string | null | undefined): string {
   if (m) return `+966 ${m[1]} *** ${m[2]}`;
   return `+${d.slice(0, 3)} *** ${d.slice(-4)}`;
 }
+
+/** "n•••@gmail.com" for public pages (the card details page): the first letter and the domain only. */
+export function maskEmail(e: string | null | undefined): string {
+  const v = (e ?? "").trim();
+  const at = v.lastIndexOf("@");
+  if (at < 1) return v ? "•••" : "";
+  return `${v[0]}•••${v.slice(at)}`;
+}

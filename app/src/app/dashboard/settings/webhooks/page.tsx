@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
+import { ConfirmSubmit } from "@/components/ui/ConfirmSubmit";
 import { Main, PageHead } from "@/components/dash/ui";
 import { Icon } from "@/components/Icon";
 import { relTime } from "@/components/dashboard/time";
@@ -16,7 +17,7 @@ const SAVED: Record<string, string> = {
   events: "تم حفظ الأحداث المرسلة.",
 };
 const ERR: Record<string, string> = {
-  url: "أدخل رابطًا صحيحًا يبدأ بـ https:// أو http://",
+  url: "أدخل رابطًا عامًا يبدأ بـ https:// (لا تُقبل روابط http ولا العناوين الداخلية).",
   limit: "الحد الأقصى 10 روابط.",
   missing: "الرابط غير موجود.",
 };
@@ -77,7 +78,7 @@ export default async function Webhooks({ searchParams }: { searchParams: Promise
                     <form action={webhookOp}>
                       <input type="hidden" name="op" value="delete" />
                       <input type="hidden" name="id" value={w.id} />
-                      <button className="chip p-1.5 text-bad" aria-label="حذف" title="حذف"><Icon name="trash" size={15} /></button>
+                      <ConfirmSubmit className="chip p-1.5 text-bad" label="حذف" title="حذف الرابط" body={`سيُحذف الرابط ${w.url} ولن تصله أحداث بعد الآن.`}><Icon name="trash" size={15} /></ConfirmSubmit>
                     </form>
                   </span>
                 </td>

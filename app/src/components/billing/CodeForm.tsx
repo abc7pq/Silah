@@ -30,7 +30,7 @@ export function CodeForm({ after = "refresh" }: { after?: "refresh" | "dashboard
   }
 
   return (
-    <form onSubmit={submit} className="box" aria-labelledby="code-title" data-testid="code-form">
+    <form method="post" onSubmit={submit} className="box" aria-labelledby="code-title" data-testid="code-form">
       <h2 id="code-title" className="h2">لديك رمز تفعيل؟</h2>
       <p className="sub">أدخل الرمز الذي وصلك منا بعد الاشتراك، وسيُفعَّل حسابك فورًا.</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">

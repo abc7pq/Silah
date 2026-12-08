@@ -110,6 +110,7 @@ test("pkpass, Google save link, Apple web service cycle, callback, buttons", asy
   await page.goto("/dashboard/settings/wallets");
   await expect(page.locator('[data-wallet-status="apple"]')).toContainText(/مفعّل|شهادة تجريبية/);
   await expect(page.locator('[data-wallet-status="google"]')).toContainText(/مفعّل|مفتاح تجريبي/);
-  await expect(page.locator('[data-wallet-preflight] [data-preflight-group]')).toHaveCount(3);
-  await expect(page.locator('[data-preflight-group="apple"]')).toContainText("سلسلة الشهادات");
+  // the readiness checks and the install command are for WALLET_ADMIN_EMAILS only (QA 2026-12-08 R4); a merchant sees the badges
+  await expect(page.locator("[data-wallet-preflight]")).toHaveCount(0);
+  await expect(page.getByText("wallet:install")).toHaveCount(0);
 });

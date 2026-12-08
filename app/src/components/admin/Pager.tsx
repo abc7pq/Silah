@@ -36,6 +36,7 @@ const NOTICES: Record<string, string> = {
   staff_off: "تم إيقاف الموظف وإنهاء جلساته.",
   signed_out: "تم إنهاء كل الجلسات (المالك والموظفين).",
   pw_short: "كلمة المرور 8 أحرف على الأقل، لم يتغير شيء.",
+  pw_weak: "كلمة المرور سهلة التخمين (شائعة أو متتالية)، لم يتغير شيء.",
   bad_email: "البريد الإلكتروني غير صحيح، لم يتغير شيء.",
   email_taken: "هذا البريد مستخدم لحساب آخر، لم يتغير شيء.",
   suspended_open: "الحساب موقوف: أعد تفعيله أولًا لفتح لوحته.",
@@ -46,7 +47,7 @@ const NOTICES: Record<string, string> = {
 export function Notice({ done }: { done: string }) {
   const text = NOTICES[done];
   if (!text) return null;
-  const bad = ["bad", "missing", "pw_short", "bad_email", "email_taken", "suspended_open"].includes(done);
+  const bad = ["bad", "missing", "pw_short", "pw_weak", "bad_email", "email_taken", "suspended_open"].includes(done);
   return (
     <p role="status" className={`mb-4 rounded-lg px-3 py-2 text-sm ${bad ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}>
       {text}

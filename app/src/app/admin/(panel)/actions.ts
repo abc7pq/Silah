@@ -5,6 +5,7 @@
  * endpoint), writes an AdminAudit row, and redirects back with a short ?done= notice.
  */
 import { revalidatePath } from "next/cache";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from "@/lib/admin";
@@ -252,6 +253,7 @@ export async function setMerchantPassword(fd: FormData) {
   const id = str(fd, "id");
   const pw = String(fd.get("password") ?? "");
   if (pw.length < 8 || pw.length > 200) back(id, "pw_short");
+  if (passwordProblem(pw)) back(id, "pw_weak");
   const m = await merchantOr404(id);
   await db.merchant.update({ where: { id }, data: { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } });
   clearLoginGuard(m.email);
@@ -286,6 +288,7 @@ export async function setManagerPassword(fd: FormData) {
   const mgr = await managerOf(fd);
   const pw = String(fd.get("password") ?? "");
   if (pw.length < 8 || pw.length > 200) back(mgr.merchantId, "pw_short");
+  if (passwordProblem(pw)) back(mgr.merchantId, "pw_weak");
   await db.manager.update({ where: { id: mgr.id }, data: { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } });
   clearLoginGuard(mgr.email);
   await adminAudit("password", mgr.merchantId, `staff ${mgr.name}`);

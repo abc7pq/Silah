@@ -85,7 +85,7 @@ export function RuleBuilder({
 /** Debounced live audience count via /api/messages/segment-count (only complete rules are sent). */
 export function useSegmentCount({ cardId, rules, channel = "push", fields, skip = false }: { cardId?: string; rules: RuleLite[]; channel?: "push" | "sms" | "email"; fields: FieldLite[]; skip?: boolean }) {
   // the last settled request: its key, the count it produced (kept on error) and whether it failed
-  const [res, setRes] = useState<{ key: string | null; count: number | null; error: boolean }>({ key: null, count: null, error: false });
+  const [res, setRes] = useState<{ key: string | null; count: number | null; noConsent: number; error: boolean }>({ key: null, count: null, noConsent: 0, error: false });
   const complete = rules.filter((r) => isComplete(r, fields));
   const key = JSON.stringify([cardId ?? "", complete, channel]);
   // loading while the current key has no settled result yet (derived, so no setState is needed when the key changes)
@@ -102,10 +102,10 @@ export function useSegmentCount({ cardId, rules, channel = "push", fields, skip 
           signal: ctl.signal,
         });
         if (!r.ok) throw new Error(String(r.status));
-        const j = (await r.json()) as { count: number };
-        setRes({ key, count: j.count, error: false });
+        const j = (await r.json()) as { count: number; noConsent?: number };
+        setRes({ key, count: j.count, noConsent: j.noConsent ?? 0, error: false });
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setRes((p) => ({ key, count: p.count, error: true }));
+        if ((e as Error).name !== "AbortError") setRes((p) => ({ key, count: p.count, noConsent: p.noConsent, error: true }));
       }
     }, 350);
     return () => {
@@ -114,11 +114,12 @@ export function useSegmentCount({ cardId, rules, channel = "push", fields, skip 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, skip]);
-  return { count: res.count, loading, error: res.error, incomplete: rules.length - complete.length };
+  return { count: res.count, noConsent: res.noConsent, loading, error: res.error, incomplete: rules.length - complete.length };
 }
 
-export function AudienceCount({ count, loading, error, verb = "سيستلم" }: { count: number | null; loading: boolean; error: boolean; verb?: string }) {
+export function AudienceCount({ count, loading, error, verb = "سيستلم", noConsent = 0 }: { count: number | null; loading: boolean; error: boolean; verb?: string; noConsent?: number }) {
   return (
+    <>
     <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[13px] text-mut" aria-live="polite" data-testid="audience-count">
       <Icon name="users" size={15} />
       {error ? (
@@ -131,5 +132,11 @@ export function AudienceCount({ count, loading, error, verb = "سيستلم" }: 
         </span>
       )}
     </p>
+    {!error && count !== null && noConsent > 0 && (
+      <p className="mt-1 text-center text-[12px] text-mut" data-testid="audience-no-consent">
+        {noConsent === 1 ? "عميل واحد مستبعد" : noConsent === 2 ? "عميلان مستبعدان" : <><b className="en">{noConsent.toLocaleString("en-US")}</b> {noConsent % 100 >= 3 && noConsent % 100 <= 10 ? "عملاء مستبعدون" : "عميلًا مستبعدًا"}</>} لأنهم لم يوافقوا على الرسائل التسويقية.
+      </p>
+    )}
+    </>
   );
 }

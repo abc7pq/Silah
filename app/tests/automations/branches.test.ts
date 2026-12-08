@@ -74,9 +74,9 @@ async function main() {
   try {
     const card = await db.card.create({ data: { merchantId: M, slug: `r3-auto-${stamp}`, name: "بطاقة اختبار", type: "stamp", status: "active", design: JSON.stringify({ stampCount: 10 }) } });
     const cardOff = await db.card.create({ data: { merchantId: M, slug: `r3-auto-off-${stamp}`, name: "بطاقة غير مفعّلة", type: "stamp", status: "inactive", design: JSON.stringify({ stampCount: 10 }) } });
-    const cust = await db.customer.create({ data: { merchantId: M, name: "سارة الاختبار", phone: `05${stamp.slice(-8).padStart(8, "0")}`.slice(0, 10) } });
+    const cust = await db.customer.create({ data: { merchantId: M, name: "سارة الاختبار", marketing: true, phone: `05${stamp.slice(-8).padStart(8, "0")}`.slice(0, 10) } });
     const cc1 = await db.customerCard.create({ data: { code: `${stamp.slice(-6).padStart(6, "0")}-001-001`, cardId: card.id, customerId: cust.id } });
-    const cust2 = await db.customer.create({ data: { merchantId: M, name: "خالد الاختبار", phone: "0500000002" } });
+    const cust2 = await db.customer.create({ data: { merchantId: M, name: "خالد الاختبار", marketing: true, phone: "0500000002" } });
     const cc2 = await db.customerCard.create({ data: { code: `${stamp.slice(-6).padStart(6, "0")}-002-002`, cardId: cardOff.id, customerId: cust2.id } });
 
     const mkAuto = async (name: string, nodes: Step[], edges: Link[]) =>

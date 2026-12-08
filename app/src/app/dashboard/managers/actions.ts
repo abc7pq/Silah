@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword } from "@/lib/auth";
@@ -38,7 +39,8 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   if (phone.replace(/\D/g, "").length < 7) return { ok: false, error: "أدخل رقم جوال صحيحًا.", field: "phone" };
   const isNew = !input.id;
   if (isNew || pw) {
-    if (pw.length < 8) return { ok: false, error: "كلمة المرور 8 أحرف على الأقل.", field: "password" };
+    const weak = passwordProblem(pw, email);
+    if (weak) return { ok: false, error: weak + ".", field: "password" };
     if (pw !== pw2) return { ok: false, error: "كلمتا المرور غير متطابقتين.", field: "password2" };
   }
   let locationId: string | null = String(input.locationId ?? "") || null;

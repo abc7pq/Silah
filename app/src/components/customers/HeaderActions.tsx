@@ -180,7 +180,7 @@ function AddModal({ open, onClose, cards }: { open: boolean; onClose: () => void
           {done.warning && <div className="mt-1 text-amber-700" role="alert">{done.warning} <ActivateLink cardId={done.activate} /></div>}
         </div>
       )}
-      <form
+      <form method="post"
         key={key}
         onSubmit={(e) => {
           e.preventDefault();

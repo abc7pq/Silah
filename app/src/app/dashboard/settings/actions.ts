@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isPublicHttpsUrl } from "@/lib/publicHttps";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
@@ -25,7 +26,8 @@ export async function webhookOp(fd: FormData) {
   const back = "/dashboard/settings/webhooks";
   if (op === "create") {
     const url = str(fd, "url");
-    if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(url)) redirect(`${back}?error=url`);
+    // https and a public address only (QA 2026-12-08 R7): a webhook must never reach this server or a private network
+    if (!isPublicHttpsUrl(url)) redirect(`${back}?error=url`);
     if ((await db.webhook.count({ where: { merchantId: m.id } })) >= 10) redirect(`${back}?error=limit`);
     await db.webhook.create({ data: { merchantId: m.id, url } });
     revalidatePath(back);

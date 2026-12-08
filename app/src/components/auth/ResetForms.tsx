@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FieldError, NETWORK_ERROR } from "./AuthForm";
@@ -46,7 +47,7 @@ export function ForgotForm() {
       </div>
     );
   return (
-    <form onSubmit={submit} noValidate className="w-full">
+    <form method="post" onSubmit={submit} noValidate className="w-full">
       <label className="lb" htmlFor="fp-email">البريد الإلكتروني</label>
       <input
         id="fp-email"
@@ -86,7 +87,7 @@ export function ResetForm({ token }: { token: string }) {
     const password2 = String(fd.get("password2") ?? "");
     const fe: typeof fieldErr = {};
     if (!password) fe.password = "أدخل كلمة المرور الجديدة";
-    else if (password.length < 8) fe.password = "كلمة المرور 8 أحرف على الأقل";
+    else if (passwordProblem(password)) fe.password = passwordProblem(password)!;
     if (!fe.password && password2 !== password) fe.password2 = "كلمتا المرور غير متطابقتين";
     setFieldErr(fe);
     setErr("");
@@ -113,7 +114,7 @@ export function ResetForm({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="w-full">
+    <form method="post" onSubmit={submit} noValidate className="w-full">
       <label className="lb" htmlFor="rp-password">كلمة المرور الجديدة</label>
       <input
         id="rp-password"

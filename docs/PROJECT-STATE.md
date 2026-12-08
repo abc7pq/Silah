@@ -64,6 +64,8 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 7 Dec | 11 | Whole-project review, 14 fixes (GTM removed; PC scheduler disabled; serial-guess guard; race fixes). Server e2e 84/84 |
 | 7 Dec | QA | Live end-to-end test as visitor, merchant, cashier, customer, attacker. Report: https://claude.ai/artifact/34HMq8guMv4ECK3qdanqD6 . Test data `QA-TEST-1207` deleted with the owner's yes |
 | 7 Dec | 12 (part) | **`/admin`** owner area: PR #1 (admin area, TOTP 2FA) and PR #2 (full control) merged |
+| 8 Dec | 13 | Manual subscriptions (trial → request → owner activates by code or `/admin`), deployed. Server e2e 85/0/2 |
+| 8 Dec | 14 | Fixes from the owner's external QA report (marketing consent on every channel, masked card details, POST forms, card-API colours/images, webhook addresses, self-referral, Google install count, password rule and more). `docs/rounds/CHANGES-ROUND14.md`. Server e2e 84 + wallet rerun 1 / 0 failed / 2 skipped. **Not yet pushed or deployed** |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -92,7 +94,7 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 - **H1** Returning customer on a new device can't recover the card: UI says an SMS was sent, SMS is log-only.
 - **H2** Password reset e-mail never sent (e-mail log-only): a merchant who forgets the password is locked out.
 - **H3** Leads saved but never shown or notified → **done in code** (round 13): `/admin` lists them and a Telegram alert goes out once the owner sets the bot (DEPLOY.md › Owner alerts).
-- **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms.
+- **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms → **done in code** (round 14, R9): the link records intent only; the signed save callback sets the install. Not yet confirmed by a real Android save.
 - **H5** Choosing a plan ends the trial silently; all plans are free → **done** (round 13, manual subscriptions: no self-service switch, the trial really ends, subscriptions have an end date).
 - **H6** No contact details, CR or VAT on the site. Legal pages **approved by the owner 2026-12-08** (draft notice removed, version `2026-12-08`); not reviewed by a lawyer.
 - **H7** No owner admin page → **done** (`/admin`, PRs #1-#2).
@@ -118,10 +120,11 @@ token valid 30 days; Prisma 7 upgrade pending.
    cashier-assisted "reopen my card" QR; H5 confirm plan change, keep trial, block paid plans without payment;
    M1, M2, M5, M6, M7, M9 and L1-L11; lead notice once a channel exists.
 2. **Round 13, manual subscriptions → done 2026-12-08** (`docs/rounds/CHANGES-ROUND13.md`).
-3. **Round 14, providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
+3. **Round 14, fixes from the external QA report → done in code 2026-12-08** (`docs/rounds/CHANGES-ROUND14.md`; open items in its §3).
+4. **Round 15, providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
    then e-mail verification (M6) and self-service deletion (M8).
-4. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
-5. **Safety net:** separate test database, e2e on every push, basic error alerts.
+5. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
+6. **Safety net:** separate test database, e2e on every push, basic error alerts.
 
 ## 7. Decisions
 

@@ -56,7 +56,7 @@ function LocationForm({
   }
 
   return (
-    <form onSubmit={submit} className="box mt-3 space-y-1" aria-label={initial.id ? "تعديل موقع" : "إضافة موقع"}>
+    <form method="post" onSubmit={submit} className="box mt-3 space-y-1" aria-label={initial.id ? "تعديل موقع" : "إضافة موقع"}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="h2">{initial.id ? "تعديل الموقع" : "موقع جديد"}</h2>
         <Switch on={f.active} onChange={(v) => set("active", v)} label="تفعيل الموقع" />

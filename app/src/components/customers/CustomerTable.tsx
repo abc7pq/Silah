@@ -211,7 +211,7 @@ export function CustomerTable({
             </div>
           )}
         </div>
-        <form
+        <form method="post"
           className="relative min-w-[200px] flex-1"
           onSubmit={(e) => {
             e.preventDefault();

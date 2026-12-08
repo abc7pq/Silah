@@ -14,6 +14,7 @@ import { MarketingToggle } from "./MarketingToggle";
 import { walletAvailability } from "@/lib/wallet/env";
 import { ensureRefCode } from "@/lib/scanner";
 import { loadPass, loadStampLife, parseExtra, passVersion } from "@/components/customer/server";
+import { maskEmail, maskPhone } from "@/lib/phone";
 import { arRelative, cardInfoRows, deviceFromUA, fieldKind, referralCfg, termsText, unitPhrase } from "@/components/customer/lib";
 
 const KIND: Record<string, string> = {
@@ -76,8 +77,9 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
     const k = fieldKind(f);
     let val = "";
     if (k === "name") val = cc.customer.name;
-    else if (k === "phone") val = cc.customer.phone;
-    else if (k === "email") val = cc.customer.email;
+    // masked: whoever holds the serial (a screenshot of the barcode, the printed number) opens this page (QA 2026-12-08 H2)
+    else if (k === "phone") val = maskPhone(cc.customer.phone);
+    else if (k === "email") val = maskEmail(cc.customer.email);
     else if (k === "dob") val = extra.dob || extra[f.key] || cc.customer.birthday;
     else val = extra[f.key] ?? "";
     if ((k === "first" || k === "last") && !val) val = k === "first" ? cc.customer.name.split(" ")[0] : cc.customer.name.split(" ").slice(1).join(" ");

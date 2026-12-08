@@ -79,8 +79,8 @@ export function normPhone(raw: string, dial: string) {
  * +966 / 00966 / 0 prefix and any spaces or dashes; Arabic-Indic digits are accepted. Returns "+9665XXXXXXXX" or null.
  */
 export const LEAD_ERRORS = {
-  name: "أدخل اسمك",
-  phone: "أدخل رقم جوال سعودي صحيح (9 أرقام تبدأ بـ 5)",
+  name: "أدخل اسمك (حرفان على الأقل)",
+  phone: "أدخل رقم جوال سعودي صحيح، مثل 05X XXX XXXX",
 } as const;
 
 export function saudiMobile(raw: string): string | null {

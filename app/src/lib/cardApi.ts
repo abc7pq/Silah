@@ -50,7 +50,9 @@ const full = (schema: Schema): Coerce => (v) => {
 const list = (max: number, item: Coerce): Coerce => (v) => (Array.isArray(v) ? v.slice(0, max).map(item) : []);
 
 const MAX_NUM = 1_000_000_000;
-const color = str(32);
+/** Hex colours only (#rgb, #rrggbb, #rrggbbaa); anything else is dropped and the card's default colour applies
+ *  (QA 2026-12-08 M1: «red;}</style>…» was stored as a background). */
+const color: Coerce = (v) => (typeof v === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v.trim()) ? v.trim() : undefined);
 const label = str(120);
 const message = str(500);
 const longText = str(4000);
@@ -101,12 +103,9 @@ function imageField(key: (typeof IMAGE_KEYS)[number], v: unknown): string {
     if (isRasterDataUrl(s)) return s;
     throw new CardInputError(`${FIELD_AR[key]}: الصيغة غير مدعومة — استخدم صورة PNG أو JPG أو WebP`);
   }
-  if (/^https:\/\//i.test(s)) {
-    try {
-      if (new URL(s).protocol === "https:" && s.length <= 2000) return s;
-    } catch {}
-    throw new CardInputError(`${FIELD_AR[key]}: رابط الصورة غير صحيح (https://…)`);
-  }
+  // images on other sites are refused: they load on every customer's card and join page, so a link could track
+  // visitors or change after review (QA 2026-12-08 M1). Uploads (data URLs) and our own /samples paths only.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) throw new CardInputError(`${FIELD_AR[key]}: ارفع الصورة من جهازك بدل رابط من موقع آخر`);
   if (PUBLIC_PATH_RE.test(s) && !s.includes("..")) return s;
   if (key.startsWith("stampIcon") && ICON_NAME_RE.test(s)) return s;
   throw new CardInputError(`${FIELD_AR[key]}: قيمة غير صالحة`);
@@ -224,6 +223,8 @@ export function serializeConfig(body: unknown) {
     settings.rewardName = tiers[0].name;
     settings.rewardValue = Number(tiers[0].value) || 0;
   }
+  // one visit can never fill more than one card (QA 2026-12-08 M8: 99999 became 30 on a 10-stamp card)
+  if (typeof settings.stampsPerVisit === "number" && typeof design.stampCount === "number") settings.stampsPerVisit = Math.min(settings.stampsPerVisit, design.stampCount);
   const info = coerceInfo(b.info) as Obj;
   const fb = info.feedbackLinks as { url: string }[] | undefined;
   if (fb?.length) info.reviewLink = fb[0].url;

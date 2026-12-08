@@ -58,7 +58,7 @@ export function DeleteCustomer({ id, name, phone, items }: { id: string; name: s
         <Icon name="trash" size={15} /> حذف بيانات العميل
       </button>
       <Modal open={open} onClose={close} title="حذف بيانات العميل" width={460}>
-        <form
+        <form method="post"
           onSubmit={(e) => {
             e.preventDefault();
             setErr("");
@@ -132,7 +132,7 @@ export function CustomerPush({
         {cards.length === 0 ? (
           <p className="mt-4 rounded-lg bg-amber-soft px-3 py-2 text-sm text-amber-800">لا يمكن الإرسال: لا توجد بطاقة لهذا العميل. أصدر له بطاقة من تبويب «الملف» أولا.</p>
         ) : (
-          <form
+          <form method="post"
             onSubmit={(e) => {
               e.preventDefault();
               setRes(null);

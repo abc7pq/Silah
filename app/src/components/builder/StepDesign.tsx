@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { mentionsOtherCount } from "@/lib/countMentions";
 import { Icon } from "@/components/Icon";
 import { offerText, type Design } from "@/lib/cardModel";
 import { STAMP_ICON_LIST, StampIcon } from "./stampIcons";
@@ -123,6 +124,12 @@ export function StepDesign({ ctx }: { ctx: Ctx }) {
                 </button>
               ))}
             </div>
+            {/* the texts still name another count (e.g. «القهوة العاشرة» on a 6-stamp card): remind before it is published */}
+            {[cfg.name, d.offerText, cfg.info.description].some((t) => mentionsOtherCount(t, d.stampCount)) && (
+              <p role="note" className="mt-2 rounded-lg bg-amber-soft px-3 py-2 text-[12.5px] leading-6 text-navy" data-testid="count-text-note">
+                عدد الأختام الآن {d.stampCount}، لكن اسم البطاقة أو نص العرض أو الوصف يذكر عددًا آخر. عدّلها حتى لا تتناقض البطاقة مع نفسها.
+              </p>
+            )}
           </Sec>
         )}
         {grid && (
