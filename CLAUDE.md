@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change. Last full update: 2026-12-07.
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-08.
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -195,6 +195,8 @@ On the server (full; procedure in `app/docs/DEPLOY.md` › "Running the test sui
   - afterwards kill the :3101 pid, delete `.next-review` and `/tmp/wallet-dev.env`, and confirm 0 `@silah.test`
     merchants.
 - Wallets: `npm run wallet:selftest` (46 checks) and `npm run wallet:preflight -- --live`.
+- Google Wallet saves (read-only): `npm run wallet:google-status` on the server shows, per card, Google's `hasUsers`,
+  the save callbacks received and each class's review status.
 
 After a deploy, check:
 - `/`, `/login`, `/admin/login` and `/join/demo-stamp` return 200;
@@ -212,3 +214,27 @@ After a deploy, check:
 - In-process singletons live on `globalThis.__silah*`. After a shape change, an empty 500 in dev means a stale global:
   restart.
 - The browser pane plus the app's service worker breaks hydration on localhost. Unregister the worker first.
+
+## 10. Where we left off (rewrite at the end of every session)
+
+Last session: **2026-12-08**. Round 15 was deployed (e2e 85/0/2), then the owner worked through the "still waiting"
+list in order:
+
+1. Telegram owner alerts: **done** (@silah_alerts_bot, see §6).
+2. QA test data in production: **deleted** with the owner's yes (backup taken first).
+3. «واجهة API»: **marked «قريبًا»** on the Business plan and deployed (commit c344a87).
+4. **Real Google Wallet save from an Android phone: waiting for the owner.** They have no Android phone right now and
+   will test later. State on 2026-12-08: Google has one pass object (the demo-stamp card of 2026-12-06) with
+   `hasUsers=false`; no `callback:save` has ever been logged; class demo-stamp is approved and points at
+   `/api/wallet/google/callback`. When the owner says they saved a card:
+   - run `npm run wallet:google-status` on the server (procedure in `app/docs/DEPLOY.md` › One-off scripts);
+   - expect `hasUsers=true`, a `callback:save` line and `installedVia=google` for that card (the 6 Dec card already
+     shows `installedVia=google` from before round 14, when opening the link set it: only `hasUsers` and
+     `callback:save` prove a save);
+   - then add one stamp and ask the owner to confirm the pass on the phone updated;
+   - the test card belongs to the showcase merchant: offer to delete it afterwards (needs the owner's yes).
+5. HSTS `preload`: **the owner's call, not started.** It takes months to undo, so ask before adding it.
+
+**Next topic the owner raised:** learning from some TikTok tutorial videos. They were asked to send the transcripts, a
+screenshot or one-line description of what each video shows, and why they picked it. When they arrive: compare with
+Silah's landing page, cards and pricing, propose a short list, and change nothing until the owner picks.

@@ -16,7 +16,8 @@
     "wallet:dev-keys": "tsx scripts/wallet-dev-keys.ts",
     "wallet:selftest": "tsx --conditions=react-server scripts/wallet-selftest.ts",
     "wallet:install": "tsx --conditions=react-server scripts/wallet-install.ts",
-    "wallet:preflight": "tsx --conditions=react-server scripts/wallet-preflight.ts"
+    "wallet:preflight": "tsx --conditions=react-server scripts/wallet-preflight.ts",
+    "wallet:google-status": "tsx --conditions=react-server scripts/wallet-google-status.ts"
   },
   "dependencies": {
     "@ibm/plex-sans-arabic": "^1.1.0",

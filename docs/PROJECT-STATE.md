@@ -95,7 +95,7 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 - **H1** Returning customer on a new device can't recover the card: UI says an SMS was sent, SMS is log-only.
 - **H2** Password reset e-mail never sent (e-mail log-only): a merchant who forgets the password is locked out.
 - **H3** Leads saved but never shown or notified → **done in code** (round 13): `/admin` lists them and a Telegram alert goes out (bot @silah_alerts_bot, live 2026-12-08; DEPLOY.md › Owner alerts).
-- **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms → **done in code** (round 14, R9): the link records intent only; the signed save callback sets the install. Not yet confirmed by a real Android save.
+- **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms → **done in code** (round 14, R9): the link records intent only; the signed save callback sets the install. Not yet confirmed by a real Android save (owner will test when they have an Android phone; check with `npm run wallet:google-status` on the server, see CLAUDE.md §10).
 - **H5** Choosing a plan ends the trial silently; all plans are free → **done** (round 13, manual subscriptions: no self-service switch, the trial really ends, subscriptions have an end date).
 - **H6** No contact details, CR or VAT on the site. Legal pages **approved by the owner 2026-12-08** (draft notice removed, version `2026-12-08`); not reviewed by a lawyer.
 - **H7** No owner admin page → **done** (`/admin`, PRs #1-#2).

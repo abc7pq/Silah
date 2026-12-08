@@ -57,6 +57,21 @@ systemctl reload caddy            # after editing /etc/caddy/Caddyfile
 sudo -u silah /opt/silah/backup.sh && ls -la /var/lib/silah/backups  # take a backup now
 ```
 
+## One-off scripts on the server
+
+For a read or a one-time fix against production (e.g. `npm run wallet:google-status`, or a script that is not in the
+repo), work in `/opt/silah/repo/app` as user `silah` with both env files loaded and the scheduler off:
+
+```bash
+cd /opt/silah/repo/app
+sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; set +a; export SCHEDULER_DISABLED=1; npm run wallet:google-status'
+```
+
+A script that is not in the repo: copy it to the server (`scp x.ts silah:/tmp/`), then
+`install -o silah -g silah -m 600 /tmp/x.ts scripts/tmp-x.ts`, run it with
+`timeout 120 npx tsx --conditions=react-server scripts/tmp-x.ts` in the same `sudo -u silah` line, and delete both
+copies afterwards. Take a backup first (`systemctl start silah-backup.service`) before anything that deletes rows.
+
 ## Domain and https
 
 Since 2026-12-06 evening the site is served at **https://silah.win** (A records for the apex and `www` point at the
