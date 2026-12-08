@@ -62,7 +62,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 6 Dec | 9 | SQLite → Supabase Postgres, RLS on all tables |
 | 6 Dec | 10 | Google Wallet live, Apple prepared, build-beside-live deploy, SSH hardening, PC backup copy |
 | 7 Dec | 11 | Whole-project review, 14 fixes (GTM removed; PC scheduler disabled; serial-guess guard; race fixes). Server e2e 84/84 |
-| 7 Dec | QA | Live end-to-end test as visitor, merchant, cashier, customer, attacker. Report: https://claude.ai/artifact/34HMq8guMv4ECK3qdanqD6 . Test data `QA-TEST-1207` deleted with the owner's yes |
+| 7 Dec | QA | Live end-to-end test as visitor, merchant, cashier, customer, attacker. Report: https://claude.ai/artifact/34HMq8guMv4ECK3qdanqD6 . Test data `QA-TEST-1207` deleted with the owner's yes; the `silah.qa.*@example.com` merchants and QA leads deleted 2026-12-08 (owner's yes) |
 | 7 Dec | 12 (part) | **`/admin`** owner area: PR #1 (admin area, TOTP 2FA) and PR #2 (full control) merged |
 | 8 Dec | 13 | Manual subscriptions (trial → request → owner activates by code or `/admin`), deployed. Server e2e 85/0/2 |
 | 8 Dec | 14 | Fixes from the owner's external QA report (marketing consent on every channel, masked card details, POST forms, card-API colours/images, webhook addresses, self-referral, Google install count, password rule and more). `docs/rounds/CHANGES-ROUND14.md`. Server e2e 84 + wallet rerun 1 / 0 failed / 2 skipped. Deployed 2026-12-08 (406f96a) |

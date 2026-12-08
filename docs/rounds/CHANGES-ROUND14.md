@@ -77,6 +77,9 @@ silah.win. Each finding was checked against the code and the production database
   - automation wording;
   - inbox empty state.
 - **QA test data** is still in production (`silah.qa.*@example.com` merchants, their cards, customers, staff, location, promotion and leads). Deleting it needs the owner's written yes.
+  → **Deleted 2026-12-08 with the owner's yes** (after a fresh backup; 1 wallet pass voided first): 2 merchants with
+  8 cards, 15 customers, 12 customer cards, 23 transactions, 33 consents, staff, location, promotion, automations,
+  and all 10 QA leads.
 - **The Google save callback** is set on every class but no callback has been logged in production yet. One real save on an Android phone will confirm that installs are now counted.
 
 ## 4. Verification

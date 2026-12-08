@@ -109,7 +109,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - Features: merchants, sign-ups, leads, sends, audit log, all customers, suspend, set passwords, edit details, staff,
     "open dashboard as merchant", sign out everywhere.
   - Set up with `npm run admin:setup`. Pages are dynamic, so an env change needs only a restart.
-- **Production data:** one showcase merchant (landing «جرّبها» cards) and very few real customer cards. The showcase
+- **Production data:** one showcase merchant (landing «جرّبها» cards) and very few real customer cards (3, on
+  2026-12-08, after the QA test data was deleted). The showcase
   has `trial = false` and `paidUntil = null` (active with no end date): keep it that way, or its join pages stop issuing. Test merchants
   (`@silah.test`) must always be swept after tests.
 - **Real vs stub:**
