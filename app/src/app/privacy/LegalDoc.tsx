@@ -19,7 +19,7 @@ export function LegalDoc({ title, intro, updated, sections, related }: { title: 
       </header>
       <main className="mx-auto max-w-3xl px-4 py-10">
         <h1 className="h1 text-3xl">{title}</h1>
-        {/* approved by the owner 2026-12-08 (the draft notice is gone); POLICY_VERSION records which text was accepted */}
+        {/* approved by the owner 2026-12-08, processors named 2026-12-12 (owner's yes); POLICY_VERSION records which text was accepted */}
         <p className="mb-6 mt-3 text-sm text-mut">آخر تحديث: {updated}</p>
         <p className="mb-6 leading-8 text-ink/85">{intro}</p>
         {sections.map((s) => (

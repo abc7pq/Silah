@@ -2,6 +2,7 @@
 // Throw-away owners (@silah.test) only; everything they create is deleted with them.
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { db, deleteCreated, signUp } from "./scanner-helpers";
+import { POLICY_VERSION } from "../../src/lib/consent";
 
 test.afterAll(async () => {
   expect(await deleteCreated()).toBe(0);
@@ -122,7 +123,7 @@ test("the customer turns marketing off on the card details page (consent withdra
   await expect(page.getByText("تم إيقاف الرسائل التسويقية")).toBeVisible();
   expect((await db.customer.findUniqueOrThrow({ where: { id: cu.id } })).marketing).toBe(false);
   const last = await db.consentRecord.findFirst({ where: { customerId: cu.id, kind: "marketing" }, orderBy: { createdAt: "desc" } });
-  expect(last).toMatchObject({ granted: false, source: "card_details", version: "2026-12-08" });
+  expect(last).toMatchObject({ granted: false, source: "card_details", version: POLICY_VERSION });
 });
 
 test("the merchant changing marketing on the profile writes a consent row", async ({ page }) => {

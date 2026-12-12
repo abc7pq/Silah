@@ -3,6 +3,7 @@
 import { test, expect } from "@playwright/test";
 import { createHash, randomBytes } from "crypto";
 import { db, deleteCreated, PASSWORD, signUp, uniqueEmail } from "./scanner-helpers";
+import { POLICY_VERSION } from "../../src/lib/consent";
 
 test.afterAll(async () => {
   expect(await deleteCreated()).toBe(0);
@@ -28,7 +29,7 @@ test("sign-up: Arabic inline validation, Terms + privacy must be accepted and ar
   const m = await db.merchant.findUniqueOrThrow({ where: { email } });
   await db.merchant.delete({ where: { id: m.id } });
   expect(m.termsAcceptedAt).not.toBeNull();
-  expect(m.termsVersion).toBe("2026-12-08");
+  expect(m.termsVersion).toBe(POLICY_VERSION);
   // the API refuses a sign-up without acceptance
   const r = await page.request.post("/api/auth/signup", { data: { name: "x", email: uniqueEmail("noterms"), password: PASSWORD, companyName: "x" } });
   expect(r.status()).toBe(400);
