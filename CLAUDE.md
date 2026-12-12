@@ -269,11 +269,12 @@ features. Critique and revised rounds 17–19 are in `docs/PRODUCT-PLAN-2026-12.
 recommended answers** (§11.4): round 17 yes, Resend, cards go live only after e-mail confirmation, optional 2FA,
 SMS for phone confirmation + 2FA only.
 
-**Round 17 (finish honesty) built and tested 2026-12-12, NOT committed or deployed yet:** birthday stamps field removed
+**Round 17 (finish honesty) deployed 2026-12-12 (951000b; after deploy: pages 200, `/app/x/push` → card, cross-site POST
+403, 0 warnings):** birthday stamps field removed
 (never granted), honest birthday / membership wording (membership type kept: it works as one timed level; the plan
 said hide it, flagged to the owner), promotion form without image / custom fields / limits, no «تفعيل الإشعارات؟»
-step after joining. Server unit 9/9, e2e 85/0/2. `docs/rounds/CHANGES-ROUND17.md`. Next: owner says commit and
-deploy; then rounds 18–19 need the owner's Resend (+ DNS) and Twilio accounts.
+step after joining. Server unit 9/9, e2e 85/0/2. `docs/rounds/CHANGES-ROUND17.md`. **Next: rounds 18–19 wait for the owner's
+accounts** (Resend + DNS access for silah.win; Twilio upgraded, a Verify service, a registered Saudi sender name).
 
 **Next topic the owner raised:** learning from some TikTok tutorial videos. They were asked to send the transcripts, a
 screenshot or one-line description of what each video shows, and why they picked it. When they arrive: compare with
