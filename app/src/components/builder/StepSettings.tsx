@@ -525,12 +525,6 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                 <Num value={s.welcomeStamps} onChange={(n) => setS("welcomeStamps", n)} label="عند الإصدار" />
               </div>
             )}
-            {(type === "stamp" || type === "reward") && (
-              <div>
-                <label className="lb mt-0">{type === "stamp" ? "أختام عيد الميلاد" : "نقاط عيد الميلاد"}</label>
-                <Num value={s.birthdayStamps} onChange={(n) => setS("birthdayStamps", n)} label="عيد الميلاد" />
-              </div>
-            )}
           </div>
           <label className="mt-3 flex items-center justify-between gap-2 text-sm">
             السماح بالتثبيت عبر رابط يشاركه عميل آخر

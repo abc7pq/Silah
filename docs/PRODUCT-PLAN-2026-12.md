@@ -215,7 +215,9 @@ Not doing (owner, 2026-12-12): WhatsApp, Foodics, plans by size, templates 118 �
 hiding membership), builder basic/advanced, merging the push pages, automatic number formats. They stay in §4–§8 as
 reference only.
 
-### 11.4 Decisions for the owner (replace §10)
+### 11.4 Decisions (replace §10)
+
+**Decided 2026-12-12: the owner took all 5 recommended answers** (the bold option in each line below).
 
 1. Round 17 "finish honesty" (C3, C4): **yes** (recommended) / skip.
 2. E-mail provider: **Resend** (recommended, simplest) / SendGrid (same company as Twilio).

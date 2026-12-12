@@ -94,12 +94,9 @@ test("join -> push -> card -> details: phone-friendly fields, no overflow, no co
   await page.locator("input[type=checkbox][required]").check();
   await page.locator("form button[type=submit]").click();
 
-  await page.waitForURL(/\/app\/[\d-]+\/push/);
-  await expect(page.getByRole("heading", { name: "تفعيل الإشعارات؟" })).toBeVisible();
-  await noHorizontalOverflow(page);
-  await page.getByRole("button", { name: "لا شكرًا" }).click();
-
+  // round 17: no «تفعيل الإشعارات؟» step any more, the join opens the card directly
   await page.waitForURL(/\/app\/\d{6}-\d{3}-\d{3}(\?|$)/);
+  expect(page.url()).not.toContain("/push");
   await expect(page.locator("[data-pass-barcode]")).toBeVisible();
   // let the card's own background requests (/seen) finish: leaving mid-request makes WebKit report a cancelled fetch
   await page.waitForLoadState("networkidle");

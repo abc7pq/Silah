@@ -57,7 +57,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
   - earn mode: manual / spend / visit, with once-per-day
   - reward tiers: amount off / % off / custom
   - happy hours: multiplier, time window, weekdays
-  - promotion modal (Setup / Preview, image 960×252)
+  - promotion modal (Setup / Preview: name, merchant-only description, dates, start and end push; round 17 removed the image, custom fields and usage limits, which customers never saw and nothing enforced)
   - expiration: unlimited / fixed date / term after issue
   - stamp life
   - locations
@@ -67,7 +67,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
   - UTM links (welcome stamps, expiry override, copy link)
   - phone country; privacy consent text + full text
   - Google Wallet and PWA button toggles
-  - limits: issue limit, daily accrual limit, stamps on issue, birthday stamps
+  - limits: issue limit, daily accrual limit, stamps on issue (birthday stamps removed in round 17: never granted)
   - analytics IDs (GA4 / GTM / Meta Pixel / TikTok Pixel: loaded on the issue and card pages only after the visitor's consent, round 6)
 - [x] Step 3 design: 1–30 stamp circles; searchable library of 56 SVG icons or PNG upload (≥200×200, ≤3 MB, downscaled); logo / icon / strip uploads; 7 colours with swatch + hex + palettes; on-card labels; issuing-form logo / background toggles
 - [x] Previews: Apple storeCard, Google-style card, notification bubble; real scannable QR
@@ -98,7 +98,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
   - footer: copy link + info / privacy / terms modals
 - [x] Explicit Arabic messages for: test mode ("X of 10"), test limit reached, max cards reached, paused card
 - [x] UTM stored as `source|medium|campaign`; device stored; phone unique per card (a returning phone gets its existing card back on the device that holds it; from any other device, or for another card of the same merchant, the link goes to the phone by SMS and the stored profile is neither shown nor changed — round 6); referral `?ref={refCode}` → `referredById` (+ bonus when the trigger is card issue; the serial never appears in share links since round 6)
-- [x] Push opt-in page `/app/{serial}/push` (enable / no thanks; `Notification.requestPermission`; real Web Push welcome notification; only browser push-service endpoints are stored, five devices per card)
+- [x] Push opt-in (round 17: no separate page; the join tap asks the browser, `/app/{serial}/push` redirects to the card, the card keeps «تفعيل الإشعارات»; `Notification.requestPermission`; real Web Push welcome notification; only browser push-service endpoints are stored, five devices per card)
 - [x] PWA card `/app/{serial}`: dark page, enable-notifications bar, wallet-style card with QR + serial `NNNNNN-NNN-NNN`, details button, star feedback, live refresh (8 s), install bottom sheet (`beforeinstallprompt`) + install guide with SVG steps; per-card manifest
 - [x] Details `/app/{serial}/details`:
   - mini card, description, "آخر تحديث منذ …" (proper Arabic)

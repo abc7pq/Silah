@@ -117,7 +117,7 @@ export const BASE_PRESETS: PresetDef[] = [
     message: "اشتقنا لك يا {customerFirstName}! أختامك الحالية: {stamps}، وكل زيارة تقرّبك من مكافأتك.",
   },
   {
-    key: "birthday", trigger: "birthday", title: "عيد الميلاد", desc: "تهنئة قبل عيد ميلاد العميل بأيام مع هدية.", unit: "days", amount: 2, direction: "before", needsBirthday: true,
+    key: "birthday", trigger: "birthday", title: "عيد الميلاد", desc: "تهنئة قبل عيد ميلاد العميل بأيام. إن ذكرت فيها هدية فقدّمها له عند زيارته.", unit: "days", amount: 2, direction: "before", needsBirthday: true,
     message: "كل عام وأنت بخير يا {customerFirstName} 🎂 هديتك من {brandName} بانتظارك هذا الأسبوع.",
   },
   {
@@ -146,7 +146,6 @@ export type TriggerDef = { id: string; label: string; threshold?: string; segmen
 
 export const CUSTOM_TRIGGERS: TriggerDef[] = [
   { id: "rfm_segment", label: "دخول شريحة RFM", segment: true },
-  { id: "status_upgrade", label: "ترقية مستوى العضوية", hint: "لبطاقات العضوية ذات المستويات." },
   { id: "bonuses_reached", label: "بلوغ عدد معيّن من النقاط", threshold: "عدد النقاط" },
   { id: "bonuses_expiring", label: "نقاط على وشك الانتهاء", before: true },
   { id: "card_expired", label: "انتهاء صلاحية البطاقة", before: true },

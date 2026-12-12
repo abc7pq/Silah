@@ -53,7 +53,7 @@ The "Not toured" screens above were later opened with a test account. Their full
 | Templates gallery (industries, category filter) | `/dashboard/cards/templates` |
 | Short link | `/c/{slug}`, which redirects to `/join/{slug}?utm_source=qr` |
 | Issue page (form fields, country picker, device-specific button, consent, info/privacy/terms modals) | `/join/{slug}` |
-| Push opt-in page | Shown after issuing |
+| Push opt-in page | Removed in round 17 (redirects to the card) |
 | PWA card + details (back of card) + install guide | `/app/{serial}` (serial `NNNNNN-NNN-NNN`) |
 | Scanner: login, home, search alert, card screen, menu, settings, kiosk | `/scanner` |
 | Customer profile tabs (profile, send push, information, feedbacks) | `/dashboard/customers/{id}` |

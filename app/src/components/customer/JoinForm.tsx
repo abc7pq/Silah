@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormField } from "@/lib/cardModel";
 import { Icon } from "@/components/Icon";
+import { enablePush, pushSupported } from "./AppClient";
 import { checkDmy, COUNTRIES, countryForDial, DATE_ERRORS, fieldKind, latinDigits, type Device, type FieldKind } from "./lib";
 
 export type JoinFormProps = {
@@ -193,14 +194,17 @@ export function JoinForm(p: JoinFormProps) {
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (r?.ok && j.serial) {
-      const via = p.wallet === "pwa" ? "" : `?via=${p.wallet}`;
       if (j.existing) {
         setFound({ serial: j.serial, restored: !!j.restored });
         setBusy(false);
       } else {
         // merchant measurement (consent given on this page): the sign-up counts here, where the URL is public
         (window as Window & { __silahSignup?: () => void }).__silahSignup?.();
-        router.push(`/app/${j.serial}/push${via}`);
+        // round 17: no «تفعيل الإشعارات؟» screen. A wallet card (Apple / Google) gets updates with no prompt; a web card
+        // asks the browser right away, still inside this tap (browsers only show the prompt after a user action). If the
+        // browser refuses or cannot, the card page offers «تفعيل الإشعارات» again.
+        if (p.wallet === "pwa" && pushSupported() && Notification.permission === "default") await enablePush(j.serial);
+        router.push(`/app/${j.serial}?new=1${p.wallet === "pwa" ? "" : `&via=${p.wallet}`}`);
       }
     } else {
       setErr(j.error || "تعذّر الاتصال بالخادم، حاول مرة أخرى");

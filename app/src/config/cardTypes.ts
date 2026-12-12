@@ -28,7 +28,7 @@ const T = (id: CardType, name: string, icon: string, group: CardGroup, descripti
 export const CARD_TYPES: CardTypeInfo[] = [
   T("stamp", "الأختام", "stamp", "retention", "ختم مع كل زيارة أو مبلغ شراء، وعند اكتمال الأختام يحصل العميل على مكافأته.", "coffee"),
   T("reward", "النقاط", "crown", "retention", "نقطة مقابل كل ريال، يستبدلها العميل بمكافآت تحددها أنت بتكلفة نقاط مختلفة.", "restaurant"),
-  T("membership", "العضوية", "mgr", "retention", "اشتراك بمدة محددة ومستويات ومزايا، يناسب الأندية الرياضية والخدمات المتكررة.", "gym"),
+  T("membership", "العضوية", "mgr", "retention", "اشتراك بمدة محددة يجدّده الموظف من الماسح، يناسب الأندية الرياضية والخدمات المتكررة.", "gym"),
   T("discount", "الخصم المتدرّج", "pct", "retention", "نسبة خصم ترتفع كلما زاد مجموع مشتريات العميل.", "beauty"),
   T("cashback", "الاسترداد النقدي", "coin", "retention", "نسبة من كل عملية شراء تعود رصيدًا في بطاقة العميل يستخدمه في زيارته القادمة.", "flowers"),
   T("coupon", "الكوبون", "ticket", "acquisition", "عرض لمرة واحدة لجذب عميل جديد عبر رمز QR أو إعلان.", "bakery"),

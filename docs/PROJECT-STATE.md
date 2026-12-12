@@ -68,6 +68,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 8 Dec | 14 | Fixes from the owner's external QA report (marketing consent on every channel, masked card details, POST forms, card-API colours/images, webhook addresses, self-referral, Google install count, password rule and more). `docs/rounds/CHANGES-ROUND14.md`. Server e2e 84 + wallet rerun 1 / 0 failed / 2 skipped. Deployed 2026-12-08 (406f96a) |
 | 8 Dec | 15 | Small UX items from the QA report: join-form errors per field, birthday rule, landing mock = demo card, «لوحة التحكم» for signed-in visitors, phone at sign-up, staff phones, CSV Riyadh dates and import flags, location messages, unknown variables refused, scanner refusals 422, HSTS includeSubDomains. `docs/rounds/CHANGES-ROUND15.md`. Deployed 2026-12-08 (e2e 85/0/2) |
 | 12 Dec | 16 | Honesty round from the product review (`docs/PRODUCT-PLAN-2026-12.md`): removed inbox, campaigns, services, webhooks, integrations, notification and card settings, the flow editor and its API; honest reset / duplicate-phone / staff-invite texts; builder double-click guard. `docs/rounds/CHANGES-ROUND16.md`. Server unit 9/9, e2e 85/0/2. Deployed 2026-12-12 (4c09233) |
+| 12 Dec | 17 | Finish honesty: no birthday stamps (never granted), honest birthday and membership wording, promotion form without image / custom fields / limits and list without zero columns, no «تفعيل الإشعارات؟» step after joining (the join tap asks the browser). `docs/rounds/CHANGES-ROUND17.md`. Server unit 9/9, e2e 85/0/2. **Not deployed yet** |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -123,7 +124,7 @@ token valid 30 days; Prisma 7 upgrade pending.
    M1, M2, M5, M6, M7, M9 and L1-L11; lead notice once a channel exists.
 2. **Round 13, manual subscriptions → done 2026-12-08** (`docs/rounds/CHANGES-ROUND13.md`).
 3. **Rounds 14–15, fixes and UX items from the external QA report → done 2026-12-08** (`docs/rounds/CHANGES-ROUND14.md`; open items in its §3).
-4. **Round 16, honesty round → done in code 2026-12-12** (`docs/rounds/CHANGES-ROUND16.md`): fake screens removed, honest texts. **Rounds 17–18** are in `docs/PRODUCT-PLAN-2026-12.md`.
+4. **Rounds 16–17, honesty → done 2026-12-12** (`docs/rounds/CHANGES-ROUND16.md`, `CHANGES-ROUND17.md`). Next: **round 18** real e-mail, **round 19** Twilio phone confirmation + 2FA (`docs/PRODUCT-PLAN-2026-12.md` §11).
 5. **Providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
    then e-mail verification (M6) and self-service deletion (M8).
 6. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
@@ -146,9 +147,14 @@ token valid 30 days; Prisma 7 upgrade pending.
   never see bank or transfer details. A public self-service SaaS with a payment provider comes later. After a trial or
   subscription ends: 3 grace days, then the account locks (customers keep their cards; nothing is deleted).
 
+- **2026-12-12, what comes next** (`docs/PRODUCT-PLAN-2026-12.md` §11): only round 17 (finish honesty), round 18
+  (real e-mail with **Resend**; dashboard works before the e-mail is confirmed, cards cannot go live) and round 19
+  (**Twilio Verify**: merchant phone confirmation + optional 2FA by authenticator app or SMS, with backup codes). No
+  WhatsApp, Foodics, plans by size or big simplification; no SMS login without a password, no SMS to customers.
+
 **Waiting on the owner**
-- E-mail provider (e.g. Resend, Amazon SES) and sender address.
-- SMS / WhatsApp provider for Saudi numbers (e.g. Unifonic, Taqnyat, Msegat) with a registered sender name.
+- Resend account + DNS access for silah.win (SPF, DKIM, DMARC) for round 18; sender `noreply@silah.win`.
+- Twilio account (upgraded from trial), a Verify service and a registered Saudi sender name for round 19.
 - A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)
 - Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
 - **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address

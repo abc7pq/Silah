@@ -2,7 +2,6 @@ import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
 import { Main, PageHead } from "@/components/dash/ui";
 import { Icon } from "@/components/Icon";
-import { fmtSar } from "@/lib/cardModel";
 import { savePromotion, promotionStatus } from "../../actions";
 import { DateField } from "@/components/ui/DateField";
 import { EmptyState } from "@/components/ui/States";
@@ -43,13 +42,6 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
   const win = preset ? nextOccurrence(preset) : null;
   const rows = await db.promotion.findMany({ where: { merchantId: m.id }, orderBy: { createdAt: "desc" } });
   const cards = new Map((await db.card.findMany({ where: { merchantId: m.id }, select: { id: true, name: true } })).map((c) => [c.id, c.name]));
-  const img = (cfg: string) => {
-    try {
-      return String(JSON.parse(cfg || "{}").image || "");
-    } catch {
-      return "";
-    }
-  };
   return (
     <Main>
       <PageHead title="العروض"><a href="#new" className="btn">إنشاء عرض</a></PageHead>
@@ -64,26 +56,15 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
       ) : (
       <div className="relative overflow-x-auto">
         <table className="tbl">
-          <thead><tr><th>الاسم</th><th>البطاقة</th><th>الوصف</th><th>الحالة</th><th>التاريخ</th><th>العملاء</th><th>مرات الاستخدام</th><th>الإيرادات</th><th><span className="sr-only">إجراءات</span></th></tr></thead>
+          <thead><tr><th>الاسم</th><th>البطاقة</th><th>الوصف</th><th>الحالة</th><th>التاريخ</th><th><span className="sr-only">إجراءات</span></th></tr></thead>
           <tbody>
             {rows.map((p) => (
               <tr key={p.id}>
-                <td>
-                  <span className="flex items-center gap-2">
-                    {img(p.config) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={img(p.config)} alt="" className="h-7 w-[54px] rounded object-cover" />
-                    ) : null}
-                    {p.name}
-                  </span>
-                </td>
+                <td>{p.name}</td>
                 <td>{p.cardId ? <a className="text-info" href={`/dashboard/cards/${p.cardId}/edit?step=settings`}>{cards.get(p.cardId) ?? "—"}</a> : "كل البطاقات"}</td>
                 <td>{p.description || "—"}</td>
                 <td>{(() => { const [l, t] = promoState(p, now); return <span className={`bd ${t}`}>{l}</span>; })()}</td>
                 <td className="en">{d(p.startsAt)} – {d(p.endsAt)}</td>
-                <td>{p.customers}</td>
-                <td>{p.usages}</td>
-                <td>{fmtSar(p.revenue)}</td>
                 <td>
                   <span className="flex gap-1.5">
                     <form action={promotionStatus}><input type="hidden" name="id" value={p.id} /><button className="chip p-1.5" title={p.status === "active" ? "إيقاف العرض" : "تفعيل العرض"} aria-label={p.status === "active" ? `إيقاف العرض ${p.name}` : `تفعيل العرض ${p.name}`}><Icon name={p.status === "active" ? "x" : "play"} size={15} /></button></form>

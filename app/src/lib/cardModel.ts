@@ -69,6 +69,7 @@ export type Settings = {
   installViaLink: boolean; // customers can install from a link shared by another customer
   maxPerDay: number; // daily stamp accrual limit, 0 = unlimited
   welcomeStamps: number; // stamps on issue
+  /** unused since round 17 (never granted; the builder field was removed); kept so stored cards still parse */
   birthdayStamps: number;
   analyticsScript: string;
   analytics: { ga: string; metaPixel: string; gtm: string; tiktok: string };

@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 16**, removed what only pretended to work, 2026-12-12; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 17**, finish honesty: birthday, promotions, membership wording, no notifications pre-screen, 2026-12-12; round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -265,7 +265,15 @@ named deleted pages; the live site kept serving): `deploy.sh` now deletes `.next
 pages 200, old addresses redirect, cross-site POST 403, `/api/automations` 404, 0 warnings.
 
 **Owner direction 2026-12-12 (after round 16):** only real e-mail sign-up, 2FA and SMS codes via Twilio; no other new
-features. Critique and revised rounds 17–19 are in `docs/PRODUCT-PLAN-2026-12.md` §11; **5 decisions waiting** (§11.4).
+features. Critique and revised rounds 17–19 are in `docs/PRODUCT-PLAN-2026-12.md` §11; the owner took **all 5
+recommended answers** (§11.4): round 17 yes, Resend, cards go live only after e-mail confirmation, optional 2FA,
+SMS for phone confirmation + 2FA only.
+
+**Round 17 (finish honesty) built and tested 2026-12-12, NOT committed or deployed yet:** birthday stamps field removed
+(never granted), honest birthday / membership wording (membership type kept: it works as one timed level; the plan
+said hide it, flagged to the owner), promotion form without image / custom fields / limits, no «تفعيل الإشعارات؟»
+step after joining. Server unit 9/9, e2e 85/0/2. `docs/rounds/CHANGES-ROUND17.md`. Next: owner says commit and
+deploy; then rounds 18–19 need the owner's Resend (+ DNS) and Twilio accounts.
 
 **Next topic the owner raised:** learning from some TikTok tutorial videos. They were asked to send the transcripts, a
 screenshot or one-line description of what each video shows, and why they picked it. When they arrive: compare with

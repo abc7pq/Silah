@@ -47,7 +47,7 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 | --- | --- | --- |
 | Short link → issue page with `utm_source=qr` | `/c/{slug}` → `/join/{slug}?utm_source=qr` | ✅ |
 | Country picker, segmented DOB, accent border on filled fields, device-specific button, info/privacy/terms modals | IssueForm rebuild | ✅ |
-| Push opt-in page | Opt-in stored on `CustomerCard.pushOptIn` with a real Web Push subscription (welcome push is real since round 2; only browser push-service endpoints are accepted since round 6) | ✅ |
+| Push opt-in (from the join tap since round 17; no separate page) | Opt-in stored on `CustomerCard.pushOptIn` with a real Web Push subscription (welcome push is real since round 2; only browser push-service endpoints are accepted since round 6) | ✅ |
 | Dark PWA card, install bottom sheet + guide, details back (referral share, remove card, "updated X ago") | `/app/{serial}` + manifest; `/p/{id}` redirects | ✅ |
 | Apple / Google wallet passes | Real: signed `.pkpass` + Wallet web service + APNs updates; Google Wallet API objects + signed save links + signed save/delete callback; strip images with the live stamp grid rendered on the server. Switches on with the merchant's own credentials (`docs/WALLETS.md`, dashboard › المحافظ الرقمية) | ✅ (2026-12-06; needs credentials) |
 

@@ -37,7 +37,7 @@ Legend: **MVP** = first build. **Later** = after the MVP works.
    - UTM-tagged install links + QR code
    - Privacy policy checkbox, marketing consent checkbox (editable text)
    - Google Wallet button, "install as web app" button
-   - Limits and bonuses: max cards issued, max stamps per day, starting stamps, birthday stamps
+   - Limits and bonuses: max cards issued, max stamps per day, starting stamps (birthday stamps removed in round 17)
    - Custom analytics script
 3. **Design:**
    - Stamp count, active and inactive stamp icons (pick or upload)
@@ -103,7 +103,7 @@ Legend: **MVP** = first build. **Later** = after the MVP works.
 ## 8. Additions from the hands-on tour (2026-12-05)
 The full lists are in `reference/app-tour/notes.md`. Phases for Silah are now:
 - **Builder:** 4 steps (type, settings, design, information) with autosave, inline validation and an orange toast. Settings include reward tiers, happy hours, a promotion modal, form-field table, UTM links, limits and toggles. Design has 7 colours, 1–30 stamps, an icon library or upload, and Apple, Google-style and notification previews. **MVP**
-- **Customer:** short link → issue page with a device-specific button → push opt-in → PWA card with a details back (referral share, remove card, install guide). Apple/Google wallet passes are **Later**; the PWA is the delivery channel.
+- **Customer:** short link → issue page with a device-specific button → PWA card (round 17: the browser asks for notifications in the join tap; no opt-in page) with a details back (referral share, remove card, install guide). Apple/Google wallet passes are **Later**; the PWA is the delivery channel.
 - **Scanner:** search dialog, full card screen with Add/Redeem and a stepper, purchase and comment when required, a menu, settings (vibration, beep, result, copy) and kiosk mode with auto-accrue. **MVP**
 - **Customers:** Health, Loyalty, RFM and Communication pills, a 22-field filter drawer, saved filters and segments, bulk delete/issue, CSV import, and profile tabs. **MVP**
 - **Messages:** segment builder with a live count, per-card push automation (4 presets plus 9 RFM blocks), 13 custom triggers, mailings with a provider banner, and a two-pane inbox. All sending is **log-only locally**; real delivery is **Later**.

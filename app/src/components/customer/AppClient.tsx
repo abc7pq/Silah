@@ -102,7 +102,7 @@ async function recordChoice(serial: string, permission: string) {
   await fetch(`/api/pass/${serial}/push`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optIn: false, permission }) }).catch(() => null);
 }
 
-function pushSupported() {
+export function pushSupported() {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
@@ -113,7 +113,7 @@ async function swRegistration() {
 }
 
 /** register /sw.js → ask permission → pushManager.subscribe → POST /api/pass/{serial}/subscribe. Failures are recorded as opt-out. */
-async function enablePush(serial: string): Promise<PushResult> {
+export async function enablePush(serial: string): Promise<PushResult> {
   const fail = async (reason: string): Promise<PushResult> => {
     await recordChoice(serial, reason);
     return { ok: false, reason, msg: PUSH_MSG[reason] ?? PUSH_MSG.error };
@@ -208,48 +208,6 @@ export function NotifyBar({ serial, device = "Desktop" }: { serial: string; devi
           {msg}
         </p>
       )}
-    </div>
-  );
-}
-
-export function PushChoice({ serial, next }: { serial: string; next: string }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState<"" | "yes" | "no">("");
-  const [msg, setMsg] = useState("");
-  return (
-    <div className="space-y-2.5">
-      {msg && (
-        <p role="alert" className="rounded-2xl bg-white/10 px-3.5 py-2.5 text-[13px] leading-6 text-amber-200" data-push-error>
-          {msg}
-        </p>
-      )}
-      <button
-        disabled={!!busy}
-        onClick={async () => {
-          setBusy("yes");
-          setMsg("");
-          const r = await enablePush(serial);
-          if (r.ok) router.replace(next);
-          else {
-            setMsg(r.msg);
-            setBusy("");
-          }
-        }}
-        className="w-full rounded-2xl bg-amber py-3.5 text-[15px] font-semibold text-navy shadow-lg disabled:opacity-60"
-      >
-        {busy === "yes" ? "جاري التفعيل…" : msg ? "المحاولة مجددًا" : "تفعيل"}
-      </button>
-      <button
-        disabled={!!busy}
-        onClick={async () => {
-          setBusy("no");
-          if (!msg) await recordChoice(serial, "declined");
-          router.replace(next);
-        }}
-        className="w-full rounded-2xl bg-white/10 py-3.5 text-[15px] font-medium text-white/90 disabled:opacity-60"
-      >
-        {msg ? "متابعة إلى البطاقة" : "لا شكرًا"}
-      </button>
     </div>
   );
 }

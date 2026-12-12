@@ -197,27 +197,34 @@ export function WalletPass({ cfg, state = EMPTY_STATE, brand, qr, code, variant 
   );
 }
 
-/** Lock-screen content with one notification bubble ("BRAND · الآن / text"). Put inside <PhoneFrame wallet={false}>. */
-export function NotificationPreview({ cfg, brand, text, when = "الآن" }: { cfg?: CardConfig; brand: string; text: string; when?: string }) {
+/**
+ * Lock-screen content with one notification bubble ("BRAND · الآن / text"); `also` adds more bubbles under it (a
+ * promotion's start and end). Put inside <PhoneFrame wallet={false}>.
+ */
+export function NotificationPreview({ cfg, brand, text, when = "الآن", also = [] }: { cfg?: CardConfig; brand: string; text: string; when?: string; also?: { text: string; when: string }[] }) {
   return (
     <div className="pt-4">
       <div className="text-center text-[12px] font-medium text-white/85">{SAMPLE_DATE} · {SAMPLE_DATE_HIJRI}</div>
       <div className="en text-center text-[58px] font-light leading-none text-white">{SAMPLE_TIME}</div>
-      <div className="mt-10 flex gap-2.5 rounded-[16px] bg-white/85 px-3 py-2.5 text-[11.5px] text-slate-900 shadow-lg backdrop-blur">
-        {cfg ? (
-          <CircleMark cfg={cfg} size={30} brand={brand} />
-        ) : (
-          <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] bg-navy text-white">
-            <Icon name="bell" size={15} />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="mb-0.5 flex items-center justify-between gap-2 text-[10.5px]">
-            <b className="truncate font-semibold">{brand}</b>
-            <span className="shrink-0 text-slate-500">{when}</span>
+      <div className="mt-10 space-y-2">
+        {[{ text, when }, ...also].map((n, k) => (
+          <div key={k} className="flex gap-2.5 rounded-[16px] bg-white/85 px-3 py-2.5 text-[11.5px] text-slate-900 shadow-lg backdrop-blur">
+            {cfg ? (
+              <CircleMark cfg={cfg} size={30} brand={brand} />
+            ) : (
+              <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] bg-navy text-white">
+                <Icon name="bell" size={15} />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="mb-0.5 flex items-center justify-between gap-2 text-[10.5px]">
+                <b className="truncate font-semibold">{brand}</b>
+                <span className="shrink-0 text-slate-500">{n.when}</span>
+              </div>
+              <div className="break-words leading-snug">{n.text}</div>
+            </div>
           </div>
-          <div className="break-words leading-snug">{text}</div>
-        </div>
+        ))}
       </div>
     </div>
   );

@@ -32,7 +32,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const p = serializePromotion(await jsonBody(req));
   const errors: Record<string, string> = {};
   if (!p.name) errors.name = "اسم العرض مطلوب";
-  if (!p.config.image) errors.image = "صورة العرض مطلوبة (960×252)";
   if (!p.startsAt) errors.startsAt = "تاريخ البداية مطلوب";
   if (!p.endsAt) errors.endsAt = "تاريخ النهاية مطلوب";
   if (p.startsAt && p.endsAt && p.endsAt < p.startsAt) errors.endsAt = "تاريخ النهاية قبل البداية";
