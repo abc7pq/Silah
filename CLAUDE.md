@@ -273,7 +273,9 @@ SMS for phone confirmation + 2FA only.
 403, 0 warnings):** birthday stamps field removed
 (never granted), honest birthday / membership wording (membership type kept: it works as one timed level; the plan
 said hide it, flagged to the owner), promotion form without image / custom fields / limits, no «تفعيل الإشعارات؟»
-step after joining. Server unit 9/9, e2e 85/0/2. `docs/rounds/CHANGES-ROUND17.md`. **Next: rounds 18–19 wait for the owner's
+step after joining. Server unit 9/9, e2e 85/0/2. `docs/rounds/CHANGES-ROUND17.md`. Live test of every kept feature on silah.win
+the same day: all work (`CHANGES-ROUND17.md` §5); one fix found (a web-card join could stay on «لحظة…» if the customer
+ignored Chrome's notification bubble; now waits at most 8 s), **fixed in code, not deployed yet**. **Next: rounds 18–19 wait for the owner's
 accounts** (Resend + DNS access for silah.win; Twilio upgraded, a Verify service, a registered Saudi sender name).
 
 **Next topic the owner raised:** learning from some TikTok tutorial videos. They were asked to send the transcripts, a

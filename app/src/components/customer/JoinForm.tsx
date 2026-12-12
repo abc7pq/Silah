@@ -6,6 +6,9 @@ import { Icon } from "@/components/Icon";
 import { enablePush, pushSupported } from "./AppClient";
 import { checkDmy, COUNTRIES, countryForDial, DATE_ERRORS, fieldKind, latinDigits, type Device, type FieldKind } from "./lib";
 
+/** How long the join waits for the browser's notification answer before opening the card anyway. */
+const PUSH_WAIT_MS = 8000;
+
 export type JoinFormProps = {
   slug: string;
   fields: FormField[];
@@ -203,7 +206,11 @@ export function JoinForm(p: JoinFormProps) {
         // round 17: no «تفعيل الإشعارات؟» screen. A wallet card (Apple / Google) gets updates with no prompt; a web card
         // asks the browser right away, still inside this tap (browsers only show the prompt after a user action). If the
         // browser refuses or cannot, the card page offers «تفعيل الإشعارات» again.
-        if (p.wallet === "pwa" && pushSupported() && Notification.permission === "default") await enablePush(j.serial);
+        // Wait at most PUSH_WAIT_MS: desktop Chrome shows the request as a small bubble, and a customer who ignores it
+        // left the join stuck on «لحظة…» (live test 2026-12-12). The request keeps running after the card opens (client
+        // navigation), so a later «السماح» still subscribes.
+        if (p.wallet === "pwa" && pushSupported() && Notification.permission === "default")
+          await Promise.race([enablePush(j.serial), new Promise((r) => setTimeout(r, PUSH_WAIT_MS))]);
         router.push(`/app/${j.serial}?new=1${p.wallet === "pwa" ? "" : `&via=${p.wallet}`}`);
       }
     } else {

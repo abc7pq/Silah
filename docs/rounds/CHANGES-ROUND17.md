@@ -64,3 +64,30 @@ Files: `JoinForm.tsx`, `AppClient.tsx` (exports `enablePush` / `pushSupported`; 
 - Server (copy of the live checkout + this round's patch in `/opt/silah/r17`, private server on :3101, Telegram unset):
   unit tests all 9 files passed (0 failed); desktop e2e **85 passed / 0 failed / 2 skipped** (7.5 min). Afterwards:
   :3101 stopped, the copy and temp files removed.
+
+## 5. Live test on silah.win after the deploy (2026-12-12)
+
+The owner asked to make sure everything that stays works. Throw-away merchant `live-2026-12-12@silah.test` on the
+live site (Chrome), deleted afterwards on the server (Google test pass voided first; 0 test merchants and 0 test staff
+left; production back to 1 merchant, 3 customer cards).
+
+| Area | Result |
+| --- | --- |
+| Server | Apple and Google wallets READY (`wallet:preflight --live`), `wallet:selftest` all passed, scheduler ticking, nightly backups present, disk 28% |
+| Sign-up, onboarding, location | Works. The onboarding search for «حي العليا الرياض» picked Al-Olaya in Al-Muzahmiyah, not Riyadh (OpenStreetMap search; the merchant can move the pin or paste a Google Maps link). Low |
+| Builder, activation | Works; activating an incomplete card is refused with the missing fields listed |
+| Join, duplicate phone | Works; the same phone again returns the existing card |
+| Web card, Apple and Google Wallet | Works: a real `.pkpass` (68 KB) and a redirect to Google's save page |
+| Scanner | Search by phone, add 1, add 9 with «كمية أخرى» (card completes, reward ready), redeem: all work |
+| Push | Sent from «إرسال إشعار», run by the scheduler; the send log says «لم يفعّل الإشعارات» for a customer without notifications (honest) |
+| Automatic and custom pushes | A preset switched on stays on after reload; a custom «بلوغ عدد معيّن من الأختام» rule saved and active |
+| Customers | List, profile with the operations, CSV export: all work |
+| Staff | Added with a location; the invite box offers copy / WhatsApp; the staff report CSV downloads |
+| Settings, dashboard, promotions | Plan page (trial until 26/12/2026), wallet settings, RFM, personal, poster, kit, feedback load; the dashboard counts the visits; a promotion saves without an image |
+| Not tested live on purpose | «نسيت كلمة المرور» and «اطلب الاشتراك» (both send the owner a Telegram alert; covered by e2e) |
+
+**Found and fixed (Medium):** after round 17, a web-card join waited for the browser's answer to the notification
+request. Desktop Chrome shows that request as a small bubble; a customer who ignored it stayed on «لحظة…». The join
+now waits at most 8 seconds and then opens the card; the request keeps running, so a later «السماح» still subscribes,
+and the card keeps «تفعيل الإشعارات». Checked locally with a request that never answers: the card opened and the bar
+showed. Server: unit 9/9 files, desktop e2e 85 passed / 0 failed / 2 skipped.
