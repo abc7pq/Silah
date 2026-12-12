@@ -90,7 +90,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-12)
 
-- PC = GitHub = VPS on `main` (9426271 at the end of 2026-12-12; check `git log -1` on each).
+- PC = GitHub = VPS on `main` (round 17B, 905b26a + docs, at the end of 2026-12-12; check `git log -1` on each).
 - Latest deployed work: rounds 16 and 17 (honesty: everything that only pretended is removed or says what it really
   does) and the join fix of 2026-12-12. A live test that day found every kept feature working (`CHANGES-ROUND17.md` §5).
 - **Google Wallet: live for everyone since 2026-12-07.**
@@ -239,7 +239,7 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-12**. Everything is deployed and in sync: PC = GitHub = VPS on 9426271, nothing uncommitted
+Last session: **2026-12-12**. Everything is deployed and in sync: PC = GitHub = VPS on `main` (round 17B, 905b26a + a docs commit), nothing uncommitted
 (except the local `qa-2026-12-07/` screenshots folder, never committed on purpose). Production: 1 merchant (the
 showcase), 3 customer cards, 0 `@silah.test` merchants.
 
@@ -265,7 +265,7 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
    join could stay on «لحظة…» if the customer ignored Chrome's notification bubble. **Fixed and deployed** (e729688:
    the join waits at most 8 s, then opens the card).
 7. **Round 17B, full review** (security, core logic, leftovers/honesty, UX/Arabic, operations): no high-severity issue;
-   about 30 fixes in code (see `docs/rounds/CHANGES-ROUND17B.md`), **not committed or deployed yet** at the time of writing;
+   about 30 fixes (see `docs/rounds/CHANGES-ROUND17B.md`), **deployed 2026-12-12 (905b26a; e2e 85/0/2, 0 warnings)**;
    7 owner decisions listed in its §3 (privacy-policy text, kiosk sessions, barcode scan code, Apple void tombstones,
    delete the automation engine, scanner amount field, membership type).
 
