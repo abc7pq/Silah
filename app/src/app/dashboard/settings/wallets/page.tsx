@@ -171,19 +171,29 @@ export default async function WalletsPage() {
 
       <h2 className="h2 mb-2.5 mt-5">كيف تعمل</h2>
       <div className="box text-[13px] leading-7">
-        <ol className="list-decimal space-y-1 ps-5">
-          <li>
-            على صفحة الانضمام يرى عميل iPhone زر «إضافة إلى Apple Wallet» وعميل أندرويد زر «إضافة إلى Google Wallet» (عند تفعيلهما هنا؛ وإلا يُثبّت البطاقة كتطبيق ويب).
-          </li>
-          <li>
-            Apple: يولّد الخادم ملف <span className="en">.pkpass</span> موقّعًا بشهادتك، ويسجّل الجوال نفسه في خدمة التحديث <span className="en">/api/wallet/apple</span>. بعد كل مسح نرسل إشعار APNs فيحدّث Wallet البطاقة ويعرض «الأختام: 5 من 10» على شاشة القفل.
-          </li>
-          <li>
-            Google: يُنشأ صنف البطاقة وكائن العميل عبر Wallet API، ويُفتح رابط «حفظ في Google Wallet» موقّع بحساب الخدمة. بعد كل مسح يُحدَّث الكائن، وتُرسل رسائل الإشعارات كرسائل على البطاقة. وعند حفظ البطاقة أو حذفها من Google Wallet تبلّغنا Google باستدعاء موقّع، فتُحسب «مثبّتة عبر Google» بدقة.
-          </li>
-          <li>الصور (الشعار، الأيقونة، شريط الأختام) تُرسم على الخادم من تصميم البطاقة، فتطابق البطاقة في التطبيق.</li>
-        </ol>
+        عميل iPhone يضيف البطاقة إلى Apple Wallet، وعميل أندرويد إلى Google Wallet، وتتحدّث البطاقة تلقائيًا بعد كل مسح دون أي إعداد منك.
+        والعميل الذي لا يستخدم المحفظة يفتح بطاقته من رابطها أو يضيفها إلى الشاشة الرئيسية.
       </div>
+      {/* the technical notes are for the platform owner only (review 2026-12-12: merchants saw APNs, .pkpass, «موقّعًا بشهادتك») */}
+      {admin && (
+        <>
+        <h2 className="h2 mb-2.5 mt-5">كيف تعمل (تقنيًا)</h2>
+        <div className="box text-[13px] leading-7">
+          <ol className="list-decimal space-y-1 ps-5">
+            <li>
+              على صفحة الانضمام يرى عميل iPhone زر «إضافة إلى Apple Wallet» وعميل أندرويد زر «إضافة إلى Google Wallet» (عند تفعيلهما هنا؛ وإلا يُثبّت البطاقة كتطبيق ويب).
+            </li>
+            <li>
+              Apple: يولّد الخادم ملف <span className="en">.pkpass</span> موقّعًا بشهادتك، ويسجّل الجوال نفسه في خدمة التحديث <span className="en">/api/wallet/apple</span>. بعد كل مسح نرسل إشعار APNs فيحدّث Wallet البطاقة ويعرض «الأختام: 5 من 10» على شاشة القفل.
+            </li>
+            <li>
+              Google: يُنشأ صنف البطاقة وكائن العميل عبر Wallet API، ويُفتح رابط «حفظ في Google Wallet» موقّع بحساب الخدمة. بعد كل مسح يُحدَّث الكائن، وتُرسل رسائل الإشعارات كرسائل على البطاقة. وعند حفظ البطاقة أو حذفها من Google Wallet تبلّغنا Google باستدعاء موقّع، فتُحسب «مثبّتة عبر Google» بدقة.
+            </li>
+            <li>الصور (الشعار، الأيقونة، شريط الأختام) تُرسم على الخادم من تصميم البطاقة، فتطابق البطاقة في التطبيق.</li>
+          </ol>
+        </div>
+        </>
+      )}
 
       {(apple.ready || google.ready) && (
         <>

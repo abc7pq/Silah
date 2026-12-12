@@ -315,7 +315,9 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
     db.customer.count({ where: { merchantId: m.id, createdAt: { lte: r.prevEnd }, ...(cardId ? { cards: { some: { cardId } } } : {}) } }),
     db.customerCard.aggregate({ where: ccLive, _count: { _all: true }, _sum: { points: true, balance: true, referralStamps: true } }),
     db.customerCard.count({ where: { ...ccLive, installedVia: { not: "" } } }),
-    db.customerCard.count({ where: { ...ccLive, pushOptIn: true } }),
+    // reachable on the lock screen: web-push opt-in, or the card is in Apple / Google Wallet (wallet updates need no opt-in;
+    // review 2026-12-12: wallet customers were counted as not agreeing)
+    db.customerCard.count({ where: { ...ccLive, OR: [{ pushOptIn: true }, { installedVia: { in: ["apple", "google"] } }] } }),
     db.customerCard.count({ where: { ...ccLive, visits: { gte: 2 } } }),
     db.customerCard.count({ where: { ...ccLive, points: { gt: 0 } } }),
     db.customerCard.count({ where: { ...ccLive, referredById: { not: null } } }),

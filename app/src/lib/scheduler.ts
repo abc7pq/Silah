@@ -42,6 +42,7 @@ import { parseAudience } from "@/components/messages/ops";
 import { hasFeature } from "./limits";
 import { isLocked } from "./access";
 import { merchantRfm } from "./rfm";
+import { NOT_UNDONE } from "./scanner";
 
 export const RULE_EVAL_EVERY_MS = 15 * 60e3;
 export const MAX_ATTEMPTS = 3;
@@ -175,6 +176,14 @@ export function startScheduler() {
  */
 export function tick(opts: TickOpts = {}): Promise<TickResult> {
   const s = state();
+  // SCHEDULER_DISABLED used to stop only the interval: a "send now" or «تشغيل دورة الآن» on a PC pointed at the
+  // production database still ran production jobs with the PC's own VAPID / wallet keys (every push 401 → after five,
+  // the customer's real subscription was deleted). A disabled scheduler now runs no tick at all, unless the operator's
+  // private test server opts in with SCHEDULER_MANUAL_TICKS=1 (review 2026-12-12).
+  if (process.env.SCHEDULER_DISABLED === "1" && process.env.SCHEDULER_MANUAL_TICKS !== "1") {
+    const at = new Date().toISOString();
+    return Promise.resolve({ at, reason: opts.reason ?? "manual", jobs: { done: 0, failed: 0, retried: 0 }, runsResumed: 0, rulesEvaluated: false, ruleJobs: 0, scheduledPushes: 0, promotionJobs: 0, triggerJobs: 0, stampRefresh: 0, stepErrors: [], ms: 0, error: "scheduler disabled on this machine (SCHEDULER_DISABLED=1)" });
+  }
   if (!opts.merchantId && s.inFlight) return s.inFlight;
   // the marker is cleared inside p's own settle step, so a caller that awaited p and calls tick() again gets a new run,
   // never the finished one (clearing it a microtask later did exactly that)
@@ -455,7 +464,8 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   // merchantId already scopes the rows; an IN list of every card id only made the query heavier
   const txs = (
     await db.transaction.findMany({
-      where: { merchantId, kind: { in: ["stamp", "redeem"] }, createdAt: { gte: new Date(+now - 60 * DAY) } },
+      // undone operations never fire rules (review 2026-12-12: an undone stamp still sent the feedback / stamp pushes)
+      where: { merchantId, kind: { in: ["stamp", "redeem"] }, createdAt: { gte: new Date(+now - 60 * DAY) }, ...NOT_UNDONE },
       select: { customerCardId: true, kind: true, amount: true, balance: true, createdAt: true },
     })
   ).filter((t) => ccById.has(t.customerCardId));
@@ -479,6 +489,11 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   const custById = new Map(customers.map((c) => [c.id, c]));
   const cardById = new Map(cards.map((c) => [c.id, c]));
   const ruleById = new Map(ruleRows.map((r) => [r.id, r]));
+  // «تذكير الإحالة» invites friends: only for cards whose referral program is on and a plan that includes it (it used to
+  // go to every new customer, promising a reward that did not exist; review 2026-12-12)
+  const referralCards = new Set<string>();
+  if (hasFeature(m, "referral") && ruleRows.some((r) => r.trigger === "referral_reminder"))
+    for (const c of await db.card.findMany({ where: { id: { in: activeIds } } })) if (configFromRow(c).info.referral.enabled) referralCards.add(c.id);
   const rows: JobRow[] = [];
   for (const d of due) {
     if (rows.length >= LOG_CAP) break;
@@ -486,6 +501,7 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
     const cc = ccById.get(d.event.customerCardId);
     const cu = custById.get(d.event.customerId);
     if (!cc || !cu) continue;
+    if (d.rule.trigger === "referral_reminder" && !referralCards.has(cc.cardId)) continue;
     const vars = recipientVars({ name: cu.name, stamps: cc.stamps, points: cc.points, rewardsAvailable: cc.rewardsAvailable, serial: cc.code }, m.companyName || m.name, cardById.get(cc.cardId)?.name ?? "", base);
     const rr = ruleById.get(d.rule.id);
     rows.push({
@@ -650,7 +666,8 @@ export async function sendDueScheduledPushes(now: Date, merchantId?: string) {
       if (p.audience.startsWith("customer:")) {
         // single-customer push scheduled from the customer profile (its text is sent as written, no placeholders)
         const cc = await db.customerCard.findFirst({ where: { customerId: p.audience.slice(9), card: { merchantId: p.merchantId }, ...(p.cardId ? { cardId: p.cardId } : {}) }, include: { customer: true } });
-        if (cc) {
+        // marketing consent is checked again at send time: the customer may have withdrawn it since it was scheduled
+        if (cc && cc.customer.marketing) {
           const key = `${fan.fanKey}:${cc.id}`;
           if (!(await db.scheduledJob.findUnique({ where: { dedupeKey: key }, select: { id: true } })))
             await db.scheduledJob

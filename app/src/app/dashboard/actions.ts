@@ -25,32 +25,7 @@ async function mergeSettings(merchantId: string, patch: Record<string, unknown>)
   await db.merchant.update({ where: { id: merchantId }, data: { settings: JSON.stringify({ ...cur, ...patch }) } });
 }
 
-/* ---------- Promotions (quick form on /dashboard/cards/promotions) ---------- */
-export async function savePromotion(fd: FormData) {
-  const m = await requireMerchant();
-  const s = str(fd, "startsAt");
-  const e = str(fd, "endsAt");
-  // the quick form posts datetime-local strings; anything else (or an end before the start) is a bad request, not a 500 from Prisma
-  const startsAt = s ? new Date(s) : new Date();
-  const endsAt = e ? new Date(e) : null;
-  // a refused save says why and keeps what was typed (QA 2026-12-08 R3)
-  const back = (error: string): never => redirect(`/dashboard/cards/promotions?${new URLSearchParams({ error, name: str(fd, "name", 80), description: str(fd, "description"), startsAt: s.slice(0, 30), endsAt: e.slice(0, 30) })}#new`);
-  if (isNaN(+startsAt) || (endsAt && isNaN(+endsAt))) back("date");
-  if (endsAt && +endsAt < +startsAt) back("range");
-  await db.promotion.create({
-    data: {
-      merchantId: m.id,
-      name: str(fd, "name", 80) || "عرض",
-      description: str(fd, "description"),
-      status: "active",
-      startsAt,
-      endsAt,
-    },
-  });
-  revalidatePath("/dashboard/cards/promotions");
-  redirect("/dashboard/cards/promotions");
-}
-
+/* ---------- Promotions (list on /dashboard/cards/promotions; created from the card builder) ---------- */
 export async function promotionStatus(fd: FormData) {
   const m = await requireMerchant();
   const p = await db.promotion.findFirst({ where: { id: str(fd, "id"), merchantId: m.id } });
@@ -68,23 +43,13 @@ export async function saveSettingsPatch(fd: FormData) {
   const backPath = str(fd, "back").split(/[?#]/)[0];
   const back = /^\/dashboard(\/[\w-]+)*\/?$/.test(backPath) ? backPath : "/dashboard/settings";
   const patch: Record<string, unknown> = {};
-  if (section === "birthday") patch.birthdayRule = str(fd, "birthdayRule");
-  if (section === "notifications")
-    patch.notifications = { weeklyEmail: fd.get("weeklyEmail") === "on", weeklyTelegram: fd.get("weeklyTelegram") === "on", transactional: fd.get("transactional") === "on" };
+  // only the RFM segments are saved here (round 16 removed the birthday-rule, notification and «services» pages)
   if (section === "rfm") {
     let segs: unknown = [];
     try {
       segs = JSON.parse(String(fd.get("segs") ?? "[]"));
     } catch {}
     patch.rfm = Array.isArray(segs) ? segs : [];
-  }
-  if (section === "service") {
-    let cur: Record<string, { connected?: boolean }> = {};
-    try {
-      cur = JSON.parse(m.settings || "{}").services ?? {};
-    } catch {}
-    const key = str(fd, "service");
-    patch.services = { ...cur, [key]: { connected: !cur[key]?.connected, at: new Date().toISOString() } };
   }
   await mergeSettings(m.id, patch);
   revalidatePath(back);

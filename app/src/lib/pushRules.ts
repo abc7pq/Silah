@@ -121,8 +121,8 @@ export const BASE_PRESETS: PresetDef[] = [
     message: "كل عام وأنت بخير يا {customerFirstName} 🎂 هديتك من {brandName} بانتظارك هذا الأسبوع.",
   },
   {
-    key: "referral_reminder", trigger: "referral_reminder", title: "تذكير الإحالة", desc: "يُرسل بعد إصدار البطاقة ليدعو العميل أصدقاءه.", unit: "hours", amount: 24, direction: "after",
-    message: "شارك {cardName} مع أصدقائك 🎁 وكل صديق ينضم يمنحك ختمًا إضافيًا.",
+    key: "referral_reminder", trigger: "referral_reminder", title: "تذكير الإحالة", desc: "يُرسل بعد إصدار البطاقة ليدعو العميل أصدقاءه، إذا كانت الإحالة مفعّلة في البطاقة.", unit: "hours", amount: 24, direction: "after",
+    message: "شارك {cardName} مع أصدقائك 🎁 واحصل على مكافأة عن كل صديق تدعوه.",
   },
 ];
 
@@ -164,7 +164,7 @@ export const triggerLabel = (id: string) =>
 
 /* ------------------------------------------------------------------ events */
 export type EventType =
-  | "stamp" | "last_visit" | "birthday" | "issue" | "rfm" | "status_upgrade" | "points" | "points_expiring" | "card_expiry"
+  | "stamp" | "last_visit" | "birthday" | "issue" | "rfm" | "points" | "points_expiring" | "card_expiry"
   | "installed" | "review" | "referral" | "rewards" | "rewards_used" | "stamps" | "stamps_expiring";
 
 /** Which event type fires each trigger (preset + custom share ids where meaning is identical). */
@@ -175,7 +175,6 @@ export const TRIGGER_EVENT: Record<string, EventType> = {
   referral_reminder: "issue",
   rfm_change: "rfm",
   rfm_segment: "rfm",
-  status_upgrade: "status_upgrade",
   bonuses_reached: "points",
   bonuses_expiring: "points_expiring",
   card_expired: "card_expiry",

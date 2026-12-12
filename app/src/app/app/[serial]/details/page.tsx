@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { configFromRow, fmtDate, fmtNum, stampsPhrase, type CardState } from "@/lib/cardModel";
+import { awaitingActivation, configFromRow, fmtDate, fmtNum, stampsPhrase, type CardState } from "@/lib/cardModel";
 import { passViewFor } from "@/components/customer/view";
 import { Icon } from "@/components/Icon";
 import { MiniPass, validUntil } from "@/components/customer/Pass";
@@ -50,7 +50,7 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
   const device = deviceFromUA((await headers()).get("user-agent"));
   const st: CardState = { ...cc, stampLife: await loadStampLife(cc, cfg) };
   const v = passViewFor(cfg, st);
-  const expired = !!cc.expiresAt && cc.expiresAt < new Date();
+  const expired = !awaitingActivation(cfg.type, cc.expiresAt, cc.createdAt) && !!cc.expiresAt && cc.expiresAt < new Date();
   const lastTx = cc.transactions[0]?.createdAt;
   const updated = lastTx && lastTx > cc.createdAt ? lastTx : cc.createdAt;
   const ref = referralCfg(cfg);
@@ -126,7 +126,7 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
       <Block>
         <Row k="صالحة حتى" v={validUntil(cc.expiresAt, cfg)} en={!!cc.expiresAt} />
         {cfg.settings.hijriDates && cc.expiresAt && <Row k="بالتقويم الهجري" v={fmtHijri(cc.expiresAt)} />}
-        {expired && <Row k="حالة البطاقة" v="منتهية الصلاحية — لا يمكن إضافة أختام أو استخدام مكافآت عليها." tone="bad" />}
+        {expired && <Row k="حالة البطاقة" v="منتهية الصلاحية: لا يمكن استخدامها للكسب أو الصرف." tone="bad" />}
         {stats.map(([k, val]) => (
           <Row key={k} k={k} v={val} />
         ))}
@@ -190,7 +190,8 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
 
       <div className="mt-5 space-y-2">
         {!expired && <WalletButtons serial={cc.code} device={device} avail={walletAvailability(cfg)} installedVia={cc.installedVia} />}
-        <InstallActions serial={cc.code} device={device} installed={!!cc.installedVia} />
+        {/* the home-screen buttons are for the web card: a card in Apple / Google Wallet is already installed there */}
+        {cc.installedVia !== "apple" && cc.installedVia !== "google" && <InstallActions serial={cc.code} device={device} installed={cc.installedVia === "pwa"} />}
         <Link href={`/app/${cc.code}`} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white/10 py-3 text-[14px] font-medium">
           رجوع إلى البطاقة
         </Link>

@@ -330,6 +330,8 @@ export async function sendCustomerPush(input: { customerId: string; cardId: stri
   if (!c) return { error: "العميل غير موجود" };
   const cc = c.cards.find((x) => x.cardId === input.cardId) ?? c.cards[0];
   if (!cc) return { error: "لا توجد بطاقة لهذا العميل. أصدر له بطاقة أولا." };
+  // a message the merchant writes to one customer is marketing like every other push (PDPL; review 2026-12-12)
+  if (!c.marketing) return { error: "هذا العميل لم يوافق على استلام العروض، لذلك لا تُرسل له رسائل يدوية. تصله تحديثات بطاقته (الأختام والمكافآت) تلقائيًا." };
   const message = String(input.message ?? "").trim().slice(0, 240);
   if (!message) return { error: "اكتب نص الرسالة" };
   let when: Date | null = null;

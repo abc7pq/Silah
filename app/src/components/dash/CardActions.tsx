@@ -163,7 +163,8 @@ export function CardActions({
       setMsg({ tone: "bad", text: `لا يمكن التفعيل قبل إكمال الإعداد: ${incomplete.slice(0, 2).join("، ")}${incomplete.length > 2 ? "…" : ""}`, edit: true });
       return;
     }
-    if (wipeTest === undefined && testTx > 0) {
+    // the wipe is offered only on the first activation (a paused card resumes without it)
+    if (wipeTest === undefined && testTx > 0 && status === "inactive") {
       setDlgErr("");
       setDialog("activate");
       return;
@@ -274,7 +275,7 @@ export function CardActions({
         </p>
       )}
 
-      {dialog === "activate" && <ActivateDialog name={name} testTx={testTx} busy={busy} error={dlgErr} onConfirm={(w) => activate(w)} onClose={() => setDialog(null)} />}
+      {dialog === "activate" && <ActivateDialog name={name} testTx={status === "inactive" ? testTx : 0} busy={busy} error={dlgErr} onConfirm={(w) => activate(w)} onClose={() => setDialog(null)} />}
       {dialog === "delete" && (
         <DeleteDialog name={name} status={status} customers={customers} busy={busy} error={dlgErr} onPause={async () => { setDialog(null); await pause(); }} onConfirm={remove} onClose={() => setDialog(null)} />
       )}

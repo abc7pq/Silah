@@ -38,7 +38,7 @@ const SECTIONS: { prefix: string; icon: string; tabs: [string, string][]; help?:
       ["الباقة", "/dashboard/settings"],
       ["الإعدادات الشخصية", "/dashboard/settings/personal"],
       ["المحافظ الرقمية", "/dashboard/settings/wallets"],
-      ["RFM", "/dashboard/settings/rfm"],
+      ["شرائح العملاء", "/dashboard/settings/rfm"],
     ],
   },
 ];
@@ -174,7 +174,7 @@ export function BottomNav() {
       <div aria-hidden="true" className="h-[calc(60px+env(safe-area-inset-bottom))] md:hidden" />
       <nav
         aria-label="القائمة الرئيسية"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-8 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] text-white md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] text-white md:hidden"
       >
         {RAIL.map(([ic, href, label]) => {
           const on = railOn(p, href);
@@ -183,7 +183,7 @@ export function BottomNav() {
               key={href}
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`relative flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-none transition ${on ? "font-semibold text-amber" : "text-white/70 hover:text-white"}`}
+              className={`relative flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-[1.6] transition ${on ? "font-semibold text-amber" : "text-white/70 hover:text-white"}`}
             >
               {on && <span aria-hidden="true" className="absolute inset-x-2 top-0 h-[3px] rounded-b bg-amber" />}
               <Icon name={ic} size={20} strokeWidth={on ? 1.9 : 1.5} />

@@ -134,7 +134,7 @@ export function AppPass({
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
         <span className="flex min-w-0 items-center gap-2.5">
           <BrandMark cfg={cfg} brand={brand} size={32} />
-          <span className="line-clamp-2 min-w-0 break-words text-[16px] font-bold leading-snug"><bdi>{brand}</bdi></span>
+          <span className="line-clamp-2 min-w-0 break-words text-[16px] font-bold leading-[1.6]"><bdi>{brand}</bdi></span>
         </span>
         <span className="shrink-0 text-end leading-tight">
           <small className="block text-[10px] opacity-60">{v.headerLabel}</small>
@@ -155,7 +155,7 @@ export function AppPass({
         ))}
         <div>
           <div className="opacity-65">الاسم</div>
-          <b className="line-clamp-2 block break-words text-[14px] font-semibold leading-snug"><bdi>{holder}</bdi></b>
+          <b className="line-clamp-2 block break-words text-[14px] font-semibold leading-[1.6]"><bdi>{holder}</bdi></b>
         </div>
         <div className="text-end">
           <div className="opacity-65">صالحة حتى</div>
@@ -184,7 +184,7 @@ export function MiniPass({ cfg, state, brand }: { cfg: CardConfig; state: CardSt
       <div className="flex items-center justify-between gap-2 px-3 py-2.5">
         <span className="flex min-w-0 items-center gap-2">
           <BrandMark cfg={cfg} brand={brand} size={24} />
-          <span className="truncate text-[13px] font-bold"><bdi>{brand}</bdi></span>
+          <span className="truncate text-[13px] font-bold leading-[1.6]"><bdi>{brand}</bdi></span>
         </span>
         <span className="shrink-0 text-end text-[12px] font-semibold">
           <small className="ms-1 text-[9px] font-normal opacity-60">{v.headerLabel}</small> <bdi dir={textDir(v.headerValue)}>{v.headerValue}</bdi>

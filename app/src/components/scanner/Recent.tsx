@@ -89,7 +89,7 @@ export function RecentOps({
               <SIcon name="alert" size={18} />
             </span>
             <div className="min-w-0 flex-1">
-              <b className="block truncate text-sm text-ink">{q.customer}</b>
+              <b className="block truncate text-sm leading-[1.6] text-ink">{q.customer}</b>
               <span className="block text-xs text-bad">لم تُقبل العملية المعلّقة «{q.label}»: {q.error}</span>
             </div>
             <button onClick={() => onDismiss(q.requestId)} className="min-h-11 shrink-0 rounded-xl px-3 text-xs font-semibold text-navy">
@@ -103,7 +103,7 @@ export function RecentOps({
               <SIcon name="timer" size={18} />
             </span>
             <div className="min-w-0 flex-1">
-              <b className="block truncate text-sm text-ink">{q.customer}</b>
+              <b className="block truncate text-sm leading-[1.6] text-ink">{q.customer}</b>
               <span className="block truncate text-xs text-mut">
                 {q.label} · {q.cardName}
               </span>

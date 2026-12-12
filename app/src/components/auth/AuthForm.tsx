@@ -161,6 +161,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <>ليس لديك حساب؟ <Link href="/signup" className="font-semibold text-navy underline">ابدأ مجانًا</Link></>
         )}
       </p>
+      {mode !== "signup" && (
+        // staff accounts sign in on the scanner, not here (review 2026-12-12: cashiers got only «كلمة المرور غير صحيحة»)
+        <p className="mt-2 text-center text-xs text-mut">
+          للموظفين: سجّلوا الدخول من <Link href="/scanner" className="font-semibold text-navy underline">صفحة الماسح</Link>.
+        </p>
+      )}
     </form>
   );
 }

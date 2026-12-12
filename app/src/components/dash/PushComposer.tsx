@@ -81,13 +81,13 @@ export function PushComposer({ cards, fields, extra, defaultCardId, initialRules
         {cards.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
-            {c.status !== "active" ? " (تجريبية)" : ""}
+            {c.status === "paused" ? " (موقوفة)" : c.status !== "active" ? " (تجريبية)" : ""}
           </option>
         ))}
       </select>
       {inactive && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad" role="alert">
-          <span>هذه البطاقة تجريبية (غير مفعّلة)، لذلك لا تصل إشعاراتها لأي عميل. فعّلها أولا ثم أرسل.</span>
+          <span>{card?.status === "paused" ? "هذه البطاقة موقوفة، لذلك لا تصل إشعاراتها لأي عميل. أعد تفعيلها أولا ثم أرسل." : "هذه البطاقة تجريبية (غير مفعّلة)، لذلك لا تصل إشعاراتها لأي عميل. فعّلها أولا ثم أرسل."}</span>
           <Link href={`/dashboard/cards?activate=${encodeURIComponent(card!.id)}`} className="btn btn-white py-1.5 text-xs" data-testid="activate-card-link">فعّل البطاقة</Link>
         </div>
       )}

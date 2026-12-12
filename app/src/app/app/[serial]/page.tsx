@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
-import { configFromRow, fmtDate, stampsPhrase, type CardState } from "@/lib/cardModel";
+import { awaitingActivation, configFromRow, fmtDate, stampsPhrase, type CardState } from "@/lib/cardModel";
 import { Icon } from "@/components/Icon";
 import { AppPass, passViewFor } from "@/components/customer/Pass";
 import { RemovedState } from "@/components/customer/Removed";
@@ -33,7 +33,14 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
   const avail = walletAvailability(cfg);
   const walletError = sp.wallet_error === "apple" ? "Apple Wallet" : sp.wallet_error === "google" ? "Google Wallet" : null;
   const handoff = walletError ? null : sp.via === "apple" && avail.apple ? "apple" : sp.via === "google" && avail.google ? "google" : null;
-  const expired = !!cc.expiresAt && cc.expiresAt < new Date();
+  // a membership waiting for staff activation is not an expired card (review 2026-12-12: it showed the red expiry box
+  // and hid the wallet buttons right after joining)
+  const awaiting = awaitingActivation(cfg.type, cc.expiresAt, cc.createdAt);
+  const expired = !awaiting && !!cc.expiresAt && cc.expiresAt < new Date();
+  // a card in Apple / Google Wallet gets its updates there: no web-push bar and no home-screen offer for it
+  const inWallet = cc.installedVia === "apple" || cc.installedVia === "google";
+  // on a phone whose wallet is live, the wallet button is the one call to action (no competing home-screen offers)
+  const walletFirst = (device === "iPhone" && avail.apple) || (device === "Android" && avail.google);
   const test = cc.card.status !== "active";
   const first = sp.new ? "new" : sp.restored ? "restored" : sp.existing ? "existing" : null;
   // the rating box only makes sense after a real visit (first stamp / transaction), not right after issuing
@@ -59,7 +66,7 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
       )}
 
       {/* one prompt at a time: while the wallet hand-off is on screen, the web-push offer waits for the next visit (K8) */}
-      {!cc.pushOptIn && !expired && !handoff && (
+      {!cc.pushOptIn && !expired && !handoff && !inWallet && !walletFirst && (
         <div className="mb-3">
           <NotifyBar serial={cc.code} device={device} />
         </div>
@@ -68,14 +75,19 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
       {/* first view: the toast already says "test card"; later visits keep a slim reminder */}
       {test && !first && (
         <p className="mb-3 flex items-center gap-2 rounded-2xl bg-amber/15 px-3.5 py-2 text-[12.5px] leading-6 text-amber-200" data-test-note>
-          <Icon name="info" size={16} className="shrink-0" /> بطاقة تجريبية: لم يفعّل النشاط التجاري هذه البطاقة بعد.
+          <Icon name="info" size={16} className="shrink-0" /> بطاقة تجريبية: قد يُصفَّر رصيدها عندما يفعّل المتجر البرنامج.
         </p>
       )}
       {expired && (
         <div role="note" className="mb-3 rounded-2xl bg-red-500/15 px-3.5 py-3 text-[13px] leading-6 text-red-200 ring-1 ring-red-400/30" data-expired>
           <b className="block text-[14px] text-red-100">انتهت صلاحية هذه البطاقة</b>
-          انتهت في <span className="en">{fmtDate(cc.expiresAt, cfg)}</span>، لذلك لا يمكن إضافة أختام أو استخدام مكافآت عليها. تواصل مع <bdi>{brand}</bdi> لتجديدها.
+          انتهت في <span className="en">{fmtDate(cc.expiresAt, cfg)}</span>، فلا يمكن استخدامها للكسب أو الصرف. تواصل مع <bdi>{brand}</bdi> لتجديدها.
         </div>
+      )}
+      {awaiting && (
+        <p role="note" className="mb-3 rounded-2xl bg-amber/15 px-3.5 py-2.5 text-[13px] leading-6 text-amber-200" data-awaiting>
+          عضويتك بانتظار التفعيل: يفعّلها الموظف عند استلام الاشتراك، ويمكنك إضافة البطاقة إلى المحفظة الآن.
+        </p>
       )}
 
       <AppPass cfg={cfg} state={st} brand={brand} holder={cc.customer.name} qr={qr} serial={cc.code} dim={expired} />
@@ -118,7 +130,7 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
 
       <p className="mt-8 text-center text-[11px] text-white/55">صُنعت هذه البطاقة بواسطة صِلة</p>
 
-      <InstallPrompt serial={cc.code} device={device} installed={!!cc.installedVia || !!handoff} brand={brand} via={handoff ? "" : via} />
+      <InstallPrompt serial={cc.code} device={device} installed={!!cc.installedVia || !!handoff || walletFirst} brand={brand} via={handoff ? "" : via} />
     </main>
   );
 }

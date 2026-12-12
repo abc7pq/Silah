@@ -37,7 +37,7 @@ export default async function AutoPush({ searchParams }: { searchParams: Promise
   const anyOn = states.some((s) => s.enabled);
   return (
     <WithPreview>
-      <PageHead title="أتمتة الإشعارات" badge="مجاني!" sub="إشعارات تلقائية جاهزة لكل بطاقة: تكافئ العميل في المناسبات، وتجمع التقييمات، وتدعوه للعودة." />
+      <PageHead title="أتمتة الإشعارات" sub="إشعارات تلقائية جاهزة لكل بطاقة: تهنّئ العميل في المناسبات، وتطلب تقييمه، وتدعوه للعودة." />
       {/* plan gate (Grow+): settings stay visible, switching a push on is refused by the server with the same message */}
       {!hasFeature(m, "auto_push") && (
         <PlanLock feature="auto_push" className="mb-3.5">
@@ -54,7 +54,7 @@ export default async function AutoPush({ searchParams }: { searchParams: Promise
           </div>
           {card.status !== "active" && (
             <div className="mb-3 rounded-lg bg-amber-soft px-3 py-2 text-sm text-amber-800" role="alert">
-              البطاقة «{card.name}» غير مفعّلة: يمكنك ضبط الإشعارات وحفظها، لكنها لن تُرسل حتى تفعيل البطاقة.
+              {card.status === "paused" ? <>البطاقة «{card.name}» موقوفة: يمكنك ضبط الإشعارات وحفظها، لكنها لن تُرسل حتى تعيد تفعيلها.</> : <>البطاقة «{card.name}» غير مفعّلة: يمكنك ضبط الإشعارات وحفظها، لكنها لن تُرسل حتى تفعيل البطاقة.</>}
             </div>
           )}
           <PresetBlocks cardId={card.id} states={states} hasBirthday={hasBirthdayField(card.formFields)} locked={!hasFeature(m, "auto_push")} />

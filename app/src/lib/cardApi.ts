@@ -254,12 +254,13 @@ export function serializeConfig(body: unknown) {
 }
 
 export type PromotionConfig = {
-  customFields: { type: "text" | "number" | "date" | "url"; name: string; value: string }[];
   pushStart: { at: string; text: string; active: boolean };
   pushEnd: { at: string; text: string; active: boolean };
-  image: string; // data URL 960×252
-  limitPerMember: number; // 0 = unlimited
-  maxUsages: number; // 0 = unlimited
+  /** stored by promotions made before round 17 (customers never saw them; nothing reads them); new ones omit them */
+  customFields?: { type: "text" | "number" | "date" | "url"; name: string; value: string }[];
+  image?: string;
+  limitPerMember?: number;
+  maxUsages?: number;
 };
 
 export function serializePromotion(b: Record<string, unknown>) {
@@ -268,19 +269,8 @@ export function serializePromotion(b: Record<string, unknown>) {
     const o = (v ?? {}) as Record<string, unknown>;
     return { at: s(o.at, 30), text: s(o.text, 300), active: !!o.active };
   };
-  const img = s(b.image, MAX_UPLOAD + 10);
-  const cfg: PromotionConfig = {
-    customFields: (Array.isArray(b.customFields) ? b.customFields : []).slice(0, 10).map((f: Record<string, unknown>) => ({
-      type: (["text", "number", "date", "url"] as const).includes(f.type as "text") ? (f.type as "text") : "text",
-      name: s(f.name, 60),
-      value: s(f.value, 200),
-    })),
-    pushStart: push(b.pushStart),
-    pushEnd: push(b.pushEnd),
-    image: img.length > MAX_UPLOAD ? "" : img,
-    limitPerMember: Math.max(0, Math.round(Number(b.limitPerMember) || 0)),
-    maxUsages: Math.max(0, Math.round(Number(b.maxUsages) || 0)),
-  };
+  // only what a promotion really does: its start and end pushes (round 17 removed the image, custom fields and limits)
+  const cfg: PromotionConfig = { pushStart: push(b.pushStart), pushEnd: push(b.pushEnd) };
   const d = (v: unknown) => {
     const x = new Date(String(v ?? ""));
     return Number.isNaN(x.getTime()) ? null : x;

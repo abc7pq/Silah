@@ -50,7 +50,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (err) return NextResponse.json({ error: err }, { status: 403 });
   }
   let wiped: { transactions: number; cards: number } | undefined;
-  if (status === "active" && b.wipeTest === true) {
+  // the test wipe is only for the first activation (inactive → active). Resuming a paused card used to offer it too, and
+  // zeroed customers who had joined in test mode and collected real stamps since (review 2026-12-12)
+  if (status === "active" && b.wipeTest === true && card.status === "inactive") {
     const ccs = await db.customerCard.findMany({ where: { cardId: card.id }, select: { id: true, extra: true } });
     const testIds = ccs.filter((c) => {
       try {

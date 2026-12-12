@@ -265,6 +265,9 @@ export const FIELD_KINDS = [
 ] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number]["kind"];
 
+/** The most stamps one scanner operation can add (amount mode, quantity or happy-hour multiplier). */
+export const STAMPS_PER_OP_MAX = 1000;
+
 export function fieldKind(f: FormField): FieldKind {
   if (f.key === "name") return "first_name";
   if (f.key === "lastName") return "last_name";
@@ -828,6 +831,16 @@ export function offerText(cfg: CardConfig): string {
  * Numbers / dates use the card's format settings. Stamp cards honour stamp life when `opts.life`
  * (or `st.stampLife`) is given: only active stamps are counted and `notice` warns about stamps expiring soon.
  */
+/**
+ * A membership joined from the public link without value starts expired at issue time: that means «بانتظار التفعيل»
+ * (staff activate it with a renewal), not "expired". Pages must not show it as an expired card.
+ */
+export function awaitingActivation(type: string, expiresAt?: Date | string | null, createdAt?: Date | string | null, now = Date.now()) {
+  if (type !== "membership" || !expiresAt || !createdAt) return false;
+  const e = new Date(expiresAt).getTime();
+  return e - new Date(createdAt).getTime() < 60_000 && e <= now;
+}
+
 export function passView(cfg: CardConfig, st: CardState = EMPTY_STATE, opts: { life?: StampLifeInfo | null; soonDays?: number } = {}): PassView {
   const d = cfg.design;
   const s = cfg.settings;
@@ -880,7 +893,7 @@ export function passView(cfg: CardConfig, st: CardState = EMPTY_STATE, opts: { l
         headerLabel: T.validUntil,
         // joined from the public link without value (initialState selfJoin): expires at issue until staff activate it
         headerValue:
-          st.expiresAt && st.createdAt && new Date(st.expiresAt).getTime() - new Date(st.createdAt).getTime() < 60_000 && new Date(st.expiresAt).getTime() <= Date.now()
+          awaitingActivation(cfg.type, st.expiresAt, st.createdAt)
             ? T.awaiting
             : st.expiresAt
               ? fmtDate(st.expiresAt, f)
@@ -1140,6 +1153,9 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
             : qty || 1;
       if (n <= 0) return { ok: false, error: "المبلغ أقل من قيمة ختم واحد" };
       n = Math.round(n * happy);
+      // one operation never adds more than STAMPS_PER_OP_MAX stamps: a mistyped purchase (an extra zero) used to grant
+      // thousands of rewards in one tap and ran this loop that many times (review 2026-12-12)
+      if (n > STAMPS_PER_OP_MAX) return { ok: false, error: `لا يمكن إضافة أكثر من ${STAMPS_PER_OP_MAX} ختم في عملية واحدة. تحقق من المبلغ أو العدد ثم أعد المحاولة.` };
       if (s.maxPerDay > 0) {
         const today = Math.max(0, inp.todayCount ?? 0);
         if (today >= s.maxPerDay) return { ok: false, error: `تم بلوغ الحد اليومي (${arCount(s.maxPerDay, ["ختم واحد", "ختمان", "أختام", "ختمًا"])}) لهذه البطاقة` };

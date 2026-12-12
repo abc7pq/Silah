@@ -29,7 +29,7 @@ export const SECTION_HELP: Record<string, HelpContent> = {
       {
         title: "شرائح RFM",
         body: "تُقسّم صِلة العملاء تلقائيًا حسب حداثة آخر زيارة وعدد الزيارات. عدّل حدود كل شريحة من إعدادات RFM.",
-        href: ["إعدادات RFM", "/dashboard/settings/rfm"],
+        href: ["شرائح العملاء", "/dashboard/settings/rfm"],
       },
       {
         title: "ملف العميل",

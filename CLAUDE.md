@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 17**, finish honesty: birthday, promotions, membership wording, no notifications pre-screen, 2026-12-12; round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 17B**, full review + fixes, 2026-12-12; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -200,7 +200,8 @@ cd app; npx tsc --noEmit; npx eslint .
 On the server (full; procedure in `app/docs/DEPLOY.md` › "Running the test suites"):
 - `npm run test:unit`: engine 58, round6d 27, round8-model 51, round8-scheduler 37, plus admin.
 - The desktop e2e suite against a private dev server on :3101:
-  - start it with `NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1`, throw-away wallet keys in `/tmp/wallet-dev.env`,
+  - start it with `NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1 SCHEDULER_MANUAL_TICKS=1` (since round 17B a disabled
+    scheduler refuses every tick unless `SCHEDULER_MANUAL_TICKS=1`; never set it on the PC), throw-away wallet keys in `/tmp/wallet-dev.env`,
     and `E2E_CHANNEL=chromium`;
   - last full run: **85 passed / 0 failed / 2 skipped** (2026-12-12, after the join fix);
   - afterwards kill the :3101 pid, delete `.next-review` and `/tmp/wallet-dev.env`, and confirm 0 `@silah.test`
@@ -263,6 +264,10 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
 6. **Live test of every kept feature on silah.win** (`CHANGES-ROUND17.md` §5): all work. It found one bug: a web-card
    join could stay on «لحظة…» if the customer ignored Chrome's notification bubble. **Fixed and deployed** (e729688:
    the join waits at most 8 s, then opens the card).
+7. **Round 17B, full review** (security, core logic, leftovers/honesty, UX/Arabic, operations): no high-severity issue;
+   about 30 fixes in code (see `docs/rounds/CHANGES-ROUND17B.md`), **not committed or deployed yet** at the time of writing;
+   7 owner decisions listed in its §3 (privacy-policy text, kiosk sessions, barcode scan code, Apple void tombstones,
+   delete the automation engine, scanner amount field, membership type).
 
 **Next (waiting for the owner, who said "we will do it later")**
 - **Round 18, real e-mail:** the owner creates a **Resend** account and gives access to silah.win's DNS (SPF, DKIM,

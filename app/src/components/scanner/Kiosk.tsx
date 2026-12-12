@@ -401,7 +401,7 @@ function KioskCard({ card: c, busy, onAdd, onClose }: { card: ScanCard; busy: bo
       <div ref={ref} tabIndex={-1} className="w-full max-w-sm overflow-hidden rounded-3xl bg-white text-center shadow-2xl outline-none">
         <div className="p-5" style={{ background: c.bg, color: c.fg }}>
           <div className="line-clamp-2 break-words text-xs opacity-75">{c.cardName}</div>
-          <h2 id="k-card-name" className="mt-1 line-clamp-2 break-words text-2xl font-bold">أهلا {firstName(c.customer)}</h2>
+          <h2 id="k-card-name" className="mt-1 line-clamp-2 break-words text-2xl font-bold leading-[1.6]">أهلا {firstName(c.customer)}</h2>
           {c.grid ? (
             <div className="mt-3">
               <StampStrip card={c} big />

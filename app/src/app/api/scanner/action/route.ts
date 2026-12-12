@@ -232,7 +232,9 @@ export async function POST(req: Request) {
 
       const noRevenue = ["topup", "adjust"].includes(kind) || (kind === "redeem" && cfg.type === "cashback");
       // visits 0 → 1 happens once: the guarded write lets only one operation commit against visits === 0
-      const firstVisit = countsAsVisit && cc.visits === 0;
+      // a renewed multipass resets `visits` to 0, so a card that was ever visited (lastVisitAt set) is not new again: it
+      // inflated new-customer stats and re-ran the first-visit referral check (review 2026-12-12)
+      const firstVisit = countsAsVisit && cc.visits === 0 && !cc.lastVisitAt;
       const after = { ...cc, ...update } as typeof cc;
       // undo snapshot: «تراجع» restores exactly these previous values (CustomerCard.extra._undo, replaced by the next operation)
       const txId = `tx${randomUUID().replace(/-/g, "").slice(0, 23)}`;

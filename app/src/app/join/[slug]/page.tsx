@@ -59,7 +59,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   if (paused) blocked = "هذه البطاقة متوقفة مؤقتًا من قِبل النشاط التجاري، ولا يمكن إصدار بطاقات جديدة حاليًا.";
   else if (isLocked(card.merchant)) blocked = JOIN_LOCKED;
   else if (test && issued >= TEST_LIMIT)
-    blocked = `لا يمكن إصدار بطاقة الآن: هذه البطاقة ما زالت تجريبية ولم يفعّلها النشاط التجاري بعد، وقد اكتمل عدد البطاقات التجريبية المسموح (${TEST_LIMIT} بطاقات). اطلب من الموظف تفعيلها ثم أعد المحاولة.\nلصاحب النشاط: فعّل البطاقة من لوحة التحكم لإصدار المزيد.`;
+    blocked = `لا يمكن إصدار بطاقة الآن: هذه البطاقة ما زالت تجريبية ولم يفعّلها النشاط التجاري بعد، وقد اكتمل عدد البطاقات التجريبية المسموح (${TEST_LIMIT} بطاقات). اطلب من صاحب المتجر تفعيلها ثم أعد المحاولة.\nلصاحب النشاط: فعّل البطاقة من لوحة التحكم لإصدار المزيد.`;
   else if (s.maxCards > 0 && issued >= s.maxCards) blocked = `اكتمل العدد المتاح من هذه البطاقة (الحد الأقصى: ${s.maxCards}). تواصل مع ${brand} لمزيد من المعلومات.`;
 
   // referral / utm welcome bonus preview
@@ -96,7 +96,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
         <header className="mb-4 flex items-center gap-2.5" style={{ color: fg }}>
           {d.showLogoOnForm && <BrandMark cfg={cfg} brand={brand} size={44} wide />}
           <div className="min-w-0">
-            <div className="truncate text-[15px] font-bold"><bdi>{brand}</bdi></div>
+            <div className="truncate text-[15px] font-bold leading-[1.6]"><bdi>{brand}</bdi></div>
             <div className="truncate text-[12px] opacity-80"><bdi>{cfg.name}</bdi></div>
           </div>
         </header>
@@ -110,14 +110,14 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
         </div>
         {welcome > 0 && cfg.type === "stamp" && (
           <p className="mt-2 text-center text-[12.5px] font-medium" style={{ color: fg }}>
-            تبدأ بطاقتك بـ {unitPhrase(cfg, welcome)} هدية 🎁
+            هديتك عند الانضمام: {unitPhrase(cfg, welcome)} 🎁
           </p>
         )}
 
         <div className="mt-5 rounded-[24px] bg-white p-5 shadow-xl">
           {test && !blocked && (
             <div className="mb-4 rounded-xl border border-amber/40 bg-amber-soft px-3 py-2.5 text-[12.5px] leading-6 text-amber-900">
-              <b>بطاقة في الوضع التجريبي.</b> لم يفعّل النشاط التجاري هذه البطاقة بعد، لذلك يمكن إصدار {TEST_LIMIT} بطاقات تجريبية فقط قبل التفعيل (صدر منها {issued} من {TEST_LIMIT}).
+              <b>بطاقة تجريبية.</b> لم يفعّل المتجر البرنامج بعد، وقد يُصفَّر رصيدها عند التفعيل. يمكن إصدار {TEST_LIMIT} بطاقات تجريبية فقط (صدر منها {issued} من {TEST_LIMIT}).
             </div>
           )}
           {blocked && (
@@ -147,7 +147,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
               utm={utm}
               refCode={referrerCode}
               blocked={blocked}
-              accent={d.bg.toUpperCase() === "#FFFFFF" ? "#0E3B43" : d.bg}
+              accent={isLightColor(d.bg) ? "#0E3B43" : d.bg}
             />
           )}
         </div>
@@ -159,4 +159,19 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
       </div>
     </main>
   );
+}
+
+/**
+ * True for a light card background (cream, pink, mint, white…): the join button would be white text on it, so it uses
+ * the brand teal instead (review 2026-12-12: only exactly #FFFFFF was caught before).
+ */
+function isLightColor(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
 }

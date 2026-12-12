@@ -106,7 +106,7 @@ The full lists are in `reference/app-tour/notes.md`. Phases for Silah are now:
 - **Customer:** short link → issue page with a device-specific button → PWA card (round 17: the browser asks for notifications in the join tap; no opt-in page) with a details back (referral share, remove card, install guide). Apple/Google wallet passes are **Later**; the PWA is the delivery channel.
 - **Scanner:** search dialog, full card screen with Add/Redeem and a stepper, purchase and comment when required, a menu, settings (vibration, beep, result, copy) and kiosk mode with auto-accrue. **MVP**
 - **Customers:** Health, Loyalty, RFM and Communication pills, a 22-field filter drawer, saved filters and segments, bulk delete/issue, CSV import, and profile tabs. **MVP**
-- **Messages:** segment builder with a live count, per-card push automation (4 presets plus 9 RFM blocks), 13 custom triggers, mailings with a provider banner, and a two-pane inbox. All sending is **log-only locally**; real delivery is **Later**.
-- **Automations:** React Flow editor with 20 triggers and 10 actions, placeholders, a default Arabic "توصيل البطاقة" flow, and test runs (log-only sends). **MVP**
+- **Messages:** segment builder with a live count, per-card push automation (4 presets plus 9 RFM blocks), 13 custom triggers. Push delivery is real. (Mailings and the inbox were removed in round 16.)
+- **Automations:** removed in round 16 (the flow editor only sent log-only e-mail / SMS); the push pages cover what it really did.
 - **Locations:** map with pin, radius and cards. Geo-push delivery is **Later**.
 - **Dashboard:** all collapsible sections with empty states and skeletons. **MVP**

@@ -24,11 +24,10 @@ const PUSH_STATUS: Record<string, [string, string]> = {
 
 function sourceLabel(s: string) {
   if (s.startsWith("rule:")) return "قاعدة تلقائية";
-  if (s.startsWith("push:")) return "إشعار يدوي";
-  if (s.startsWith("campaign:")) return "حملة";
-  if (s.startsWith("inbox:")) return "رد من الوارد";
-  if (s.startsWith("automation:")) return "أتمتة";
+  // the promotion prefix first: it also starts with "push:" (review 2026-12-12: promotions showed as «إشعار يدوي»)
   if (s.startsWith("push:promo-")) return "عرض ترويجي";
+  if (s.startsWith("push:")) return "إشعار يدوي";
+  if (s.startsWith("automation:")) return "أتمتة";
   if (s.startsWith("push-opt-in")) return "ترحيب بعد التفعيل";
   return s ? "أخرى" : "—";
 }

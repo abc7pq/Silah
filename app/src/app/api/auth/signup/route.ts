@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { randomBytes } from "crypto";
 import { passwordProblem } from "@/lib/passwordPolicy";
 import { db } from "@/lib/db";
 import { hashPassword, loginMerchant } from "@/lib/auth";
@@ -51,7 +50,6 @@ export async function POST(req: Request) {
         plan: TRIAL_PLAN,
         trial: true,
         trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 864e5),
-        apiKey: "sk_" + randomBytes(12).toString("hex"),
         termsAcceptedAt: new Date(),
         termsVersion: POLICY_VERSION,
         // no default automation (round 16): the old «توصيل البطاقة» flow was only e-mail / SMS steps, which are log-only

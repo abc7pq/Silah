@@ -28,7 +28,7 @@ export default async function Push({ searchParams }: { searchParams: Promise<{ r
   const defaultCardId = cards.find((c) => c.status === "active")?.id ?? cards[0]?.id ?? "";
   return (
     <WithPreview>
-      <PageHead title="إرسال إشعار" badge="مجاني!" sub="تظهر الرسالة على شاشة قفل جوال العميل وعلى ظهر بطاقته في المحفظة." />
+      <PageHead title="إرسال إشعار" badge="بلا تكلفة رسائل" sub="تظهر الرسالة على شاشة قفل جوال العميل وعلى ظهر بطاقته في المحفظة." />
       <section className="box">
         <h2 className="h2">إشعار جديد</h2>
         {cards.length === 0 ? (

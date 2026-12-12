@@ -212,7 +212,7 @@ export function Feedback({ id }: { id: string }) {
             }}
             className="btn mt-2 w-full disabled:opacity-60"
           >
-            {busy ? "جارٍ الإرسال…" : "إرسال التقييم"}
+            {busy ? "جاري الإرسال…" : "إرسال التقييم"}
           </button>
           <p role="status" aria-live="polite" className={`mt-2 text-center text-sm text-red-700 ${err ? "" : "sr-only"}`} data-feedback-error={err ? "" : undefined}>
             {err}

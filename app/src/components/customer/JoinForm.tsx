@@ -39,7 +39,8 @@ const BUTTON: Record<JoinFormProps["wallet"], { label: string; note: string }> =
     label: "إضافة إلى Google Wallet",
     note: "بعد الإصدار يُفتح Google Wallet مباشرة لحفظ البطاقة بلمسة، وتتحدّث تلقائيًا بعد كل زيارة.",
   },
-  pwa: { label: "تثبيت على الشاشة الرئيسية", note: "" },
+  // the tap issues the card and opens it (nothing is installed here)
+  pwa: { label: "احصل على بطاقتي", note: "" },
 };
 
 // 16px text: iOS Safari zooms the page into any field under 16px on focus

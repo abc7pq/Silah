@@ -110,8 +110,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     return NextResponse.json(
       {
         error: sameCard
-          ? `رقم الجوال هذا مسجّل مسبقًا في هذه البطاقة. حفاظًا على خصوصيتك لا نعرض البطاقة هنا: افتحها من الجوال الذي أُضيفت إليه (المحفظة أو رابط البطاقة)، أو اطلب من الموظف عند الدفع البحث برقم جوالك.`
-          : `رقم الجوال هذا مسجّل لدى ${cfg.info.companyName || card.name} من قبل، وأُضيفت البطاقة الجديدة إلى حسابك. حفاظًا على خصوصيتك لا نعرضها هنا: اطلب من الموظف عند الدفع البحث برقم جوالك، أو افتحها من الجوال الذي تستخدمه مع بطاقتك السابقة.`,
+          ? `رقم الجوال هذا مسجّل مسبقًا في هذه البطاقة. حفاظًا على خصوصيتك لا نعرض البطاقة هنا: افتحها من الجوال الذي أُضيفت إليه (المحفظة أو رابط البطاقة)، أو اطلب من الموظف عند الدفع البحث برقم جوالك. وإن غيّرت جوالك فاطلب من المتجر إرسال رابط بطاقتك.`
+          : !code
+            ? `رقم الجوال هذا مسجّل لدى ${cfg.info.companyName || card.name} من قبل، ولم تُصدر بطاقة جديدة من هذا الجهاز حفاظًا على خصوصيتك. اطلب من الموظف عند الدفع البحث برقم جوالك، أو أعد المحاولة من الجوال الذي تستخدمه مع بطاقتك السابقة.`
+            : `رقم الجوال هذا مسجّل لدى ${cfg.info.companyName || card.name} من قبل، وأُضيفت البطاقة الجديدة إلى حسابك. حفاظًا على خصوصيتك لا نعرضها هنا: اطلب من الموظف عند الدفع البحث برقم جوالك، أو افتحها من الجوال الذي تستخدمه مع بطاقتك السابقة.`,
         duplicate: true,
         sent: !recent,
         last2: digits.slice(-2),
@@ -122,9 +124,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   if (customer) {
     const existing = await db.customerCard.findFirst({ where: { cardId: card.id, customerId: customer.id } });
     if (existing) {
-      const restored = existing.status === "removed";
+      // a card the customer removed comes back only on the device that held it: typing the phone number from any other
+      // device used to undo their removal (review 2026-12-12). Version bump: a scan read before must not overwrite this.
+      const restored = existing.status === "removed" && sameDevice;
       if (restored) {
-        await db.customerCard.update({ where: { id: existing.id }, data: { status: "active" } });
+        await db.customerCard.update({ where: { id: existing.id }, data: { status: "active", version: { increment: 1 } } });
         syncWallets(existing.id, { reason: "restored" });
       }
       if (sameDevice) return NextResponse.json({ id: existing.id, serial: existing.code, existing: true, sameDevice: true, restored, pushOptIn: existing.pushOptIn });

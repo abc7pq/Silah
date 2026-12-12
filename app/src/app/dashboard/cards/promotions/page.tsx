@@ -2,11 +2,9 @@ import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
 import { Main, PageHead } from "@/components/dash/ui";
 import { Icon } from "@/components/Icon";
-import { savePromotion, promotionStatus } from "../../actions";
-import { DateField } from "@/components/ui/DateField";
+import { promotionStatus } from "../../actions";
 import { EmptyState } from "@/components/ui/States";
 import { devProbe } from "@/lib/devProbe";
-import { fmtHijri, isoDay, nextOccurrence, OCCASIONS } from "@/lib/hijri";
 
 // DD/MM/YYYY on the Riyadh calendar (the server runs in UTC: a promotion starting at 00:00 Riyadh showed the day before;
 // the year matters for Ramadan / Eid presets a year ahead, QA 2026-12-08 R2)
@@ -24,24 +22,14 @@ function promoState(p: { status: string; startsAt: Date | null; endsAt: Date | n
   if (p.endsAt && p.endsAt.getTime() < now) return ["انتهى", "bd-gr"];
   return ["نشط", "bd-ok"];
 }
-const ERR: Record<string, string> = {
-  range: "تاريخ نهاية العرض قبل تاريخ بدايته. صحّح التاريخين ثم أعد المحاولة.",
-  date: "تاريخ غير صحيح. اختر التاريخ من التقويم.",
-};
 
-export default async function Promotions({ searchParams }: { searchParams: Promise<{ occasion?: string; error?: string; name?: string; description?: string; startsAt?: string; endsAt?: string }> }) {
+export default async function Promotions() {
   const m = await requireMerchant();
   await devProbe("cards");
-  // ?occasion=ramadan prefills the quick form with the next Umm al-Qura / calendar window of that occasion
-  const sp = await searchParams;
-  const { occasion } = sp;
   const now = clock();
-  // after a refused save the form comes back with what was typed (QA 2026-12-08 R3: it was cleared silently)
-  const kept = sp.error ? { name: sp.name ?? "", description: sp.description ?? "", startsAt: sp.startsAt ?? "", endsAt: sp.endsAt ?? "" } : null;
-  const preset = OCCASIONS.find((o) => o.key === occasion);
-  const win = preset ? nextOccurrence(preset) : null;
   const rows = await db.promotion.findMany({ where: { merchantId: m.id }, orderBy: { createdAt: "desc" } });
-  const cards = new Map((await db.card.findMany({ where: { merchantId: m.id }, select: { id: true, name: true } })).map((c) => [c.id, c.name]));
+  const cardList = await db.card.findMany({ where: { merchantId: m.id }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } });
+  const cards = new Map(cardList.map((c) => [c.id, c.name]));
   return (
     <Main>
       <PageHead title="العروض"><a href="#new" className="btn">إنشاء عرض</a></PageHead>
@@ -50,7 +38,7 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
           icon="gift"
           testId="promotions-empty"
           title="لا توجد عروض بعد"
-          body="العرض يمنح عملاءك سببًا للعودة: أختام مضاعفة في رمضان أو خصم في اليوم الوطني. اختر مناسبة من النموذج أدناه لتبدأ بسرعة."
+          body="العرض يمنح عملاءك سببًا للعودة في رمضان أو اليوم الوطني: يصلهم إشعار عند بدايته ونهايته، وتطبّقه أنت عند الكاشير."
           action={{ href: "#new", label: "أنشئ عرضك الأول", icon: "plus" }}
         />
       ) : (
@@ -77,30 +65,26 @@ export default async function Promotions({ searchParams }: { searchParams: Promi
         </table>
       </div>
       )}
-      <form id="new" action={savePromotion} className="box mt-5 scroll-mt-4">
+      <section id="new" className="box mt-5 scroll-mt-4">
         <h2 className="h2">عرض جديد</h2>
-        {sp.error && <p role="alert" className="mt-2 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{ERR[sp.error] ?? "تعذّر إنشاء العرض. راجع البيانات ثم أعد المحاولة."}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="kl me-1">مناسبة سعودية:</span>
-          {OCCASIONS.map((o) => {
-            const w = nextOccurrence(o);
-            return (
-              <a key={o.key} href={`?occasion=${o.key}#new`} className={`chip ${preset?.key === o.key ? "chip-on" : ""}`} title={`${isoDay(w.start)} – ${isoDay(w.end)}`}>
-                {o.name} <span className="en text-[10px] opacity-70">{isoDay(w.start).slice(8, 10)}/{isoDay(w.start).slice(5, 7)}</span>
-              </a>
-            );
-          })}
-        </div>
-        {preset && win && <p className="kl mt-1.5">{preset.name}: {fmtHijri(win.start)} – {fmtHijri(win.end)} (تقويم أم القرى)</p>}
-        <div key={preset?.key ?? "blank"} className="mt-2 grid gap-2.5 md:grid-cols-4">
-          <input name="name" required placeholder="اسم العرض *" aria-label="اسم العرض" className="inp" defaultValue={kept?.name || (preset?.title ?? "")} />
-          <input name="description" placeholder="الوصف (مثال: أختام مضاعفة 3–5 عصرًا)" aria-label="الوصف" className="inp md:col-span-3" defaultValue={kept?.description || (preset?.description ?? "")} />
-          <div><span className="kl">من</span><DateField name="startsAt" label="تاريخ بداية العرض" value={kept?.startsAt || (win ? isoDay(win.start) : undefined)} /></div>
-          <div><span className="kl">إلى</span><DateField name="endsAt" label="تاريخ نهاية العرض" value={kept?.endsAt || (win ? isoDay(win.end) : undefined)} /></div>
-        </div>
-        <button className="btn mt-3">إنشاء العرض</button>
-        <p className="sub">لإنشاء عرض بصورة وإشعارات وحدود استخدام لبطاقة محددة: افتح البطاقة ← الإعدادات ← «العروض الترويجية».</p>
-      </form>
+        <p className="sub mt-1">
+          يُنشأ العرض من إعدادات البطاقة، ومعه إشعار عند بدايته وآخر عند نهايته يصلان إلى شاشة قفل العميل. طبّق العرض نفسه
+          عند الكاشير (مثلا أضف الختم الإضافي من الماسح).
+        </p>
+        {cardList.length ? (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {cardList.map((c) => (
+              <li key={c.id}>
+                <a href={`/dashboard/cards/${c.id}/edit?step=settings#promotions`} className="btn btn-gh">
+                  <Icon name="plus" size={14} /> عرض لبطاقة «{c.name}»
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="sub mt-3">أنشئ بطاقة أولا، ثم أضف لها عرضًا من إعداداتها.</p>
+        )}
+      </section>
     </Main>
   );
 }

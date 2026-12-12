@@ -51,7 +51,7 @@ export function ScannerLogin() {
         {err && <p className="mt-2 text-sm text-bad" role="alert">{err}</p>}
         <button disabled={busy} className="btn mt-3.5 w-full py-3">{busy ? "جاري الدخول…" : "تسجيل الدخول"}</button>
       </form>
-      <p className="sub mt-4 text-[11px]">حساب واحد لكل جهاز لتجنب الخروج التلقائي. يمكن للمالك الدخول ببيانات لوحة التحكم.</p>
+      <p className="sub mt-4 text-[11px]">نسيت كلمة المرور؟ يعيّنها لك صاحب المتجر من صفحة الموظفين. ويمكن للمالك الدخول ببيانات لوحة التحكم.</p>
     </main>
   );
 }
@@ -157,7 +157,7 @@ function SearchDialog({ onPick, onClose, announce, codeOnly = false }: { onPick:
                 {c.customer.trim().charAt(0) || "؟"}
               </span>
               <span className="min-w-0 flex-1">
-                <b className="block truncate text-sm text-ink">{c.customer}</b>
+                <b className="block truncate text-sm leading-[1.6] text-ink">{c.customer}</b>
                 <span className="block truncate text-[11px] text-mut">
                   {c.cardName} · {c.headline.label}: {c.headline.value}
                   {c.testMode && " · تجريبية"}
@@ -217,7 +217,7 @@ function ResultScreen({ r, fromSearch, onHome, onNext, onSearch }: { r: ActionRe
         {r.earnedReward && <p className="mt-3 rounded-full bg-amber-soft px-4 py-1.5 text-sm font-semibold text-amber-900">اكتملت البطاقة — مكافأة جديدة متاحة للعميل</p>}
         <div className="mt-6 w-full rounded-2xl p-4" style={{ background: c.bg, color: c.fg }}>
           <div className="line-clamp-2 break-words text-xs opacity-75">{c.cardName}</div>
-          <div className="mt-0.5 line-clamp-2 break-words text-lg font-bold">{c.customer}</div>
+          <div className="mt-0.5 line-clamp-2 break-words text-lg font-bold leading-[1.6]">{c.customer}</div>
           {c.grid && (
             <div className="mt-3">
               <StampStrip card={c} />
@@ -260,7 +260,7 @@ const SETTINGS: { k: keyof Prefs; icon: string; t: string; d: string }[] = [
   { k: "continuous", icon: "timer", t: "مسح متواصل", d: "بعد إضافة ختم لبطاقة ممسوحة: تأكيد أخضر كبير لثانية ونصف ثم تعود الكاميرا تلقائيًا." },
   { k: "vibrate", icon: "vibrate", t: "الاهتزاز", d: "اهتزاز قصير عند قراءة الرمز ونجاح العملية (على الأجهزة الداعمة)." },
   { k: "beep", icon: "sound", t: "صوت التنبيه", d: "نغمة قصيرة عند نجاح المسح، ونغمة منخفضة عند الخطأ." },
-  { k: "showResult", icon: "result", t: "عرض شاشة النتيجة", d: "شاشة كاملة بما تغيّر والرصيد الجديد بعد كل عملية. عند الإيقاف يظهر إشعار قصير." },
+  { k: "showResult", icon: "result", t: "عرض شاشة النتيجة", d: "شاشة كاملة بما تغيّر والرصيد الجديد بعد كل عملية. عند الإيقاف تظهر رسالة قصيرة أعلى الشاشة." },
   { k: "copySerial", icon: "clip", t: "نسخ الرقم التسلسلي", d: "نسخ رقم البطاقة إلى الحافظة بعد كل مسح (لنظام نقاط البيع مثلا)." },
 ];
 
@@ -344,7 +344,7 @@ function PickDialog({ cards, onPick, onClose }: { cards: ScanCard[]; onPick: (c:
         {cards.map((c) => (
           <button key={c.id} onClick={() => onPick(c)} className="flex min-h-12 w-full items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-start text-sm">
             <span className="min-w-0">
-              <b className="block truncate">{c.customer}</b>
+              <b className="block truncate leading-[1.6]">{c.customer}</b>
               <span className="block truncate text-xs text-mut">{c.cardName}</span>
             </span>
             <span className="en shrink-0 text-xs text-mut" dir="ltr">{c.code}</span>
@@ -710,7 +710,7 @@ export function ScannerApp({
           <label className="mt-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl bg-canvas px-4">
             <span className="min-w-0 flex-1">
               <b className="block text-[15px] text-navy">مسح متواصل</b>
-              <span className="block text-[11.5px] leading-snug text-mut">بعد كل ختم: تأكيد أخضر كبير ثم تعود الكاميرا تلقائيًا</span>
+              <span className="block text-[11.5px] leading-snug text-mut">بعد كل عملية: تأكيد أخضر كبير ثم تعود الكاميرا تلقائيًا</span>
             </span>
             <input
               type="checkbox"

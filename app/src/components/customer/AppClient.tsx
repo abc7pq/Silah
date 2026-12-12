@@ -372,7 +372,7 @@ export function InstallPrompt({ serial, device, installed, brand, via }: { seria
               <Icon name="phone" size={20} />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 id="install-title" className="truncate text-[14.5px] font-bold">
+              <h2 id="install-title" className="truncate text-[14.5px] font-bold leading-[1.6]">
                 ثبّت بطاقة <bdi>{brand}</bdi>
               </h2>
               <p className="text-[12px] leading-5 text-white/75">

@@ -22,7 +22,6 @@
   "dependencies": {
     "@ibm/plex-sans-arabic": "^1.1.0",
     "@prisma/client": "^6.19.3",
-    "@xyflow/react": "^13.0.3",
     "bcryptjs": "^3.0.3",
     "bwip-js": "^4.11.4",
     "fflate": "^0.8.3",

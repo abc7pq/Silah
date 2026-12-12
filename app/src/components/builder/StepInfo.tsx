@@ -124,7 +124,7 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
           </label>
         </Sec>
 
-        <Sec title="روابط التقييم" hint="يُوجَّه العميل الراضي إليها بعد التقييم.">
+        <Sec title="روابط التقييم" hint="يظهر أول رابط («اكتب تقييمك العام») تحت مربع التقييم في بطاقة العميل بعد زيارته.">
           <div className="space-y-2">
             {i.feedbackLinks.map((l, k) => {
               const set = (p: Partial<typeof l>) => setI("feedbackLinks", i.feedbackLinks.map((x, j) => (j === k ? { ...x, ...p } : x)));

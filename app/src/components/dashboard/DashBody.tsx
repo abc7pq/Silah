@@ -144,6 +144,12 @@ export async function DashBody({
         <Tile v={<Money v={s.kpi.clv[0]} exact />} l="القيمة الدائمة للعميل" pill={s.kpi.clv[1]} hint="إجمالي المشتريات منذ البداية ÷ عدد العملاء حتى نهاية الفترة" />
         <Tile compact v={roiText} l="العائد على الاستثمار" pill={f.loyalty > 0 ? s.kpi.roi[1] : undefined} hint={roiHint} />
       </div>
+      {s.visits.total > 0 && s.kpi.gross[0] === 0 && (
+        // visits but no amounts: the revenue tiles stay at 0 unless the cashier records the purchase (review 2026-12-12)
+        <p className="mt-2 rounded-lg bg-canvas px-3 py-2 text-xs leading-6 text-mut" data-testid="no-revenue-hint">
+          تظهر الإيرادات عندما يُسجَّل مبلغ الشراء مع الختم: في الماسح اضغط «مبلغ أو تعليق»، أو فعّل «مبلغ الشراء إلزامي في الماسح» من إعدادات البطاقة.
+        </p>
+      )}
       <RoiBanner>
         <p>
           {f.loyalty > 0 ? (
@@ -244,7 +250,7 @@ export async function DashBody({
           <Tile v={fmtN(s.performance.issued)} l="بطاقات صادرة" pill={s.performance.issuedPct} />
           <Tile v={fmtN(s.performance.redeemed)} l="مكافآت مصروفة" pill={s.performance.redeemedPct} />
           <Tile v={`${fmtN(s.performance.returning)}%`} l="نسبة العملاء العائدين" hint="العملاء الذين لديهم زيارتان أو أكثر من كل العملاء" />
-          <Tile v={`${fmtN(s.performance.pushRate)}%`} l="موافقون على الإشعارات" hint="نسبة البطاقات التي سمح أصحابها بالإشعارات" />
+          <Tile v={`${fmtN(s.performance.pushRate)}%`} l="تصلهم الإشعارات" hint="نسبة البطاقات التي تصلها الإشعارات: في Apple Wallet أو Google Wallet، أو سمح أصحابها بإشعارات المتصفح" />
         </div>
         <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-2">
           <div className="box">

@@ -57,4 +57,4 @@ The "Not toured" screens above were later opened with a test account. Their full
 | PWA card + details (back of card) + install guide | `/app/{serial}` (serial `NNNNNN-NNN-NNN`) |
 | Scanner: login, home, search alert, card screen, menu, settings, kiosk | `/scanner` |
 | Customer profile tabs (profile, send push, information, feedbacks) | `/dashboard/customers/{id}` |
-| Automation flow editor (20 triggers, 10 actions) | `/dashboard/automations/{id}` |
+| Automation flow editor (20 triggers, 10 actions) | Removed in round 16 (redirects to «أتمتة الإشعارات») |

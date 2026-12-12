@@ -42,21 +42,6 @@ export function signFor(purpose: string, data: string) {
   return createHmac("sha256", SECRET).update(`${purpose}:${data}`).digest("base64url");
 }
 
-/**
- * Token for the inbound automation webhook `POST /api/automations/hook/{id}`: derived from the automation id with the
- * server secret, so it needs no column and cannot be guessed from the id. Rotating AUTH_SECRET rotates every token.
- */
-export function hookToken(automationId: string) {
-  return createHmac("sha256", SECRET).update(`hook:${automationId}`).digest("hex").slice(0, 40);
-}
-
-export function verifyHookToken(automationId: string, token: string | null | undefined) {
-  if (!token) return false;
-  const a = Buffer.from(hookToken(automationId));
-  const b = Buffer.from(token.trim());
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export function encodeToken(p: Payload) {
   const data = Buffer.from(JSON.stringify(p)).toString("base64url");
   return `${data}.${sign(data)}`;

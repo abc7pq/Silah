@@ -70,12 +70,8 @@ function Promotions({ cardId, brand, cfgName }: { cardId: string | null; brand: 
         <div className="mb-2 space-y-1.5">
           {rows.map((p) => (
             <div key={p.id} className="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 text-sm">
-              {p.config.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.config.image} alt="" className="h-8 w-[60px] rounded object-cover" />
-              ) : null}
               <div className="min-w-0 flex-1">
-                <b className="block truncate text-navy">{p.name}</b>
+                <b className="block truncate leading-[1.6] text-navy">{p.name}</b>
                 <span className="kl en">{fmtDate(p.startsAt)} – {fmtDate(p.endsAt)}</span>
               </div>
               <span className={`bd ${p.status === "active" ? "bd-ok" : "bd-gr"}`}>{p.status === "active" ? "نشط" : "موقوف"}</span>
@@ -84,7 +80,7 @@ function Promotions({ cardId, brand, cfgName }: { cardId: string | null; brand: 
                 aria-label={`حذف العرض «${p.name}»`}
                 className="-m-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-mut hover:bg-bad-soft hover:text-bad"
                 onClick={async () => {
-                  if (!(await confirm({ title: "حذف العرض", body: `سيُحذف العرض «${p.name}» ولن يظهر للعملاء بعد الآن.`, confirmLabel: "حذف", tone: "danger" }))) return;
+                  if (!(await confirm({ title: "حذف العرض", body: `سيُحذف العرض «${p.name}» ولن تُرسل إشعاراته بعد الآن.`, confirmLabel: "حذف", tone: "danger" }))) return;
                   const r = await fetch(`/api/cards/${cardId}/promotions/${p.id}`, { method: "DELETE" });
                   if (r.ok) setRows(rows.filter((x) => x.id !== p.id));
                 }}
@@ -199,7 +195,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         {type === "reward" && (
           <Sec title="النقاط والمكافآت" req>
             <div className="flex items-center gap-2 text-sm">
-              <Num className="w-24" value={s.pointsPerSar} step={0.5} onChange={(n) => setS("pointsPerSar", n)} /> نقطة لكل ريال
+              <Num className="w-24" label="نقطة لكل ريال" value={s.pointsPerSar} step={0.5} onChange={(n) => setS("pointsPerSar", n)} /> نقطة لكل ريال
             </div>
             <div className="mt-3 space-y-2">
               {s.rewards.map((r, i) => (
@@ -222,8 +218,8 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
             <div className="space-y-2">
               {s.discountTiers.map((t, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
-                  من <Num className="w-28" value={t.spend} onChange={(n) => setS("discountTiers", s.discountTiers.map((x, j) => (j === i ? { ...x, spend: n } : x)))} /> ر.س
-                  خصم <Num className="w-20" value={t.percent} max={100} onChange={(n) => setS("discountTiers", s.discountTiers.map((x, j) => (j === i ? { ...x, percent: n } : x)))} />%
+                  من <Num className="w-28" label={`حد المشتريات للمستوى ${i + 1} بالريال`} value={t.spend} onChange={(n) => setS("discountTiers", s.discountTiers.map((x, j) => (j === i ? { ...x, spend: n } : x)))} /> ر.س
+                  خصم <Num className="w-20" label={`نسبة خصم المستوى ${i + 1}`} value={t.percent} max={100} onChange={(n) => setS("discountTiers", s.discountTiers.map((x, j) => (j === i ? { ...x, percent: n } : x)))} />%
                   <button type="button" onClick={() => setS("discountTiers", s.discountTiers.filter((_, j) => j !== i))} className="chip p-2 text-bad" aria-label="حذف"><Icon name="trash" size={15} /></button>
                 </div>
               ))}
@@ -233,7 +229,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         )}
         {type === "cashback" && (
           <Sec title="نسبة الاسترداد النقدي">
-            <div className="flex items-center gap-2 text-sm"><Num className="w-24" value={s.cashbackPercent} max={100} step={0.5} onChange={(n) => setS("cashbackPercent", n)} />% من كل عملية شراء</div>
+            <div className="flex items-center gap-2 text-sm"><Num className="w-24" label="نسبة الاسترداد من كل عملية شراء" value={s.cashbackPercent} max={100} step={0.5} onChange={(n) => setS("cashbackPercent", n)} />% من كل عملية شراء</div>
           </Sec>
         )}
         {type === "membership" && (
@@ -244,13 +240,13 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                 <input id="s-tier" className={`inp ${errCls(err("settings.membershipTier"))}`} value={s.membershipTier} onChange={(e) => setS("membershipTier", e.target.value)} />
                 <Err msg={err("settings.membershipTier")} />
               </div>
-              <div><label className="lb">مدة العضوية (أيام)</label><Num value={s.membershipDays} onChange={(n) => setS("membershipDays", n)} min={1} /></div>
+              <div><label className="lb">مدة العضوية (أيام)</label><Num label="مدة العضوية بالأيام" value={s.membershipDays} onChange={(n) => setS("membershipDays", n)} min={1} /></div>
             </div>
           </Sec>
         )}
         {type === "gift" && (
           <Sec title="قيمة بطاقة الهدية">
-            <div className="flex items-center gap-2 text-sm"><Num className="w-32" value={s.giftBalance} onChange={(n) => setS("giftBalance", n)} /> ر.س رصيد عند الإصدار</div>
+            <div className="flex items-center gap-2 text-sm"><Num className="w-32" label="رصيد الهدية عند الإصدار بالريال" value={s.giftBalance} onChange={(n) => setS("giftBalance", n)} /> ر.س رصيد عند الإصدار</div>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <div>
                 <label className="lb" htmlFor="gift-from">من (المُهدي)</label>
@@ -282,7 +278,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         )}
         {type === "multipass" && (
           <Sec title="عدد الزيارات في الباقة">
-            <Num className="w-32" value={s.visitsTotal} onChange={(n) => setS("visitsTotal", Math.max(1, n))} min={1} max={30} />
+            <Num className="w-32" label="عدد الزيارات في الباقة" value={s.visitsTotal} onChange={(n) => setS("visitsTotal", Math.max(1, n))} min={1} max={30} />
           </Sec>
         )}
         {type === "coupon" && (
@@ -335,21 +331,21 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
           </Sec>
         )}
 
-        <Sec title="العروض الترويجية" hint="عروض مؤقتة بصورة وتواريخ وإشعارات عند البداية والنهاية.">
+        <Sec id="promotions" title="العروض الترويجية" hint="عروض مؤقتة بتواريخ وإشعار عند البداية وآخر عند النهاية. العرض نفسه تطبّقه عند الكاشير.">
           <Promotions cardId={ctx.cardId} brand={ctx.brand} cfgName={cfg.name} />
         </Sec>
 
         <Sec title="صلاحية البطاقة">
           <Chips value={s.expiry.mode} onChange={(v) => setS("expiry", { ...s.expiry, mode: v })} options={[["unlimited", "غير محدودة"], ["date", "تاريخ ثابت"], ["days", "مدة ثابتة بعد الإصدار"]]} />
           {s.expiry.mode === "date" && <DateField className="mt-2" label="تاريخ الانتهاء" invalid={!!err("settings.expiry.date")} value={s.expiry.date} onChange={(v) => setS("expiry", { ...s.expiry, date: v })} />}
-          {s.expiry.mode === "days" && <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" value={s.expiry.days} min={1} onChange={(n) => setS("expiry", { ...s.expiry, days: n })} err={err("settings.expiry.days")} /> يومًا بعد الإصدار</div>}
+          {s.expiry.mode === "days" && <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" label="صلاحية البطاقة بالأيام" value={s.expiry.days} min={1} onChange={(n) => setS("expiry", { ...s.expiry, days: n })} err={err("settings.expiry.days")} /> يومًا بعد الإصدار</div>}
           <Err msg={err("settings.expiry.date") || err("settings.expiry.days")} />
         </Sec>
         {type === "stamp" && (
           <Sec title="صلاحية الختم" hint="كل ختم ينتهي بعد عدد الأيام المحدد من تاريخ كسبه، ولا يُحتسب بعدها في رصيد العميل. تظهر للعميل على بطاقته الأختام التي ستنتهي قريبًا.">
             <Chips value={s.stampLifeDays ? "fixed" : "unlimited"} onChange={(v) => setS("stampLifeDays", v === "fixed" ? 90 : 0)} options={[["unlimited", "غير محدودة"], ["fixed", "مدة ثابتة بعد كسب الختم"]]} />
             {s.stampLifeDays > 0 && (
-              <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" value={s.stampLifeDays} min={1} onChange={(n) => setS("stampLifeDays", Math.max(1, n))} /> يومًا</div>
+              <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" label="صلاحية الختم بالأيام" value={s.stampLifeDays} min={1} onChange={(n) => setS("stampLifeDays", Math.max(1, n))} /> يومًا</div>
             )}
           </Sec>
         )}

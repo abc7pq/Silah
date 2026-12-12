@@ -26,7 +26,7 @@ export default async function CustomPush() {
   });
   return (
     <WithPreview>
-      <PageHead title="إشعارات مخصصة" badge="مجاني!" sub="أنشئ قواعدك الخاصة: اختر الحدث، وحدد متى يُرسل الإشعار بعده أو قبله، واكتب الرسالة." />
+      <PageHead title="إشعارات مخصصة" sub="أنشئ قواعدك الخاصة: اختر الحدث، وحدد متى يُرسل الإشعار بعده أو قبله، واكتب الرسالة." />
       {/* plan gate (Business): existing rules stay visible and can be switched off; creating / editing / switching on is refused by the server */}
       {!hasFeature(m, "custom_push") && (
         <PlanLock feature="custom_push" className="mb-3.5">

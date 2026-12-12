@@ -477,7 +477,7 @@ export function CrmIllo() {
         </div>
       </div>
       <div className="absolute -bottom-1 end-3 flex items-center gap-1.5 rounded-xl bg-navy px-3 py-2 text-[11px] text-white shadow-lg">
-        <Icon name="download" size={13} /> تصدير Excel
+        <Icon name="download" size={13} /> تصدير CSV
       </div>
     </div>
   );

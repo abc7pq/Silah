@@ -22,7 +22,9 @@ export async function POST(req: Request) {
   }
   const b = await jsonBody(req);
   const email = String(b.email ?? "").trim().toLowerCase().slice(0, 200);
-  const r = reserveLogin(`admin:${cfg.email}`, clientIp(req));
+  // keyed by the e-mail TYPED: failures with any other address used to count toward the owner account's lock, so anyone
+  // could lock the owner out of /admin without knowing the admin e-mail (review 2026-12-12). Per-address limits stay.
+  const r = reserveLogin(`admin:${email}`, clientIp(req));
   if (!r.ok) {
     const { body, init } = r.reason === "locked" ? lockedResponse(r.retryAfterSec) : tooMany(r.retryAfterSec);
     return NextResponse.json(body, init);

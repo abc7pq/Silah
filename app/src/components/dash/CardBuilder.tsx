@@ -266,8 +266,8 @@ export function CardBuilder({
     setBusy(true);
     const id = await flush();
     if (!id) return setBusy(false);
-    if (s === "active" && wipeTest === undefined) {
-      // test-mode operations exist → ask whether to wipe them first (POST …/status { wipeTest })
+    if (s === "active" && wipeTest === undefined && status === "inactive") {
+      // first activation only (resuming a paused card never offers the wipe): test-mode operations exist → ask whether to wipe them first (POST …/status { wipeTest })
       const testTx = await fetchTestTx(id);
       if (testTx > 0) {
         setBusy(false);

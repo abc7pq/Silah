@@ -34,8 +34,8 @@ export function addStampsLabel(n: number) {
 }
 
 const INSTALL: Record<string, string> = {
-  apple: "محفظة Apple",
-  google: "محفظة Google",
+  apple: "Apple Wallet",
+  google: "Google Wallet",
   pwa: "تطبيق ويب على الشاشة الرئيسية",
 };
 
@@ -396,7 +396,7 @@ export function CardScreen({
           <div className="line-clamp-2 break-words text-xs opacity-75 [overflow-wrap:anywhere]">
             {card.cardName} · {card.typeName}
           </div>
-          <h2 id="sc-card-customer" tabIndex={-1} data-autofocus className="mt-1 line-clamp-2 break-words text-[22px] font-bold leading-tight outline-none [overflow-wrap:anywhere]" title={card.customer} data-testid="card-customer">
+          <h2 id="sc-card-customer" tabIndex={-1} data-autofocus className="mt-1 line-clamp-2 break-words text-[22px] font-bold leading-[1.6] outline-none [overflow-wrap:anywhere]" title={card.customer} data-testid="card-customer">
             {card.customer}
           </h2>
           {card.testMode && <span className="mt-1.5 inline-block rounded-full bg-amber px-2.5 py-0.5 text-[11px] font-bold text-navy">تجريبية</span>}

@@ -86,7 +86,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Stamp life, number / date formats and promotion start/end pushes are enforced (rounds 2–3; the scheduler queues the promotion pushes)
 - [x] Analytics IDs are live on the customer pages behind a consent banner (round 6): well-formed ids only, nothing loads before «موافق», «رفض» remembered per merchant on the device, one sign-up conversion per new card; the free-form custom script is never injected
 - [~] Stored but not yet enforced: the install-via-shared-link toggle
-- [x] Cards → promotions table; Cards → settings (birthday-bonus rule)
+- [x] Cards → promotions table (created from a card's settings since the 2026-12-12 review; the quick form made promotions with no card and no pushes). Cards → settings (birthday-bonus rule): removed in round 16
 
 ## 5. Customer side
 - [x] Short link `/c/{slug}` → `/join/{slug}?utm_source=qr`; old `/p/{id}` → `/app/{serial}`
@@ -126,21 +126,21 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Chip bar: My filters, My segments, Health, Loyalty, RFM, Communication, (+), settings; coloured pills with live counts; URL-driven so filters survive reload
 - [x] (+) drawer with 22 filters + RFM, live match count, save as filter or segment (`SavedFilter`)
 - [x] Table: checkbox + select all, avatar, created, birthday, masked phone, stars, UTM / device / install / card chips, RFM pill, custom fields, details; bulk delete / issue cards; column settings (localStorage); pager 10/20/50/100; empty state
-- [x] Profile tabs: الملف (all stat tiles, ± manual adjust with comment, install + referral links, transactions table), إرسال إشعار (log-only, preview), المعلومات (edit / delete), التقييمات
+- [x] Profile tabs: الملف (all stat tiles, ± manual adjust with comment, install + referral links, transactions table), إرسال إشعار (real push to that customer; needs their marketing consent since the 2026-12-12 review), المعلومات (edit / delete), التقييمات
 - [x] Settings → RFM: 9 segments with frequency / recency ranges (used by pills, segments and the dashboard)
 
 ## 8. Messages
 - [x] Sub-tabs: إرسال إشعار | أتمتة الإشعارات | إشعارات مخصصة; live lock-screen preview pane (round 16 removed البريد الوارد and الحملات)
-- [x] Send push: card, all customers or a segment rule builder with a live "سيستلم N عميل" count, schedule, placeholders, inactive-card alert, history (log-only, one row per recipient)
+- [x] Send push: card, all customers or a segment rule builder with a live "سيستلم N عميل" count, schedule, placeholders, inactive-card alert, history (real Web Push and wallet messages; one send-log row per recipient)
 - [x] Push automation per card: "تعطيل الكل"; feedback request (1 h), next-visit reminder (28 d), birthday (2 d, warns when there is no date-of-birth field), referral reminder, 9 RFM blocks; our own Arabic defaults
 - [x] Custom auto-push: 13 triggers, number + unit + before/after, thresholds, segment, cards multiselect, saved list
 - [x] "تشغيل الآن (اختبار)" evaluator (`src/lib/pushRules.ts`) + send-log panel
 - [removed, round 16] Mailings (SMS / e-mail campaigns with a fake test provider) and the inbox (nothing could arrive): both only pretended to send
-- [~] RFM "segment change" time is estimated (no segment history kept); "status upgrade" has no event source (no tiers)
+- [~] RFM "segment change" time is estimated (no segment history kept). The "status upgrade" trigger was removed in round 17 (membership has one level)
 
 ## 9. Automations
 
-**Round 16: the editor, its list, its API and the default «توصيل البطاقة» flow were removed** (every merchant-visible part was log-only e-mail / SMS or a trigger that never fired). The engine below is kept for a later decision; the push pages cover what it really did.
+**Round 16: the editor, its list, its API and the default «توصيل البطاقة» flow were removed** (every merchant-visible part was log-only e-mail / SMS or a trigger that never fired). The engine (`src/lib/automations.ts`, `lib/events.ts`, scheduler steps b and f) is still in the code but inert: no merchant can create a flow and production has none. The list below is **history**, not current features; deleting the engine is an open item (`docs/rounds/CHANGES-ROUND17B.md`).
 
 - [x] List: create (name or import JSON), status pills, edit / run / duplicate / share / delete, search, pager
 - [x] React Flow editor: dotted canvas, zoom, minimap, name, undo/redo, autosave, run, history panel, red "configure" banner
@@ -156,16 +156,16 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Managers: scanner-app link, CSV report, add / edit modal (phone, password eye, repeat, location, notes, log-only access email), status toggle, delete, search, sort, pager
 - [x] Settings: plan and subscription (status, subscribe request, activation code; no self-service plan switch since round 13), personal, wallets, RFM. Round 16 removed integrations (API key with no API), services (test connect), webhooks (events never sent) and notifications (nothing read them), plus the ignored personal fields (country, language, time zone, currency, date format)
 - [~] Payments: none online; manual activation by the owner (round 13); account self-delete, avatar upload and the integrations apps table are marked "قريباً"
-- [~] Public REST API: an API key is shown, but no endpoints are documented yet
+- [~] Public REST API: not built; «واجهة API» is marked «قريبًا» on the Business plan (the API-key page was removed in round 16 and sign-up stopped making keys in the 2026-12-12 review)
 
 ## 11. Seed data
 - [x] Demo merchant + scanner manager (logins in `app/README.md`), active stamp card `alrukn-stamps`, inactive cashback card `alrukn-cashback`
-- [x] Area seeds (`prisma/seeds/*.ts`): about 55 customers across all RFM segments, 12 months of transactions, referrals, feedback, saved filters, push rules / history / campaigns / inbox, 3 automations + a run, 2 locations, 2 managers, a promotion
+- [x] Area seeds (`prisma/seeds/*.ts`): about 55 customers across all RFM segments, 12 months of transactions, referrals, feedback, saved filters, push rules / history (the seeds still create campaigns, inbox messages and automations that no screen shows since round 16), 2 locations, 2 managers, a promotion
 - [x] Showcase merchant with 8 active demo cards `demo-<type>` for the landing
 
 ## 12. Verification
 - [x] `npx tsc --noEmit` clean
-- [x] Smoke run over 54 routes (round 6; landing, auth, every dashboard page, builder steps, poster, kit, customer profile tabs, automation editor, `/join`, `/app`, details, push, redirects, scanner): all HTTP 200, **0 console errors**, no undefined/NaN text
+- [x] Smoke run over 54 routes (round 6; landing, auth, every dashboard page, builder steps, poster, kit, customer profile tabs, automation editor (removed in round 16), `/join`, `/app`, details, push, redirects, scanner): all HTTP 200, **0 console errors**, no undefined/NaN text
 - [x] End-to-end: signup → template card → activate → issue → scanner adds stamps → card updates live → dashboard counts (round 16: no default automation any more)
 - [x] Playwright screenshots in `compare/silah/` (named like `reference/screens/*.jpg`, plus `x-*`, `m-*`, `landing-*`); `COMPARISON.md` + `compare/index.html`
 - [x] `npm run build`: every round ends with a passing side build (`NEXT_DIST_DIR=… SCHEDULER_DISABLED=1 npx next build`, see each `CHANGES-ROUND*.md`); note that a side build skips type checking (`ignoreBuildErrors` when `NEXT_DIST_DIR` is set), which is why `npx tsc --noEmit` is run separately
