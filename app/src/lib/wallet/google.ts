@@ -144,16 +144,16 @@ export function resetClassCache() {
   classCache().clear();
 }
 
-/** Update the class when it exists, insert it otherwise (PATCH first: one call in the common case). The PATCH omits
- * reviewStatus so Google keeps the status it set (APPROVED stays approved). */
+/** Update the class when it exists, insert it otherwise (PATCH first: one call in the common case). The PATCH sends
+ * reviewStatus UNDER_REVIEW: Google's rule for updating an already approved class (the class stays usable and Google
+ * approves it again). Omitting it made Google merge the stored «APPROVED» and refuse every class update with 400
+ * "Invalid review status" since the classes were approved on 2026-12-07 (found 2026-12-12). */
 export async function upsertClass(cfg: GoogleConfig, cls: Record<string, unknown>): Promise<ApiResult> {
   const id = String(cls.id);
   const body = JSON.stringify(cls);
   const cached = classCache().get(id);
   if (cached && cached.body === body && Date.now() - cached.at < CLASS_TTL_MS) return { ok: true, status: 200, action: "skip", detail: "unchanged" };
-  const { reviewStatus: _r, ...rest } = cls;
-  void _r;
-  let r = await api(cfg, "PATCH", `/loyaltyClass/${encodeURIComponent(id)}`, rest);
+  let r = await api(cfg, "PATCH", `/loyaltyClass/${encodeURIComponent(id)}`, { ...cls, reviewStatus: "UNDER_REVIEW" });
   let action: ApiResult["action"] = "patch";
   if (r.status === 404) {
     r = await api(cfg, "POST", "/loyaltyClass", cls);
