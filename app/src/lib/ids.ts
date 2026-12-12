@@ -56,3 +56,18 @@ export function normalizeSerial(input: string) {
   const d = latinDigits(input).replace(/\D/g, "");
   return d.length === 12 ? `${d.slice(0, 6)}-${d.slice(6, 9)}-${d.slice(9, 12)}` : input.trim().toUpperCase();
 }
+
+/**
+ * Scan code of a customer card (CustomerCard.scanCode, round 17C): 12 characters from ALPHA, the value in the barcode and
+ * the number printed under it. Unlike the serial it opens nothing: it only identifies the card to a signed-in scanner.
+ */
+export const newScanCode = () => shortCode(12);
+
+/** "abcd-efgh-jk23" / "ABCDEFGHJK23" → "ABCDEFGHJK23" when it has the scan-code shape, else null. */
+export function cleanScanCode(input: string) {
+  const s = input.replace(/[\s-]/g, "").toUpperCase();
+  return /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{12}$/.test(s) ? s : null;
+}
+
+/** "ABCDEFGHJK23" → "ABCD-EFGH-JK23" (easier to read out). */
+export const formatScanCode = (code: string) => (code.length === 12 ? `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}` : code);

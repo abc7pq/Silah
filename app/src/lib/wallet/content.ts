@@ -1,5 +1,6 @@
 // Pure mapping from a customer card to the content both wallets show. No DB, no env: safe anywhere.
 import { configFromRow, fmtDate, type CardConfig, type CardState } from "@/lib/cardModel";
+import { formatScanCode } from "@/lib/ids";
 import { passViewFor } from "@/components/customer/view";
 import { cardInfoRows, termsText } from "@/components/customer/lib";
 import { mutedOn } from "@/components/ui/color";
@@ -41,6 +42,8 @@ export type PassContent = {
 export type PassRow = {
   id: string;
   code: string;
+  /** the barcode value since round 17C (null on rows made before the migration backfilled them) */
+  scanCode?: string | null;
   cardId: string;
   customerId: string;
   status: string;
@@ -131,7 +134,7 @@ export function passContent(row: PassRow, opts: { cfg?: CardConfig; state?: Card
     ],
     back,
     links,
-    barcode: { format: barcode === "pdf417" || barcode === "code128" || barcode === "none" ? barcode : "qr", message: row.code, altText: row.code },
+    barcode: { format: barcode === "pdf417" || barcode === "code128" || barcode === "none" ? barcode : "qr", message: row.scanCode || row.code, altText: row.scanCode ? formatScanCode(row.scanCode) : row.code },
     hasLogo: !!(cfg.design.logo || "").trim(),
     colors: { bg, fg, label: mutedOn(fg, bg) },
     expiresAt,

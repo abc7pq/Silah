@@ -343,6 +343,9 @@ export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: Cu
       out.push({ ...base(c), type: "stamp", at: tx.createdAt });
       out.push({ ...base(c), type: "stamps", at: tx.createdAt, value: tx.balance, prev: tx.balance - tx.amount });
     }
+    // points: from each earning operation, with the balance before it, so «بلوغ عدد معيّن من النقاط» fires once when the
+    // threshold is crossed (review 2026-12-12: from the card snapshot it fired again on every later visit day)
+    if (tx.kind === "points") out.push({ ...base(c), type: "points", at: tx.createdAt, value: tx.balance, prev: tx.balance - tx.amount });
     if (tx.kind === "redeem") out.push({ ...base(c), type: "rewards_used", at: tx.createdAt, value: c.rewardsRedeemed });
   }
   for (const c of p.cards) {
@@ -351,7 +354,6 @@ export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: Cu
     out.push({ ...b, type: "issue", at: c.createdAt });
     if (c.lastVisitAt) out.push({ ...b, type: "last_visit", at: c.lastVisitAt });
     if (c.installedAt) out.push({ ...b, type: "installed", at: c.installedAt });
-    if (c.points > 0) out.push({ ...b, type: "points", at: c.lastVisitAt ?? c.createdAt, value: c.points });
     if (c.rewardsAvailable > 0) out.push({ ...b, type: "rewards", at: c.lastRewardAt ?? c.lastVisitAt ?? c.createdAt, value: c.rewardsAvailable });
     if (c.expiresAt) {
       out.push({ ...b, type: "card_expiry", at: c.expiresAt });

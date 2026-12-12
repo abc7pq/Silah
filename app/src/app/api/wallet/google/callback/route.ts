@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { emit } from "@/lib/events";
 import { googleConfig } from "@/lib/wallet/env";
 import { patchCardExtra } from "@/lib/wallet/cardExtra";
 import { fetchRootKeys, verifyCallback } from "@/lib/wallet/googleCallback";
@@ -38,12 +37,10 @@ export async function POST(req: Request) {
   if (seen) return NextResponse.json({ ok: true, replay: true });
 
   // guarded write (version check + retry): the scanner may be writing this row's `extra` at the same moment
-  let first = false;
   const r = await patchCardExtra(cc.id, (extra, row) => {
     if (ev.eventType === "save") {
       extra.googleSavedAt = new Date().toISOString();
       delete extra.googleRemovedAt;
-      first = !row.installedVia;
       return row.installedVia !== "google" ? { installedVia: "google", installedAt: row.installedAt ?? new Date(), status: row.status === "removed" ? row.status : "active" } : undefined;
     }
     // deleted from Google Wallet: stop syncing the object and drop the install claim
@@ -52,7 +49,6 @@ export async function POST(req: Request) {
     return row.installedVia === "google" ? { installedVia: "" } : undefined;
   });
   if (!r) return NextResponse.json({ error: "unknown object" }, { status: 404 });
-  if (ev.eventType === "save" && first) emit(cc.card.merchantId, "card_installed", { customerId: cc.customerId, cardId: cc.cardId });
   await walletLog(cc.id, "google", `callback:${ev.eventType}`, true, 200, `${ev.objectId} count=${ev.count ?? 1} ${nonceTag}`);
   return NextResponse.json({ ok: true });
 }

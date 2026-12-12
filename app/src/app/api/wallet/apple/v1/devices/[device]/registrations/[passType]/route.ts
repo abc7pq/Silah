@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { appleConfig } from "@/lib/wallet/env";
+import { voidedDevices } from "@/lib/wallet/webservice";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ device: string;
   if (!cfg || passType !== cfg.passTypeId) return new NextResponse(null, { status: 404 });
   const since = Number(new URL(req.url).searchParams.get("passesUpdatedSince") || 0) || 0;
   const regs = await db.appleDeviceRegistration.findMany({ where: { deviceLibraryId: device, passTypeId: passType }, include: { customerCard: { select: { code: true, walletUpdatedAt: true } } } });
-  if (!regs.length) return new NextResponse(null, { status: 404 });
-  const updated = regs.filter((r) => r.customerCard.walletUpdatedAt.getTime() > since);
+  // passes of deleted cards this device still holds (round 17C): reported once as updated so the phone fetches the void
+  const voided = (await db.voidedPass.findMany({ where: { passTypeId: passType, devices: { contains: JSON.stringify(device) } }, select: { serial: true, voidedAt: true, devices: true } })).filter((v) =>
+    voidedDevices(v.devices).some((x) => x.d === device),
+  );
+  if (!regs.length && !voided.length) return new NextResponse(null, { status: 404 });
+  const items = [...regs.map((r) => ({ serial: r.customerCard.code, at: r.customerCard.walletUpdatedAt.getTime() })), ...voided.map((v) => ({ serial: v.serial, at: v.voidedAt.getTime() }))];
+  const updated = items.filter((x) => x.at > since);
   if (!updated.length) return new NextResponse(null, { status: 204 });
-  const last = Math.max(...updated.map((r) => r.customerCard.walletUpdatedAt.getTime()));
-  return NextResponse.json({ serialNumbers: [...new Set(updated.map((r) => r.customerCard.code))], lastUpdated: String(last) });
+  const last = Math.max(...updated.map((x) => x.at));
+  return NextResponse.json({ serialNumbers: [...new Set(updated.map((x) => x.serial))], lastUpdated: String(last) });
 }

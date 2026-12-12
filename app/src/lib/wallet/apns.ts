@@ -131,6 +131,29 @@ function pushOne(s: http2.ClientHttp2Session, cfg: AppleConfig, token: string, c
   });
 }
 
+/** Push a pass-update notification to these device tokens (no registration rows: used for voided passes whose rows are
+ *  gone). Best effort; returns how many APNs accepted. */
+export async function pushAppleTokens(tokens: string[], collapseId: string): Promise<number> {
+  const cfg = appleConfig();
+  if (!cfg || !tokens.length) return 0;
+  let sent = 0;
+  for (const token of [...new Set(tokens)]) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let s: http2.ClientHttp2Session;
+      try {
+        s = await session(cfg);
+      } catch {
+        return sent;
+      }
+      const r = await pushOne(s, cfg, token, collapseId);
+      if (r.status === 200) sent++;
+      if (r.status !== 0 || r.reason === "timeout") break;
+      closeApnsSession();
+    }
+  }
+  return sent;
+}
+
 /** Notify every registered device of a customer card that the pass changed. */
 export async function pushAppleUpdates(customerCardId: string): Promise<ApnsResult> {
   const cfg = appleConfig();

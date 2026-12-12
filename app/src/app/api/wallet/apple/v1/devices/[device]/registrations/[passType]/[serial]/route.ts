@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { emit } from "@/lib/events";
 import { jsonBody } from "@/lib/http";
-import { authorizedPass, walletLog } from "@/lib/wallet/webservice";
+import { authorizedPass, voidedDevices, voidedPassFor, walletLog } from "@/lib/wallet/webservice";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +30,7 @@ export async function POST(req: Request, ctx: Ctx) {
   await db.appleDeviceRegistration.create({ data: { deviceLibraryId: device, pushToken, passTypeId: passType, customerCardId: cc.id } });
   // the first registration is the proof that the pass is in Apple Wallet
   if (cc.installedVia !== "apple") {
-    const first = !cc.installedVia;
     await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: "apple", installedAt: cc.installedAt ?? new Date(), status: "active" } });
-    if (first) emit(cc.card.merchantId, "card_installed", { customerId: cc.customerId, cardId: cc.cardId });
   }
   await walletLog(cc.id, "apple", "register", true, 201, `device ${device.slice(0, 8)}…`);
   return new NextResponse(null, { status: 201 });
@@ -44,7 +41,15 @@ export async function DELETE(req: Request, ctx: Ctx) {
   const { device, passType, serial } = await ctx.params;
   if (!DEVICE_RE.test(device)) return new NextResponse(null, { status: 400 });
   const cc = await authorizedPass(req, passType, serial);
-  if (!cc) return new NextResponse(null, { status: 401 });
+  if (!cc) {
+    // the pass of a deleted card was removed from this iPhone: forget the device on the voided pass (round 17C)
+    const v = await voidedPassFor(req, passType, serial);
+    if (!v) return new NextResponse(null, { status: 401 });
+    const left = voidedDevices(v.devices).filter((x) => x.d !== device);
+    if (left.length) await db.voidedPass.update({ where: { serial: v.serial }, data: { devices: JSON.stringify(left) } });
+    else await db.voidedPass.delete({ where: { serial: v.serial } }).catch(() => null);
+    return new NextResponse(null, { status: 200 });
+  }
   const d = await db.appleDeviceRegistration.deleteMany({ where: { deviceLibraryId: device, customerCardId: cc.id } });
   await walletLog(cc.id, "apple", "unregister", true, 200, `device ${device.slice(0, 8)}… (${d.count})`);
   return new NextResponse(null, { status: 200 });

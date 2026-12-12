@@ -3,7 +3,7 @@
 import { test, expect } from "@playwright/test";
 import { createHash, randomBytes } from "crypto";
 import { db, deleteCreated, PASSWORD, signUp, uniqueEmail } from "./scanner-helpers";
-import { POLICY_VERSION } from "../../src/lib/consent";
+import { POLICY_VERSION } from "../../src/lib/policyVersion";
 
 test.afterAll(async () => {
   expect(await deleteCreated()).toBe(0);

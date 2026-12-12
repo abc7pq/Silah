@@ -66,6 +66,13 @@ test("S1 kiosk: card number only, masked customer screen, one stamp, no «صرف
   // a kiosk device cannot redeem through the API either
   const red = await page.request.post("/api/scanner/action", { data: { id: s.ccId, action: "redeem", qty: 1, device: "kiosk", requestId: `kioskdev1_${Date.now()}` } });
   expect(red.status()).toBe(403);
+  // round 17C: the kiosk is a server-side session, so leaving out the kiosk flag changes nothing
+  const red2 = await page.request.post("/api/scanner/action", { data: { id: s.ccId, action: "redeem", qty: 1, device: "scanner", requestId: `kioskdev2_${Date.now()}` } });
+  expect(red2.status()).toBe(403);
+  const look = await (await page.request.post("/api/scanner/lookup", { data: { q: s.phone } })).json();
+  expect(look.cards).toHaveLength(0);
+  // and the tablet is signed out of the dashboard
+  expect((await page.request.get("/dashboard", { maxRedirects: 0 })).status()).toBe(307);
   await page.evaluate(() => localStorage.removeItem("silah.scanner.kiosk"));
 });
 

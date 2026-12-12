@@ -56,6 +56,15 @@ export async function saveSettingsPatch(fd: FormData) {
   redirect(`${back}?saved=1`);
 }
 
+/** «تسجيل الخروج من كل الأجهزة الأخرى» (review 2026-12-12): bumps sessionVersion, so every other dashboard and owner
+ *  scanner session ends; this browser gets a fresh session at the new version. */
+export async function signOutOtherDevices() {
+  const m = await requireMerchant();
+  const u = await db.merchant.update({ where: { id: m.id }, data: { sessionVersion: { increment: 1 } }, select: { sessionVersion: true } });
+  await refreshMerchantSession(m.id, u.sessionVersion);
+  redirect("/dashboard/settings/personal?signedOut=1");
+}
+
 export async function savePersonal(fd: FormData) {
   const m = await requireMerchant();
   const data: Record<string, unknown> = {

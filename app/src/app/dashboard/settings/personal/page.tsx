@@ -3,10 +3,10 @@ import { Main } from "@/components/dash/ui";
 import { Icon } from "@/components/Icon";
 import { BUSINESS_TYPES } from "@/config/cardTypes";
 import { formatPhone } from "@/lib/phone";
-import { savePersonal } from "../../actions";
+import { savePersonal, signOutOtherDevices } from "../../actions";
 import { jsonObject } from "@/lib/jsonObject";
 
-export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; signedOut?: string }> }) {
   const m = await requireMerchant();
   const sp = await searchParams;
   const p = (jsonObject(m.settings).personal ?? {}) as Record<string, string>;
@@ -45,6 +45,14 @@ export default async function Personal({ searchParams }: { searchParams: Promise
             <span className="flex items-center gap-2 text-xs text-mut"><span className="bd bd-gr">قريبًا</span>حذف الحساب ذاتيًا غير متاح بعد — تواصل مع الدعم</span>
           </div>
         </div>
+      </form>
+      <form action={signOutOtherDevices} className="box mt-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="h2">الأجهزة الأخرى</h2>
+          <p className="sub mt-1">ينهي دخولك في كل المتصفحات والأجهزة الأخرى (ومنها الماسح بحساب المالك)، ويبقيك مسجّلا هنا. حسابات الموظفين لا تتأثر.</p>
+          {sp.signedOut && <p className="mt-1 text-sm text-ok" role="status">تم تسجيل الخروج من الأجهزة الأخرى.</p>}
+        </div>
+        <button className="btn btn-gh">تسجيل الخروج من كل الأجهزة الأخرى</button>
       </form>
     </Main>
   );

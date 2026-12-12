@@ -1,9 +1,8 @@
-import { emit } from "@/lib/events";
 import { syncWallets } from "@/lib/wallet/sync";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { configFromRow, initialState } from "@/lib/cardModel";
-import { serialCode } from "@/lib/ids";
+import { newScanCode, serialCode } from "@/lib/ids";
 import { latinDigits } from "@/lib/digits";
 import { cleanName } from "@/lib/phone";
 import { hitIp, PUBLIC_LIMITS, tooMany } from "@/lib/rateLimit";
@@ -260,6 +259,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       data: {
         code,
         refCode: await freshRefCode(),
+        // the barcode value (round 17C): random from 32^12 (~10^18) values, so a collision is not a practical case
+        scanCode: newScanCode(),
         cardId: card.id,
         customerId: customer.id,
         stamps: st.stamps,
@@ -302,8 +303,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   if (refOnIssue && referrer)
     await payReferrer({ merchantId: card.merchantId, referrerId: referrer.id, newcomerId: cc.id, n: ref.referrer, note: "مكافأة إحالة صديق", device: "customer" });
 
-  if (isNewCustomer) emit(card.merchantId, "customer_created", { customerId: cc.customerId, cardId: card.id });
-  emit(card.merchantId, "card_issued", { customerId: cc.customerId, cardId: card.id });
   if (viaSms) return smsAnswer(cc.code, false);
   const res = NextResponse.json({ id: cc.id, serial: cc.code, existing: false, test: card.status !== "active", pushOptIn: false });
   res.headers.append("set-cookie", deviceCookie(req.headers.get("cookie"), cc.code));

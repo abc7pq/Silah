@@ -36,6 +36,7 @@ export default async function Scanner() {
       programs={cards}
       initialPerms={perms}
       userKey={s.manager ? `m:${s.manager.id}` : `owner:${s.merchant.id}`}
+      kioskSession={s.kiosk}
     />
   );
 }

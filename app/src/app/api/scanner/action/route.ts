@@ -1,4 +1,3 @@
-import { emit } from "@/lib/events";
 import { syncWallets } from "@/lib/wallet/sync";
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
@@ -119,7 +118,8 @@ export async function POST(req: Request) {
   if (b.action !== "add" && b.action !== "redeem") return NextResponse.json({ ok: false, error: "إجراء غير معروف" }, { status: 400 });
   // per-manager permissions: «إضافة» needs earn, «صرف» (incl. renewals) needs redeem; the owner has both
   const perms = scannerPerms(s);
-  const device = b.device === "kiosk" ? "kiosk" : "scanner";
+  // the server-side kiosk session (round 17C) is a kiosk whatever the request says
+  const device = s.kiosk || b.device === "kiosk" ? "kiosk" : "scanner";
   // the kiosk is a customer-facing tablet: one stamp / visit per scan, never «صرف», and the card always comes back masked
   const kiosk = device === "kiosk";
   const view = (c: ScanCard): ScanCard => (kiosk ? { ...maskCard(c), kiosk: true } : viewFor(perms)(c));
@@ -288,7 +288,5 @@ export async function POST(req: Request) {
   const change = changeText(cfg, kind, amount, message);
   // one wallet sync per scan (incl. a referral bonus on the same card), after the commit
   syncWallets(cc.id, { reason: `scan:${kind}` });
-  emit(s.merchant.id, "card_scanned", { customerId: cc.customerId, cardId: cc.cardId });
-  if (kind === "redeem" && cfg.type === "coupon") emit(s.merchant.id, "coupon_redeemed", { customerId: cc.customerId, cardId: cc.cardId });
   return NextResponse.json({ ok: true, message, change, earnedReward, test: isTestMode(cc.card.status), card, txId, kind, amount, at: (queuedAt ?? now).toISOString() });
 }

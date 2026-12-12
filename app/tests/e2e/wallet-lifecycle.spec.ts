@@ -48,7 +48,7 @@ test("deleting a card voids its passes in wallets first", async ({ page }) => {
   const request = page.request;
   await signUp(request, "wlife-del");
   const { card, cc } = await stampCardWithCustomer(request, { stampCount: 5 });
-  await registerDevice(request, cc.serial, cc.id);
+  const { auth, passType, device } = await registerDevice(request, cc.serial, cc.id);
   // the card is still inactive (test mode), so the delete only needs the confirm count
   const del = await request.delete(`/api/cards/${card.id}?confirm=1`);
   expect(del.status(), await del.text()).toBe(200);
@@ -57,6 +57,17 @@ test("deleting a card voids its passes in wallets first", async ({ page }) => {
   expect(j.voidedPasses, "the registered pass was voided before the rows went").toBe(1);
   expect(await db.customerCard.findUnique({ where: { id: cc.id } })).toBeNull();
   expect((await request.get(`/api/pass/${cc.serial}/apple`)).status()).toBe(404);
+  // round 17C: the iPhone that asks after the delete still gets the pass, marked void, without the customer's name
+  const list = await request.get(`/api/wallet/apple/v1/devices/${device}/registrations/${passType}?passesUpdatedSince=0`);
+  expect(list.status()).toBe(200);
+  expect(((await list.json()) as { serialNumbers: string[] }).serialNumbers).toContain(cc.serial);
+  const voided = await request.get(`/api/wallet/apple/v1/passes/${passType}/${cc.serial}`, { headers: auth });
+  expect(voided.status()).toBe(200);
+  const vj = JSON.parse(Buffer.from(unzipSync(new Uint8Array(await voided.body()))["pass.json"]).toString()) as { voided?: boolean };
+  expect(vj.voided).toBe(true);
+  // removing it from the phone forgets the device, and with no device left the record goes
+  expect((await request.delete(`/api/wallet/apple/v1/devices/${device}/registrations/${passType}/${cc.serial}`, { headers: auth })).status()).toBe(200);
+  expect(await db.voidedPass.count({ where: { serial: cc.serial } })).toBe(0);
 });
 
 test("the scheduler re-syncs a wallet pass whose stamps expired", async ({ page }) => {

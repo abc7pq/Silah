@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentScanner, reserveLogin, verifyPassword } from "@/lib/auth";
+import { currentScanner, loginScanner, reserveLogin, verifyPassword } from "@/lib/auth";
 import { clientIp, hit, lockedResponse, reset, tooMany } from "@/lib/rateLimit";
 import { jsonBody } from "@/lib/http";
 
@@ -34,5 +34,7 @@ export async function POST(req: Request) {
     }
   }
   if (ok) reset(key);
+  // leaving a server-side kiosk session: this device gets a normal scanner session of the same account again
+  if (ok && s.kiosk) await loginScanner(s.manager?.id ?? s.merchant.id, s.merchant.id);
   return NextResponse.json(ok ? { ok: true } : { ok: false, error: "كلمة المرور غير صحيحة" });
 }

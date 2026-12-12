@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 17B**, full review + fixes, 2026-12-12; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 17C**, the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -190,6 +190,9 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
     the same folder: check `git status` and recent changes before editing.
 13. **Working style:** plain, short answers that lead with the result. The owner reviews reports before fixes
     ("reflect before improving"). When something durable changes, update this file and `docs/PROJECT-STATE.md`.
+14. **Public pages never name our infrastructure providers** (owner, 2026-12-12): silah.win must not say we use
+    Hetzner, Supabase or Telegram. Legal text describes them generically («مزوّدي خدمات استضافة وقواعد بيانات», alerts
+    «عبر خدمة رسائل»). Internal docs and `/admin` may name them.
 
 ## 8. Verify a change
 
@@ -268,6 +271,27 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
    about 30 fixes (see `docs/rounds/CHANGES-ROUND17B.md`), **deployed 2026-12-12 (905b26a; e2e 85/0/2, 0 warnings)**;
    7 owner decisions listed in its §3 (privacy-policy text, kiosk sessions, barcode scan code, Apple void tombstones,
    delete the automation engine, scanner amount field, membership type).
+8. **Owner: "Yes and do all the fixes".** A first privacy text naming the providers went live (8e29677); the owner then
+   said **"don't mention we use Telegram, Hetzner and Supabase"**: the text was made generic (rule 14) and goes out with
+   round 17C. **Round 17C** implements decisions 2–7 and the open items (`docs/rounds/CHANGES-ROUND17C.md`): server-side
+   kiosk session, `CustomerCard.scanCode` in barcodes (the serial is the bearer key), `VoidedPass` for deleted Apple
+   passes (30 days), the automation engine deleted, an optional purchase amount under «أضف ختمًا», plus smaller fixes.
+9. **State when this was written (2026-12-12, evening), round 17C:**
+   - The owner said **"Yes"** to: apply the migration, run the full server tests, deploy if they pass.
+   - **Migration `20261212170000_scan_code_voided_pass` is ALREADY APPLIED to production** (3 cards got scan codes;
+     `VoidedPass` exists with RLS; advisors: only the usual INFO notes). The live site (old code) runs fine on it.
+   - Code is **uncommitted on the PC** (`git status`: ~45 files incl. new `app/src/app/api/scanner/kiosk/route.ts`,
+     `app/src/lib/policyVersion.ts`, the migration folder, `docs/rounds/CHANGES-ROUND17C.md`). tsc, eslint and unit
+     tests (8/8 files) pass.
+   - First e2e run aborted (two specs imported `POLICY_VERSION` from server-only `lib/consent.ts`; fixed by
+     `lib/policyVersion.ts`). **A second full run was started** in `/opt/silah/c17` (copy + patch), log
+     `/tmp/c17-results.log` on the VPS (script `/tmp/run-c17.sh`).
+   - **If a new session starts here:** read `/tmp/c17-results.log` on the VPS. If e2e passed: `git fetch`, commit
+     everything except `qa-2026-12-07/`, push, `ssh silah /opt/silah/deploy.sh`, the after-deploy checks (§8), then
+     resync wallet passes so they show the scan code (a tmp script calling `syncWallets` for cards with
+     `installedVia` apple/google), remove `/opt/silah/c17` and the /tmp files, fill RESULTS_PLACEHOLDER in
+     CHANGES-ROUND17C.md, add the PROJECT-STATE history row, and confirm 0 `@silah.test` merchants. If it failed: fix,
+     rerun, and tell the owner before deploying.
 
 **Next (waiting for the owner, who said "we will do it later")**
 - **Round 18, real e-mail:** the owner creates a **Resend** account and gives access to silah.win's DNS (SPF, DKIM,

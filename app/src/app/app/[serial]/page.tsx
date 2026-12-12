@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatScanCode } from "@/lib/ids";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
@@ -24,7 +25,9 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
   if (cc.status === "removed") return <RemovedState brand={brand} slug={cc.card.slug} cardName={cc.card.name} />;
 
   const device = deviceFromUA((await headers()).get("user-agent"));
-  const qr = cfg.settings.barcode === "qr" ? (await QRCode.toString(cc.code, { type: "svg", margin: 4, errorCorrectionLevel: "M", color: { dark: "#0E3B43", light: "#FFFFFF" } })).replace("<svg ", "<svg data-barcode=\"qr\" aria-hidden=\"true\" ") : null;
+  // the barcode carries the scan code (round 17C), never the serial in this URL: the serial is the card's bearer key
+  const scanValue = cc.scanCode || cc.code;
+  const qr = cfg.settings.barcode === "qr" ? (await QRCode.toString(scanValue, { type: "svg", margin: 4, errorCorrectionLevel: "M", color: { dark: "#0E3B43", light: "#FFFFFF" } })).replace("<svg ", "<svg data-barcode=\"qr\" aria-hidden=\"true\" ") : null;
   // stamp life: the pass counts only still-valid stamps and warns about those expiring soon
   const st: CardState = { ...cc, stampLife: await loadStampLife(cc, cfg) };
   const v = passViewFor(cfg, st);
@@ -90,7 +93,7 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
         </p>
       )}
 
-      <AppPass cfg={cfg} state={st} brand={brand} holder={cc.customer.name} qr={qr} serial={cc.code} dim={expired} />
+      <AppPass cfg={cfg} state={st} brand={brand} holder={cc.customer.name} qr={qr} serial={cc.scanCode ? formatScanCode(cc.scanCode) : cc.code} dim={expired} />
 
       {!expired && (
         <div className="mt-3">

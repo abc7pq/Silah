@@ -30,7 +30,8 @@ const MAX_AGE = 60 * 60 * 24 * 30;
 /** `v` = the account's sessionVersion when the token was issued (Merchant for "m" and for an owner "s", Manager for a
  *  manager "s"). Tokens issued before versioning have no `v` and count as 0, the column's default, so they stay valid
  *  until the first password change. */
-type Payload = { k: "m" | "s"; id: string; mid: string; exp: number; v?: number };
+/** kiosk: a scanner session locked to the customer-facing tablet (earn only, code lookups, masked cards; round 17C) */
+type Payload = { k: "m" | "s"; id: string; mid: string; exp: number; v?: number; kiosk?: boolean };
 
 function sign(data: string) {
   return createHmac("sha256", SECRET).update(data).digest("base64url");
@@ -115,13 +116,19 @@ export async function refreshMerchantSession(merchantId: string, sessionVersion:
 
 /** Scanner session: managerId, or the owner (id === mid) when the merchant logs in to the scanner.
  *  The token carries that account's current sessionVersion (read here, so callers need not pass it). */
-export async function loginScanner(id: string, merchantId: string) {
+export async function loginScanner(id: string, merchantId: string, opts: { kiosk?: boolean } = {}) {
   const v =
     id === merchantId
       ? await merchantVersion(merchantId)
       : ((await db.manager.findUnique({ where: { id }, select: { sessionVersion: true } }))?.sessionVersion ?? 0);
-  await setCookie(SCANNER_COOKIE, { k: "s", id, mid: merchantId, exp: Date.now() + MAX_AGE * 1000, v });
-  (await cookies()).delete(SCANNER_OUT_COOKIE);
+  await setCookie(SCANNER_COOKIE, { k: "s", id, mid: merchantId, exp: Date.now() + MAX_AGE * 1000, v, ...(opts.kiosk ? { kiosk: true } : {}) });
+  const jar = await cookies();
+  jar.delete(SCANNER_OUT_COOKIE);
+  // a kiosk tablet must not keep the owner's dashboard open behind the kiosk (a customer could reach it)
+  if (opts.kiosk) {
+    jar.delete(MERCHANT_COOKIE);
+    jar.delete(SIGNED_IN_HINT);
+  }
 }
 
 /** Signing out of the scanner never touches the dashboard session; it only stops the owner fallback below
@@ -180,6 +187,7 @@ async function scannerUser(id: string, mid: string, v: number | undefined) {
     return {
       merchant,
       manager: null,
+      kiosk: false,
       role: "owner" as const,
       // the owner's real name (sign-up "name"), falling back to the business name
       name: merchant.name.trim() || merchant.companyName.trim() || "المالك",
@@ -188,7 +196,7 @@ async function scannerUser(id: string, mid: string, v: number | undefined) {
   }
   const manager = await db.manager.findUnique({ where: { id }, include: { location: true } });
   if (!manager || !manager.active || manager.merchantId !== merchant.id || (v ?? 0) !== manager.sessionVersion) return null;
-  return { merchant, manager, role: "manager" as const, name: manager.name, locationName: manager.location?.name ?? merchant.companyName };
+  return { merchant, manager, kiosk: false, role: "manager" as const, name: manager.name, locationName: manager.location?.name ?? merchant.companyName };
 }
 
 export type ScannerUser = NonNullable<Awaited<ReturnType<typeof scannerUser>>>;
@@ -206,6 +214,11 @@ export async function currentScanner(): Promise<ScannerUser | null> {
   const mp = decodeToken(mTok);
   const owner = mp && mp.k === "m" ? mp : null;
   const sp = decodeToken(jar.get(SCANNER_COOKIE)?.value);
+  // a kiosk session stands alone: never the owner's dashboard session behind it, and nothing when it is no longer valid
+  if (sp && sp.k === "s" && sp.kiosk) {
+    const s = await scannerUser(sp.id, sp.mid, sp.v);
+    return s ? { ...s, kiosk: true } : null;
+  }
   if (sp && sp.k === "s" && (!owner || sp.mid === owner.id)) {
     const s = await scannerUser(sp.id, sp.mid, sp.v);
     if (s) return s;

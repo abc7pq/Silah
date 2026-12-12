@@ -181,6 +181,8 @@ model CustomerCard {
   walletUpdatedAt  DateTime  @default(now()) // bumped whenever the pass content changes (Last-Modified / passesUpdatedSince)
   /// public referral code for share links (never the serial: the serial is the card's bearer key)
   refCode          String?   @unique
+  /// the code in the barcode and under it (round 17C): never the serial, which is the card's bearer key
+  scanCode         String?   @unique
   /// optimistic-concurrency counter: every balance write is "where version = read version" and increments it
   version          Int       @default(0)
 
@@ -566,4 +568,16 @@ model AuthToken {
   createdAt  DateTime  @default(now())
 
   @@index([merchantId])
+}
+
+/// A deleted card's voided Apple pass, kept 30 days so iPhones that ask after the delete still get it (round 17C)
+model VoidedPass {
+  serial     String   @id
+  passTypeId String
+  tokenHash  String // sha256 of the pass's walletToken (the ApplePass header)
+  devices    String   @default("[]") // JSON [{ d: deviceLibraryId, t: pushToken }]
+  pkpass     Bytes
+  voidedAt   DateTime @default(now())
+
+  @@index([voidedAt])
 }

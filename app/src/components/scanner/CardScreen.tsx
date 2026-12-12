@@ -259,6 +259,8 @@ export function CardScreen({
   const amountLabel =
     amountMode === "topup" ? "مبلغ الشحن (ر.س)" : amountMode === "spend" ? "المبلغ المراد خصمه من الرصيد (ر.س)" : amountRequired ? "مبلغ الشراء (ر.س)" : "مبلغ الشراء (اختياري، ر.س)";
   const commentRequired = mode === "add" && card.req.commentRequired;
+  // an optional purchase amount is shown right under the main button (not folded): it is what fills the revenue numbers
+  const inlineAmount = mode === "add" && amountMode === "purchase" && !amountRequired;
 
   // explicit, never-silent reasons the current action cannot run
   let reason = "";
@@ -318,7 +320,7 @@ export function CardScreen({
     if (commentRequired && !comment.trim()) fe.comment = "اكتب تعليقًا — مطلوب لهذه البطاقة";
     setFieldErr(fe);
     if (fe.purchase || fe.comment) {
-      if (fe.purchase && amountMode === "purchase" && !amountRequired) setExtras(true);
+      if (fe.purchase && amountMode === "purchase" && !amountRequired && !inlineAmount) setExtras(true);
       onFail?.();
       return;
     }
@@ -545,7 +547,7 @@ export function CardScreen({
             </p>
           )}
 
-          {showForm && amountMode && (amountRequired || extras) && (
+          {showForm && amountMode && !inlineAmount && (amountRequired || extras) && (
             <>
               <label className="lb" htmlFor="sc-amount">{amountLabel}</label>
               <input
@@ -623,6 +625,27 @@ export function CardScreen({
               </button>
             )
           )}
+          {!reason && showForm && inlineAmount && (
+            <div className="mt-2">
+              <label className="sr-only" htmlFor="sc-amount">{amountLabel}</label>
+              <input
+                id="sc-amount"
+                value={purchase}
+                onChange={(e) => {
+                  setPurchase(e.target.value);
+                  setFieldErr((f) => ({ ...f, purchase: undefined }));
+                }}
+                inputMode="decimal"
+                dir="ltr"
+                placeholder="مبلغ الشراء (اختياري)"
+                aria-invalid={!!fieldErr.purchase}
+                aria-describedby={fieldErr.purchase ? "sc-amount-err" : undefined}
+                className={`inp min-h-11 text-center text-base sm:text-sm ${fieldErr.purchase ? "border-bad" : ""}`}
+                data-testid="inline-amount"
+              />
+              {fieldErr.purchase && <p id="sc-amount-err" className="mt-1 text-xs text-bad" role="alert">{fieldErr.purchase}</p>}
+            </div>
+          )}
           {!reason && showForm && ((qtyAllowed && !more) || (hasOptional && !extras)) && (
             <div className="mt-2 flex gap-2">
               {qtyAllowed && !more && (
@@ -632,7 +655,7 @@ export function CardScreen({
               )}
               {hasOptional && !extras && (
                 <button onClick={() => setExtras(true)} className="min-h-12 flex-1 rounded-xl border border-line px-3 text-sm font-semibold text-navy active:bg-canvas" data-testid="more-details">
-                  {mode === "add" ? "مبلغ أو تعليق" : "المبلغ"}
+                  {mode === "add" ? (inlineAmount ? "تعليق" : "مبلغ أو تعليق") : "المبلغ"}
                 </button>
               )}
             </div>
@@ -663,7 +686,7 @@ export function CardScreen({
           <Row k="آخر إضافة" v={when(card.lastVisitAt)} />
           <Row k="تاريخ الانتهاء" v={card.expiresAt ? <span className="en" dir="ltr">{fmtDate(card.expiresAt)}</span> : "بدون انتهاء"} />
           <Row k="تاريخ التثبيت" v={card.installedAt ? <span className="en" dir="ltr">{fmtDate(card.installedAt)}</span> : <>أُصدرت <span className="en" dir="ltr">{fmtDate(card.createdAt)}</span></>} />
-          <Row k="الرقم التسلسلي" v={card.code} en />
+          <Row k="رقم البطاقة" v={card.code} en />
           <Row k="نوع التثبيت" v={INSTALL[card.installedVia] ?? "غير مثبتة"} />
         </section>
       </div>

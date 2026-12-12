@@ -2,7 +2,7 @@
 // Throw-away owners (@silah.test) only; everything they create is deleted with them.
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { db, deleteCreated, signUp } from "./scanner-helpers";
-import { POLICY_VERSION } from "../../src/lib/consent";
+import { POLICY_VERSION } from "../../src/lib/policyVersion";
 
 test.afterAll(async () => {
   expect(await deleteCreated()).toBe(0);
@@ -28,9 +28,9 @@ test("join writes consent rows (privacy, terms, marketing) shown on the profile"
   const { m, cu } = await setup(page.request, { marketing: true });
   const rows = await db.consentRecord.findMany({ where: { customerId: cu.id }, orderBy: { kind: "asc" } });
   expect(rows.map((r) => [r.kind, r.granted, r.source, r.version])).toEqual([
-    ["marketing", true, "join_form", "2026-12-08"],
-    ["privacy", true, "join_form", "2026-12-08"],
-    ["terms", true, "join_form", "2026-12-08"],
+    ["marketing", true, "join_form", POLICY_VERSION],
+    ["privacy", true, "join_form", POLICY_VERSION],
+    ["terms", true, "join_form", POLICY_VERSION],
   ]);
   expect(rows.every((r) => r.merchantId === m.id)).toBeTruthy();
   await page.goto(`/dashboard/customers/${cu.id}?tab=privacy`);

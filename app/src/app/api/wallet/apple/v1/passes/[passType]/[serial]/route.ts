@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { origin } from "@/lib/origin";
 import { buildPkpass } from "@/lib/wallet/apple";
 import { passLocationRows } from "@/lib/wallet/locations";
-import { authorizedPass, notModifiedSince, walletLog } from "@/lib/wallet/webservice";
+import { authorizedPass, notModifiedSince, voidedPassFor, walletLog } from "@/lib/wallet/webservice";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,13 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request, ctx: { params: Promise<{ passType: string; serial: string }> }) {
   const { passType, serial } = await ctx.params;
   const auth = await authorizedPass(req, passType, serial);
-  if (!auth) return new NextResponse(null, { status: 401 });
+  if (!auth) {
+    // a deleted card: the voided pass kept for 30 days (round 17C), so the phone shows it as void
+    const v = await voidedPassFor(req, passType, serial);
+    if (!v) return new NextResponse(null, { status: 401 });
+    if (notModifiedSince(v.voidedAt, req.headers.get("if-modified-since"))) return new NextResponse(null, { status: 304 });
+    return new Response(new Uint8Array(v.pkpass), { status: 200, headers: { "content-type": "application/vnd.apple.pkpass", "last-modified": v.voidedAt.toUTCString(), "cache-control": "private, no-store" } });
+  }
   if (notModifiedSince(auth.walletUpdatedAt, req.headers.get("if-modified-since"))) return new NextResponse(null, { status: 304 });
   const cc = await db.customerCard.findUnique({ where: { id: auth.id }, include: { card: { include: { merchant: true } }, customer: true } });
   if (!cc) return new NextResponse(null, { status: 404 });

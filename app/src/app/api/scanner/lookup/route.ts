@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cleanScanCode } from "@/lib/ids";
 import { currentScanner } from "@/lib/auth";
 import { codeProblem, dailyBlock, describe, findCards, maskCard, scannerPerms, viewFor, type ScanCard } from "@/lib/scanner";
 import { deniedMessage } from "@/lib/permissions";
@@ -6,6 +7,7 @@ import { configFromRow } from "@/lib/cardModel";
 import { latinDigits } from "@/lib/digits";
 import { loadStampLife } from "@/components/customer/server";
 import { jsonBody } from "@/lib/http";
+import { hit, tooMany } from "@/lib/rateLimit";
 
 const KIOSK_CODE_ONLY = "في الكشك يمكن البحث برقم البطاقة فقط. امسح رمز البطاقة أو اكتب رقمها التسلسلي كاملا.";
 const PHONE_NEEDS_PERMISSION = "البحث بالجوال يحتاج صلاحية «رؤية بيانات العملاء». امسح رمز البطاقة أو اطلب الرقم التسلسلي.";
@@ -25,16 +27,24 @@ function looksLikePhone(text: string) {
 export async function POST(req: Request) {
   const s = await currentScanner();
   if (!s) return NextResponse.json({ cards: [], error: "سجّل الدخول أولا" }, { status: 401 });
+  // per scanner account: generous for a busy counter (live search sends one per keystroke), but no unlimited lookups
+  // (review 2026-12-12: the only scanner route without a limit)
+  const lim = hit(`scan-lookup:${s.merchant.id}:${s.manager?.id ?? "owner"}`, 600, 60e3);
+  if (!lim.ok) {
+    const { body, init } = tooMany(lim.retryAfterSec);
+    return NextResponse.json({ cards: [], ...body }, init);
+  }
   const { q, scan, kiosk: kioskFlag } = await jsonBody(req);
   const text = String(q ?? "");
-  const kiosk = kioskFlag === true;
+  // the server-side kiosk session (round 17C) is a kiosk whatever the request says
+  const kiosk = s.kiosk || kioskFlag === true;
   // without «رؤية بيانات العملاء»: find by serial / scanned code only, and the card comes back masked
   const perms = scannerPerms(s);
   const codeOnly = kiosk || !perms.includes("customers");
   const rows = await findCards(s.merchant.id, text, { codeOnly, exact: kiosk });
   if (!rows.length) {
     const typed = latinDigits(text).trim();
-    const isCodeLike = /^[\d\s-]+$/.test(typed) || /\/(app|p)\//.test(typed);
+    const isCodeLike = /^[\d\s-]+$/.test(typed) || /\/(app|p)\//.test(typed) || !!cleanScanCode(typed);
     if (kiosk && scan !== true && typed.length >= 2 && (!isCodeLike || looksLikePhone(typed)))
       return NextResponse.json({ cards: [], denied: "kiosk", error: KIOSK_CODE_ONLY });
     if (codeOnly && scan !== true && typed.length >= 2 && !isCodeLike && !kiosk)

@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { pushTitleFor, sendWebPush, type WebPushResult } from "./webpush";
-import { syncWallets } from "./wallet/sync";
+import { queueWalletSync, syncWallets } from "./wallet/sync";
 
 /**
  * Outbox: every customer-facing send is written to OutboxLog (visible in the dashboard) and echoed to the console.
@@ -75,7 +75,12 @@ export async function deliverPush(p: { merchantId?: string; customerCardId?: str
     if (!ccId) return { status: "logged" };
     const t = await pushTitleFor(ccId);
     if (!t) return { status: "logged" };
-    if (t.cc.status !== "removed" && (p.attempt ?? 1) <= 1) syncWallets(ccId, { message: p.body, reason: "push" });
+    if (t.cc.status !== "removed" && (p.attempt ?? 1) <= 1) {
+      // a scheduler job (attempt given) waits for the wallet update, so the job is not "done" before the message reached
+      // the pass (review 2026-12-12); a direct call stays fire-and-forget
+      if (p.attempt !== undefined) await queueWalletSync(ccId, { message: p.body, reason: "push" });
+      else syncWallets(ccId, { message: p.body, reason: "push" });
+    }
     if (t.cc.status === "removed" || !t.cc.pushOptIn) return { status: "no_subscription" };
     const result = await sendWebPush(ccId, { title: p.title || t.title, body: p.body, url: p.url || t.url });
     return { status: result.status === "disabled" ? "failed" : result.status, result };

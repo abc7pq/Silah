@@ -7,7 +7,6 @@ import { storedPhone, formatPhone } from "../../src/lib/phone";
 import { normBirthday, importCellProblem, BIRTHDAY_MAX_AGE } from "../../src/lib/birthday";
 import { checkDmy } from "../../src/components/customer/lib";
 import { cleanBusinessType } from "../../src/config/cardTypes";
-import { condText } from "../../src/components/automations/model";
 
 let failed = 0;
 let passed = 0;
@@ -51,8 +50,6 @@ check("listed type kept", cleanBusinessType("مقهى") === "مقهى");
 check("onboarding fallback", cleanBusinessType("cafe", "أخرى") === "أخرى");
 
 // ---- automation condition wording ----
-check("«لا» reads as a sentence", condText({ field: "installed", op: "eq", value: "false" }) === "البطاقة غير مثبتة في المحفظة");
-check("«نعم» is the plain label", condText({ field: "installed", op: "eq", value: "true" }) === "البطاقة مثبتة في المحفظة");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -71,6 +71,8 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 12 Dec | 17 | Finish honesty: no birthday stamps (never granted), honest birthday and membership wording, promotion form without image / custom fields / limits and list without zero columns, no «تفعيل الإشعارات؟» step after joining (the join tap asks the browser). `docs/rounds/CHANGES-ROUND17.md`. Server unit 9/9, e2e 85/0/2. Deployed 2026-12-12 (951000b) |
 | 12 Dec | live test | Every kept feature tested on silah.win with a throw-away merchant (deleted after): all work (`CHANGES-ROUND17.md` §5). Fixed: a web-card join could stay on «لحظة…» if the customer ignored Chrome's notification bubble; it now waits at most 8 s. Deployed 2026-12-12 (e729688), e2e 85/0/2 |
 | 12 Dec | 17B | Full review (security, logic, honesty, UX, operations), no high severity; about 30 fixes (scheduler guard on the PC, push opt-out, test wipe, consent on one-customer pushes, admin lockout, card restore, stamp cap; membership awaiting activation, wallet customers, join button, «ي» line height; untrue landing claims; promotions quick form; dead code; docs). 7 owner decisions in `docs/rounds/CHANGES-ROUND17B.md` §3. Deployed 2026-12-12 (905b26a), e2e 85/0/2 |
+| 12 Dec | legal | Privacy policy discloses the processors (owner's yes); first deployed naming them (8e29677), then made generic on the owner's request (no provider names on the site). Ships with 17C |
+| 12 Dec | 17C | The owner's decisions from 17B: server-side kiosk session, scan code in barcodes, voided Apple passes kept 30 days, automation engine deleted, scanner amount field, wallet messages durable, locked accounts' scheduled pushes wait, points rules fire once, lookup rate limit, neutral staff e-mail message, «تسجيل الخروج من كل الأجهزة الأخرى». Migration applied to production 2026-12-12. `docs/rounds/CHANGES-ROUND17C.md`. **Deploy pending the server e2e run** (see CLAUDE.md §10 item 9) |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -149,6 +151,8 @@ token valid 30 days; Prisma 7 upgrade pending.
   never see bank or transfer details. A public self-service SaaS with a payment provider comes later. After a trial or
   subscription ends: 3 grace days, then the account locks (customers keep their cards; nothing is deleted).
 
+- **2026-12-12, after the full review:** all 7 decisions of `CHANGES-ROUND17B.md` §3 taken with the recommended option
+  (membership type kept); public pages never name Hetzner, Supabase or Telegram.
 - **2026-12-12, what comes next** (`docs/PRODUCT-PLAN-2026-12.md` §11): only round 17 (finish honesty), round 18
   (real e-mail with **Resend**; dashboard works before the e-mail is confirmed, cards cannot go live) and round 19
   (**Twilio Verify**: merchant phone confirmation + optional 2FA by authenticator app or SMS, with backup codes). No

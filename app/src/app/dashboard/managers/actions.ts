@@ -47,7 +47,10 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   if (locationId && !(await db.location.findFirst({ where: { id: locationId, merchantId: m.id }, select: { id: true } }))) locationId = null;
 
   const clash = await db.manager.findUnique({ where: { email } });
-  if (clash && clash.id !== input.id) return { ok: false, error: "هذا البريد مستخدم لحساب موظف آخر.", field: "email" };
+  // staff e-mails are unique across Silah: a neutral answer, so it never tells one business that an address is staff
+  // at another (review 2026-12-12); within this business the list shows it anyway
+  if (clash && clash.id !== input.id)
+    return { ok: false, error: clash.merchantId === m.id ? "هذا البريد مستخدم لموظف آخر في نشاطك." : "تعذّر استخدام هذا البريد. جرّب بريدًا آخر.", field: "email" };
 
   // per-manager permissions only on plans with staff_roles; otherwise the stored value is left as it is
   const roles = hasFeature(m, "staff_roles");
@@ -71,7 +74,7 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
     }
   } catch (e) {
     // a double submit, or the same e-mail saved twice at once: Manager.email is @unique — the same answer as the check above
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { ok: false, error: "هذا البريد مستخدم لحساب موظف آخر.", field: "email" };
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { ok: false, error: "تعذّر استخدام هذا البريد. جرّب بريدًا آخر.", field: "email" };
     throw e;
   }
 

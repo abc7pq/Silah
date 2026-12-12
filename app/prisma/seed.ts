@@ -159,7 +159,6 @@ async function main() {
   }
   void cashCard;
 
-  await db.automation.create({ data: { merchantId: demo.id, name: "توصيل البطاقة", triggers: 0, status: "needs_config" } });
   await db.promotion.create({
     data: {
       merchantId: demo.id,

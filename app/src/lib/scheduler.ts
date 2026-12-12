@@ -1,11 +1,9 @@
 // In-process background scheduler. Started once from src/instrumentation.ts (Node runtime) — runs with `next dev` and `next start`.
 // Every tick (in this order — the due work first, then the steps that only queue work for later):
 //  (a) claims due ScheduledJob rows (pending → running, atomic) and runs them by kind, with retries (max 3, backoff);
-//  (b) resumes AutomationRun rows that are "waiting" with resumeAt <= now;
+//  (b) and (f) were the automation engine (runs and date triggers), removed in round 17C;
 //  (e) schedules promotion start/end pushes (Promotion.config.pushStart / pushEnd) as promotion_push jobs (each one fans
 //      out into per-recipient push_send jobs when it runs);
-//  (f) starts date-based automation triggers (birthday, scheduled) once per customer per Riyadh day as automation_trigger
-//      jobs, paging through the customers (no cap; a big merchant is covered over a few ticks);
 //  (c) every 15 min evaluates the merchants' push rules (pushRules.ts) → push_send jobs with a dedupeKey (rule/card/date);
 //      each merchant has its own minute in the quarter hour (hash of its id), so they are not all evaluated on one tick;
 //  (d) fans due scheduled manual pushes (PushMessage status "scheduled") out into one push_send job per recipient;
@@ -33,10 +31,10 @@ import { db } from "./db";
 import { configFromRow, stampLife, STAMP_EARN_KINDS } from "./cardModel";
 import { appleConfig, googleConfig } from "./wallet/env";
 import { queueWalletSync } from "./wallet/sync";
+import { VOIDED_PASS_KEEP_DAYS } from "./wallet/webservice";
 import { publicOrigin } from "./publicUrl";
 import { logSend, fillTemplate, deliverPush } from "./outbox";
-import { fastForwardRuns, parseGraph, resumeDueRun, runAutomation } from "./automations";
-import { ALL_PRESETS, buildEvents, dueRules, isBirthdayToday, parseConfig, riyadhDateKey, riyadhParts, riyadhTime, triggerLabel, type EvalRule } from "./pushRules";
+import { ALL_PRESETS, buildEvents, dueRules, parseConfig, riyadhDateKey, triggerLabel, type EvalRule } from "./pushRules";
 import { audienceRows, cleanRules, recipientVars } from "@/components/messages/audience";
 import { parseAudience } from "@/components/messages/ops";
 import { hasFeature } from "./limits";
@@ -129,6 +127,8 @@ export async function pruneOldRows(now: Date, merchantId?: string) {
   const jobs = await db.scheduledJob.deleteMany({ where: { ...mWhere, status: { in: ["done", "failed", "cancelled"] }, OR: [{ doneAt: { lt: before(RETENTION.jobsDays) } }, { doneAt: null, createdAt: { lt: before(RETENTION.jobsDays) } }] } });
   const outbox = await db.outboxLog.deleteMany({ where: { ...mWhere, createdAt: { lt: before(RETENTION.outboxDays) } } });
   const runs = await db.automationRun.deleteMany({ where: { ...mWhere, status: { in: ["done", "failed", "cancelled"] }, updatedAt: { lt: before(RETENTION.runsDays) } } });
+  // voided Apple passes of deleted cards (round 17C): kept VOIDED_PASS_KEEP_DAYS for iPhones that ask late (global only)
+  if (!merchantId) await db.voidedPass.deleteMany({ where: { voidedAt: { lt: before(VOIDED_PASS_KEEP_DAYS) } } });
   return { jobs: jobs.count, outbox: outbox.count, runs: runs.count };
 }
 const G = globalThis as unknown as { __silahScheduler?: State };
@@ -239,32 +239,12 @@ function tickSteps(opts: TickOpts, now: Date, res: TickResult): TickStep[] {
         // a claimed job's runAt is its lease end (claim + JOB_LEASE_MS); a "running" job past it was interrupted
         // (restart / crash) → retry it. A job another live process is running keeps its lease and is left alone.
         await db.scheduledJob.updateMany({ where: { ...mWhere, status: "running", runAt: { lt: now } }, data: { status: "pending" } });
-        await db.automationRun.updateMany({
-          where: { ...mWhere, status: "running", cursor: { not: "" }, updatedAt: { lt: new Date(+now - 10 * 60e3) } },
-          data: { status: "waiting" },
-        });
       },
     },
     // (a) due jobs first: what is due now is never delayed by the enqueue steps below
     { name: "a:jobs", run: () => runDueJobs(mWhere, res) },
-    // (b) automation runs waiting for their time
-    {
-      name: "b:runs",
-      run: async () => {
-        const runs = await db.automationRun.findMany({ where: { ...mWhere, status: "waiting", resumeAt: { lte: new Date() } }, orderBy: { resumeAt: "asc" }, take: 50 });
-        for (const r of runs) {
-          try {
-            if (await resumeDueRun(r.id)) res.runsResumed++;
-          } catch (e) {
-            console.error("[scheduler] resume failed", r.id, e);
-          }
-        }
-      },
-    },
     // (e) promotions → jobs
     { name: "e:promotions", run: async () => void (res.promotionJobs = await schedulePromotionPushes(now, opts.merchantId)) },
-    // (f) birthday / scheduled automation triggers → jobs
-    { name: "f:triggers", run: async () => void (res.triggerJobs = await enqueueAutomationTriggers(now, opts.merchantId)) },
     // (c) push rules every 15 min per merchant, each in its own minute of the quarter hour
     {
       name: "c:rules",
@@ -369,7 +349,7 @@ async function runJob(kind: string, merchantId: string, p: Record<string, unknow
     case "promotion_push":
       return runPromotionPush(merchantId, p);
     case "automation_trigger":
-      return runAutomationTrigger(merchantId, p);
+      return; // the automation engine was removed (round 17C): a leftover job ends as done
     default:
       throw new Error(`نوع مهمة غير معروف: ${kind}`);
   }
@@ -465,7 +445,7 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   const txs = (
     await db.transaction.findMany({
       // undone operations never fire rules (review 2026-12-12: an undone stamp still sent the feedback / stamp pushes)
-      where: { merchantId, kind: { in: ["stamp", "redeem"] }, createdAt: { gte: new Date(+now - 60 * DAY) }, ...NOT_UNDONE },
+      where: { merchantId, kind: { in: ["stamp", "redeem", "points"] }, createdAt: { gte: new Date(+now - 60 * DAY) }, ...NOT_UNDONE },
       select: { customerCardId: true, kind: true, amount: true, balance: true, createdAt: true },
     })
   ).filter((t) => ccById.has(t.customerCardId));
@@ -658,7 +638,13 @@ export async function sendDueScheduledPushes(now: Date, merchantId?: string) {
     const claimed = await db.pushMessage.updateMany({ where: { id: p.id, status: p.status }, data: { status: "sending" } });
     if (claimed.count !== 1) continue;
     try {
-      const m = await db.merchant.findUniqueOrThrow({ where: { id: p.merchantId }, select: { companyName: true, name: true } });
+      const m = await db.merchant.findUniqueOrThrow({ where: { id: p.merchantId }, select: { companyName: true, name: true, trial: true, trialEndsAt: true, paidUntil: true } });
+      // a locked account (trial / subscription over): the message stays scheduled and goes out once the account is
+      // active again, instead of showing «sent» while its jobs are dropped (review 2026-12-12)
+      if (isLocked(m)) {
+        await db.pushMessage.update({ where: { id: p.id }, data: { status: "scheduled" } });
+        continue;
+      }
       const brand = m.companyName || m.name;
       const card = p.cardId ? await db.card.findUnique({ where: { id: p.cardId }, select: { id: true, name: true, status: true } }) : null;
       let recipients = 0;
@@ -737,97 +723,6 @@ async function runPromotionPush(merchantId: string, p: Record<string, unknown>) 
   });
 }
 
-/* ------------------------------------------------------------------ (f) date-based automation triggers */
-/** A daily trigger fires at its time (Riyadh) or up to this long after (server was down / just enabled) — never later. */
-export const TRIGGER_CATCH_UP_MS = 3 * 36e5;
-/** Customers read per page / at most per trigger and tick; a bigger merchant is covered over the next ticks. */
-const TRIGGER_PAGE = 1000;
-const TRIGGER_SCAN_PER_TICK = 5000;
-
-function hhmm(v: unknown, fallback: [number, number]): [number, number] {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? "").trim());
-  return m && +m[1] < 24 && +m[2] < 60 ? [+m[1], +m[2]] : fallback;
-}
-
-/** Is a "scheduled" trigger (daily / weekly / monthly) due on this Riyadh day? Day 31 in a 30-day month → the last day. */
-export function scheduledOn(c: Record<string, unknown>, day: { y: number; m: number; d: number; wd: number }) {
-  if (c.frequency === "weekly") return Number(c.weekday) === day.wd;
-  if (c.frequency === "monthly") {
-    const last = new Date(Date.UTC(day.y, day.m + 1, 0)).getUTCDate();
-    return Math.min(Math.max(1, Number(c.dayOfMonth) || 1), last) === day.d;
-  }
-  return c.frequency === "daily" || !c.frequency;
-}
-
-/**
- * Enqueue one automation_trigger job per (automation, trigger, customer, Riyadh day) for enabled birthday / scheduled
- * triggers whose time (Riyadh) has come today. Birthdays: 29/02 is celebrated on 28/02 in non-leap years.
- */
-export async function enqueueAutomationTriggers(now: Date, merchantId?: string) {
-  const autos = await db.automation.findMany({ where: { ...(merchantId ? { merchantId } : {}), enabled: true, status: "active", OR: [{ graph: { contains: "\"birthday\"" } }, { graph: { contains: "\"scheduled\"" } }] } });
-  const day = riyadhParts(now);
-  const dayKey = riyadhDateKey(now);
-  const scans = state().triggerScan;
-  for (const k of Object.keys(scans)) if (!k.endsWith(`:${dayKey}`)) delete scans[k]; // other days' cursors
-  let n = 0;
-  const allowed = new Map<string, boolean>();
-  for (const a of autos) {
-    if (!allowed.has(a.merchantId)) {
-      const m = await db.merchant.findUnique({ where: { id: a.merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
-      allowed.set(a.merchantId, !!m && hasFeature(m, "custom_push"));
-    }
-    if (!allowed.get(a.merchantId)) continue;
-    const g = parseGraph(a.graph);
-    for (const t of g.nodes.filter((x) => x.kind === "trigger" && x.enabled && (x.type === "birthday" || x.type === "scheduled"))) {
-      const [h, mi] = hhmm(t.config.time, t.type === "birthday" ? [10, 0] : [9, 0]);
-      const at = riyadhTime(day.y, day.m, day.d, h, mi);
-      if (+now < +at) continue;
-      const scanKey = `${a.id}:${t.id}:${dayKey}`;
-      // in the catch-up window: page on from the cursor (later ticks only read customers who joined since);
-      // after it: only finish a scan that has not reached the end yet (a very big merchant)
-      if (+now - +at > TRIGGER_CATCH_UP_MS && (!scans[scanKey] || scans[scanKey].done)) continue;
-      if (t.type === "scheduled" && !scheduledOn(t.config, day)) continue;
-      const scan = (scans[scanKey] ??= { after: "", done: false });
-      const keyOf = (cid: string) => `auto:${a.id}:${t.id}:${cid}:${dayKey}`;
-      let scanned = 0;
-      while (scanned < TRIGGER_SCAN_PER_TICK) {
-        // id order (cuid: creation order) as the paging cursor; birthdays: only customers who gave one
-        const page = await db.customer.findMany({
-          where: { merchantId: a.merchantId, ...(t.type === "birthday" ? { birthday: { not: "" } } : {}), ...(scan.after ? { id: { gt: scan.after } } : {}) },
-          select: { id: true, name: true, birthday: true },
-          orderBy: { id: "asc" },
-          take: TRIGGER_PAGE,
-        });
-        scanned += page.length;
-        if (page.length) scan.after = page[page.length - 1].id;
-        if (page.length < TRIGGER_PAGE) scan.done = true;
-        const customers = page.filter((c) => t.type !== "birthday" || isBirthdayToday(c.birthday, now));
-        // customers already queued today are skipped; the rest go in with one statement per 500 (was one insert each)
-        if (customers.length)
-          n += await createJobsDeduped(
-            customers.map((c) => ({
-              merchantId: a.merchantId, kind: "automation_trigger", runAt: now, dedupeKey: keyOf(c.id),
-              payload: JSON.stringify({ automationId: a.id, triggerId: t.id, triggerType: t.type, customerId: c.id, day: dayKey, label: `${a.name} · ${c.name}` }),
-            })),
-          );
-        if (page.length < TRIGGER_PAGE) break;
-      }
-    }
-  }
-  return n;
-}
-
-async function runAutomationTrigger(merchantId: string, p: Record<string, unknown>) {
-  const a = await db.automation.findFirst({ where: { id: String(p.automationId ?? ""), merchantId } });
-  if (!a || !a.enabled) return; // deleted / stopped since it was queued
-  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } });
-  if (!m || !hasFeature(m, "custom_push")) return; // plan no longer includes automations
-  const customerId = String(p.customerId ?? "");
-  if (!(await db.customer.findFirst({ where: { id: customerId, merchantId }, select: { id: true } }))) return; // deleted / erased since
-  const type = String(p.triggerType ?? "");
-  await runAutomation(a.id, customerId, { test: false, triggerType: type, source: type === "birthday" ? "عيد الميلاد" : "مجدول" });
-}
-
 /* ------------------------------------------------------------------ PDPL erasure */
 /**
  * ScheduledJob rows whose payload names one of these customers / customer cards (push_send: "name · serial" + the card
@@ -858,11 +753,9 @@ export async function purgeScheduledJobsFor(merchantId: string, customerIds: str
 
 /* ------------------------------------------------------------------ fast-forward */
 /** Make waiting runs / pending jobs / scheduled pushes due now (one by id, or all of a merchant). Then call tick(). */
-export async function fastForward(merchantId: string, t: { runId?: string; jobId?: string; pushId?: string; all?: boolean; automationId?: string }) {
+export async function fastForward(merchantId: string, t: { jobId?: string; pushId?: string; all?: boolean }) {
   const now = new Date(Date.now() - 1000);
   let n = 0;
-  // waiting runs: only the earliest parked path(s) of each run become due (parallel paths keep their own time)
-  if (t.runId || t.all || t.automationId) n += await fastForwardRuns({ merchantId, runId: t.runId, automationId: t.automationId });
   if (t.jobId || t.all) n += (await db.scheduledJob.updateMany({ where: { merchantId, status: "pending", ...(t.jobId ? { id: t.jobId } : {}) }, data: { runAt: now } })).count;
   if (t.pushId || t.all) n += (await db.pushMessage.updateMany({ where: { merchantId, status: "scheduled", ...(t.pushId ? { id: t.pushId } : {}) }, data: { scheduledAt: now } })).count;
   return n;
@@ -884,32 +777,12 @@ export type ScheduledItem = {
 
 const KIND_LABEL: Record<string, string> = { push_send: "إشعار قاعدة تلقائية", promotion_push: "إشعار عرض", automation: "أتمتة", scheduled_push: "إشعار مجدول", automation_trigger: "بدء أتمتة" };
 
-export async function listScheduled(merchantId: string, o: { automationId?: string; take?: number } = {}): Promise<ScheduledItem[]> {
+export async function listScheduled(merchantId: string, o: { take?: number } = {}): Promise<ScheduledItem[]> {
   const take = o.take ?? 20;
   const recent = new Date(Date.now() - 7 * DAY);
-  const runWhere = { merchantId, ...(o.automationId ? { automationId: o.automationId } : {}) };
-  const [waiting, doneRuns, autos] = await Promise.all([
-    db.automationRun.findMany({ where: { ...runWhere, status: { in: ["waiting", "running"] }, cursor: { not: "" } }, orderBy: { resumeAt: "asc" }, take }),
-    db.automationRun.findMany({ where: { ...runWhere, status: { in: ["done", "failed", "cancelled"] }, updatedAt: { gte: recent }, cursor: "", resumeAt: null, context: { contains: "waitNodeId" } }, orderBy: { updatedAt: "desc" }, take: 8 }),
-    db.automation.findMany({ where: { merchantId }, select: { id: true, name: true } }),
-  ]);
-  const custIds = [...waiting, ...doneRuns].map((r) => r.customerId).filter((x): x is string => !!x);
-  const names = new Map((await db.customer.findMany({ where: { id: { in: custIds } }, select: { id: true, name: true } })).map((c) => [c.id, c.name]));
-  const autoName = new Map(autos.map((a) => [a.id, a.name]));
-  const runItem = (r: (typeof waiting)[number]): ScheduledItem => {
-    let lastMsg = "";
-    try {
-      const steps = JSON.parse(r.log || "[]") as { status: string; message: string }[];
-      lastMsg = [...steps].reverse().find((s) => s.status === "fail")?.message ?? "";
-    } catch {}
-    return {
-      id: r.id, type: "run", kind: "automation", label: autoName.get(r.automationId) ?? "أتمتة محذوفة",
-      detail: r.customerId ? names.get(r.customerId) ?? "" : "", status: r.status,
-      dueAt: r.resumeAt?.toISOString() ?? null, doneAt: r.status === "waiting" || r.status === "running" ? null : r.updatedAt.toISOString(), error: lastMsg, attempts: 0,
-    };
-  };
-  const items: ScheduledItem[] = [...waiting.map(runItem), ...doneRuns.map(runItem)];
-  if (!o.automationId) {
+  const items: ScheduledItem[] = [];
+  {
+
     const [pending, finished, pushes] = await Promise.all([
       db.scheduledJob.findMany({ where: { merchantId, status: { in: ["pending", "running"] } }, orderBy: { runAt: "asc" }, take }),
       db.scheduledJob.findMany({ where: { merchantId, status: { in: ["done", "failed", "cancelled"] }, doneAt: { gte: recent } }, orderBy: { doneAt: "desc" }, take: 10 }),

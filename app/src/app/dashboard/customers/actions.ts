@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
 import { configFromRow, initialState } from "@/lib/cardModel";
-import { serialCode } from "@/lib/ids";
+import { newScanCode, serialCode } from "@/lib/ids";
 import { logSend } from "@/lib/outbox";
 import { countSegment, parseRules, type Rule } from "@/lib/segments";
 import { arCount } from "@/components/dashboard/plural";
@@ -69,7 +69,7 @@ async function issueCard(merchantId: string, customerId: string, cardId: string,
     // the card and its «issue» row commit together
     await db.$transaction(async (tx) => {
       const cc = await tx.customerCard.create({
-        data: { code, refCode, cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
+        data: { code, refCode, scanCode: newScanCode(), cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
       });
       await tx.transaction.create({
         data: { merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: init.stamps ?? init.points ?? 0, balance: init.stamps ?? init.points ?? init.balance ?? 0, device: "dashboard", note, test },

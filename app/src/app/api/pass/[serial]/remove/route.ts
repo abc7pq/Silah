@@ -1,4 +1,3 @@
-import { emit } from "@/lib/events";
 import { walletSync } from "@/lib/wallet/sync";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -19,6 +18,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ serial: string
   // told and kept a live-looking pass)
   await walletSync(cc.id, { reason: "removed" }).catch(() => null);
   await db.appleDeviceRegistration.deleteMany({ where: { customerCardId: cc.id } }).catch(() => null);
-  emit(cc.card.merchantId, "card_deleted", { customerId: cc.customerId, cardId: cc.cardId });
   return NextResponse.json({ ok: true, status: "removed" });
 }

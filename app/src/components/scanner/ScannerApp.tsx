@@ -416,6 +416,7 @@ export function ScannerApp({
   programs,
   initialPerms,
   userKey,
+  kioskSession = false,
 }: {
   name: string;
   role: "owner" | "manager";
@@ -427,6 +428,8 @@ export function ScannerApp({
   programs: Program[];
   /** The signed-in user's permissions, rendered by the server so nothing flashes before /api/scanner/recent answers. */
   initialPerms?: PermissionKey[];
+  /** this device holds a server-side kiosk session (round 17C): it opens in kiosk mode whatever local storage says */
+  kioskSession?: boolean;
   /** stable id of the signed-in scanner user (manager id or "owner:<merchant id>"): the offline queue is kept per user */
   userKey?: string;
 }) {
@@ -500,10 +503,10 @@ export function ScannerApp({
     const k = loadKiosk();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate device-local prefs after mount
     setPrefsS(loadPrefs());
-    setKioskS(k);
-    if (k.active) setView("kiosk");
+    setKioskS(kioskSession && !k.active ? { ...k, active: true } : k);
+    if (k.active || kioskSession) setView("kiosk");
     void loadRecent();
-  }, [loadRecent]);
+  }, [loadRecent, kioskSession]);
   useEffect(() => {
     const on = () => unlockAudio();
     const opts = { capture: true, passive: true };
@@ -534,7 +537,7 @@ export function ScannerApp({
     setCard(c);
     if (scanned) feedback(prefs, true);
     if (prefs.copySerial)
-      void copyText(c.code).then((ok) => ok && setToast({ ok: true, text: "تم نسخ الرقم التسلسلي", code: c.code }));
+      void copyText(c.code).then((ok) => ok && setToast({ ok: true, text: "تم نسخ رقم البطاقة", code: c.code }));
   }
 
   /** The camera (or a "silah:scan" bridge event) decoded a code. The camera stays mounted (paused) under the card. */
@@ -628,6 +631,17 @@ export function ScannerApp({
     router.refresh();
   }
 
+  /** Kiosk mode is a server-side session (round 17C): only after the server switched this device over does it start. */
+  async function startKiosk() {
+    const r = await fetch("/api/scanner/kiosk", { method: "POST" }).catch(() => null);
+    const j = r ? ((await r.json().catch(() => ({}))) as { ok?: boolean; error?: string }) : {};
+    if (!r?.ok || !j.ok) {
+      setToast({ ok: false, text: j.error || "تعذّر تشغيل وضع الكشك الآن. تحقق من الاتصال ثم أعد المحاولة." });
+      return;
+    }
+    setView("kiosk");
+  }
+
   if (view === "kiosk")
     return (
       <KioskRun
@@ -635,8 +649,10 @@ export function ScannerApp({
         prefs={prefs}
         onActivity={() => router.refresh()}
         onExit={() => {
+          // the password was checked by /api/scanner/verify, which also gave this device a normal scanner session back
           setKiosk({ ...kiosk, active: false });
           setView("home");
+          router.refresh();
         }}
       />
     );
@@ -677,7 +693,7 @@ export function ScannerApp({
 
       {view === "settings" && <SettingsView prefs={prefs} setPrefs={setPrefs} onBack={() => setView("home")} />}
       {view === "kiosk-setup" && (
-        <KioskSetup programs={programs} kiosk={kiosk} setKiosk={setKiosk} onBack={() => setView("home")} onStart={() => setView("kiosk")} />
+        <KioskSetup programs={programs} kiosk={kiosk} setKiosk={setKiosk} onBack={() => setView("home")} onStart={startKiosk} />
       )}
 
       {view === "home" && (

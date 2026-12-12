@@ -1,6 +1,6 @@
 // Helpers for the Apple Wallet web service (https://developer.apple.com/documentation/walletpasses/adding_a_web_service_to_update_passes).
 // Wallet calls us with "Authorization: ApplePass <authenticationToken>" (the token we put into pass.json).
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import { db } from "@/lib/db";
 import { normalizeSerial, safeDecode } from "@/lib/ids";
 import { appleConfig } from "./env";
@@ -19,6 +19,33 @@ export async function authorizedPass(req: Request, passType: string, serial: str
   const cc = await db.customerCard.findUnique({ where: { code: normalizeSerial(safeDecode(serial)) }, include: { card: true } });
   if (!cc || !same(cc.walletToken, m[1])) return null;
   return cc;
+}
+
+/** sha256 of a pass's web-service token: VoidedPass keeps only this, never the token itself. */
+export const passTokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** How long a voided pass is kept for iPhones that ask after the delete (round 17C). */
+export const VOIDED_PASS_KEEP_DAYS = 30;
+
+/** A deleted card's voided pass for a Wallet request (same pass type + token), or null. */
+export async function voidedPassFor(req: Request, passType: string, serial: string) {
+  const cfg = appleConfig();
+  if (!cfg || passType !== cfg.passTypeId) return null;
+  const m = /^ApplePass\s+(\S+)$/i.exec(req.headers.get("authorization") ?? "");
+  if (!m) return null;
+  const v = await db.voidedPass.findUnique({ where: { serial: normalizeSerial(safeDecode(serial)) } });
+  if (!v || v.passTypeId !== passType || !same(v.tokenHash, passTokenHash(m[1]))) return null;
+  return v;
+}
+
+/** The devices a voided pass still has: [{ d: deviceLibraryId, t: pushToken }]. */
+export function voidedDevices(devices: string): { d: string; t: string }[] {
+  try {
+    const a = JSON.parse(devices);
+    return Array.isArray(a) ? a.filter((x) => x && typeof x.d === "string" && typeof x.t === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Operations log rows are kept this long (the dashboard shows the latest dozen; the rest is for debugging). */

@@ -2,7 +2,7 @@
 import { Prisma } from "@prisma/client";
 import { syncWallets } from "@/lib/wallet/sync";
 import { db } from "./db";
-import { cleanRefCode, newRefCode, normalizeSerial } from "./ids";
+import { cleanRefCode, cleanScanCode, formatScanCode, newRefCode, normalizeSerial } from "./ids";
 import { latinDigits } from "./digits";
 import { actionSpec, configFromRow, fmtDate, passView, scanRequirements, type CardConfig, type CardState, type StampLifeInfo } from "./cardModel";
 import { cardTypeInfo } from "@/config/cardTypes";
@@ -14,7 +14,9 @@ import type { ScannerUser } from "./auth";
 /* ---------- per-manager permissions (Business «صلاحيات مخصصة لكل موظف») ---------- */
 /** What the signed-in scanner user may do. The owner always has everything; a manager has the stored list on plans with
  *  staff_roles (Business, and during the trial) and everything on other plans. */
-export function scannerPerms(s: Pick<ScannerUser, "role" | "manager" | "merchant">): PermissionKey[] {
+export function scannerPerms(s: Pick<ScannerUser, "role" | "manager" | "merchant"> & { kiosk?: boolean }): PermissionKey[] {
+  // the kiosk session only adds stamps / visits (no «صرف», no customer data, no reports, no undo)
+  if (s.kiosk) return ["earn"];
   if (s.role === "owner" || !s.manager) return [...ALL_PERMISSIONS];
   return effectivePermissions((s.manager as { permissions?: string | null }).permissions, hasFeature(s.merchant, "staff_roles"));
 }
@@ -65,7 +67,9 @@ export async function findCards(merchantId: string, q: string, opts: { codeOnly?
     const byId = await db.customerCard.findFirst({ where: { id: m[1], card: { merchantId } } });
     if (byId) code = byId.code;
   }
-  const byCode = await db.customerCard.findMany({ where: { code, card: { merchantId } }, include });
+  // the barcode of passes made since round 17C holds the scan code; older passes and typed numbers hold the serial
+  const scan = cleanScanCode(raw);
+  const byCode = await db.customerCard.findMany({ where: { ...(scan ? { OR: [{ scanCode: scan }, { code }] } : { code }), card: { merchantId } }, include });
   // codeOnly / kiosk: the whole serial or a scanned code only — no partial-serial list of other customers' cards (S9)
   if (byCode.length || opts.exact || opts.codeOnly) return byCode;
 
@@ -298,9 +302,10 @@ export async function codeProblem(merchantId: string, raw: string, scanned: bool
   const app = text.match(/\/app\/([0-9-]{12,16})/);
   const p = text.match(/\/p\/([a-z0-9]{10,40})/i);
   const serial = app ? normalizeSerial(app[1]) : /^[\d\s-]+$/.test(text) && digits.length === 12 ? normalizeSerial(text) : null;
-  if (serial || p) {
+  const scan = !serial && !p ? cleanScanCode(text) : null;
+  if (serial || p || scan) {
     const other = await db.customerCard.findFirst({
-      where: serial ? { code: serial, card: { merchantId: { not: merchantId } } } : { id: p![1], card: { merchantId: { not: merchantId } } },
+      where: serial ? { code: serial, card: { merchantId: { not: merchantId } } } : scan ? { scanCode: scan, card: { merchantId: { not: merchantId } } } : { id: p![1], card: { merchantId: { not: merchantId } } },
       select: { id: true },
     });
     if (other)
@@ -340,7 +345,8 @@ export function describe(cc: Row, life?: StampLifeInfo | null, daily?: DailyBloc
   const redeemLabel = cfg.type === "stamp" ? "صرف المكافأة" : spec.redeem;
   return {
     id: cc.id,
-    code: cc.code,
+    // the scanner works with the scan code; the serial (the card's bearer key) never leaves the server here (round 17C)
+    code: cc.scanCode ? formatScanCode(cc.scanCode) : cc.code,
     customerId: cc.customerId,
     cardId: cc.cardId,
     customer: cc.customer.name,

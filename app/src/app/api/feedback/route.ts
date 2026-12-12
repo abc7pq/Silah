@@ -1,4 +1,3 @@
-import { emit } from "@/lib/events";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeSerial } from "@/lib/ids";
@@ -35,6 +34,5 @@ export async function POST(req: Request) {
   await db.feedback.create({
     data: { merchantId: cc.card.merchantId, customerId: cc.customerId, rating, comment: String(b.comment ?? "").slice(0, 500), cardName: cc.card.name },
   });
-  emit(cc.card.merchantId, "review_left", { customerId: cc.customerId, cardId: cc.cardId });
   return NextResponse.json({ ok: true });
 }

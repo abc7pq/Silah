@@ -2,11 +2,12 @@
 // re-downloads the pass) and patches the Google Wallet object. Never throws into the caller (syncWallets).
 import { db } from "@/lib/db";
 import { appleConfig, googleConfig } from "./env";
-import { pushAppleUpdates } from "./apns";
+import { pushAppleTokens, pushAppleUpdates } from "./apns";
+import { buildPkpass, ensureWalletToken } from "./apple";
 import { addMessage, googleModels, googleTracked, objectIdFor, upsertClass, upsertObject } from "./google";
 import { publicOrigin } from "@/lib/publicUrl";
 import { passLocationRows } from "./locations";
-import { walletLog as log } from "./webservice";
+import { passTokenHash, walletLog as log } from "./webservice";
 import { patchCardExtra } from "./cardExtra";
 
 export type SyncOpts = {
@@ -211,7 +212,9 @@ function enqueue(customerCardId: string, opts: SyncOpts, o: { retry?: boolean; f
       return new Promise((r) => waiting.waiters.push(r));
     }
   }
-  if (q.jobs.length >= SYNC_QUEUE_MAX) {
+  // a lock-screen message is never dropped (review 2026-12-12: a big audience lost messages past the cap); plain
+  // syncs re-read the row later, so dropping those loses nothing
+  if (q.jobs.length >= SYNC_QUEUE_MAX && !opts.message) {
     q.dropped++;
     if (q.dropped === 1 || q.dropped % 500 === 0)
       console.warn(`[wallet:sync] queue full (${SYNC_QUEUE_MAX} waiting): ${q.dropped} sync(s) dropped so far, latest ${customerCardId}${opts.reason ? ` (${opts.reason})` : ""}`);
@@ -276,6 +279,10 @@ export async function voidWalletPasses(target: string[] | { cardId: string }, bu
   });
   if (!rows.length) return 0;
   await db.customerCard.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { status: "removed", pushOptIn: false } });
+  // Apple: an iPhone fetches the voided pass after our push, and by then the row is deleted. Keep the voided .pkpass (no
+  // customer name in it) with the token hash and the devices for VOIDED_PASS_KEEP_DAYS, and push the devices directly
+  // (round 17C): the web service answers from VoidedPass, so the pass shows as void instead of keeping old content.
+  if (appleConfig()) await keepVoidedApplePasses(rows.map((r) => r.id)).catch((e) => console.error("[wallet:void]", e instanceof Error ? e.message : e));
   // queued at the front (the row is about to disappear; a backlog of routine syncs must not push it past the budget)
   const reason = Array.isArray(target) ? "customer data deleted" : "card deleted";
   const work = Promise.all(rows.map((r) => enqueue(r.id, { reason }, { front: true })));
@@ -283,4 +290,28 @@ export async function voidWalletPasses(target: string[] | { cardId: string }, bu
   await Promise.race([work, new Promise((r) => (timer = setTimeout(r, budgetMs)))]);
   clearTimeout(timer);
   return rows.length;
+}
+
+/** Build and keep the voided Apple pass of each of these customer cards that has registered iPhones, then push them. */
+async function keepVoidedApplePasses(ids: string[]) {
+  const cfg = appleConfig();
+  if (!cfg) return;
+  const ccs = await db.customerCard.findMany({
+    where: { id: { in: ids }, appleDevices: { some: {} } },
+    include: { card: { include: { merchant: true } }, customer: true, appleDevices: true },
+  });
+  for (const cc of ccs) {
+    try {
+      const token = await ensureWalletToken(cc);
+      // status "removed" → the content builder marks the pass voided; the holder name and branch locations are left out
+      const now = new Date(Math.max(Date.now(), cc.walletUpdatedAt.getTime() + 1000));
+      const { buffer } = await buildPkpass({ ...cc, status: "removed", walletToken: token, walletUpdatedAt: now, customer: { ...cc.customer, name: "" } }, [], publicOrigin());
+      const devices = cc.appleDevices.filter((d) => d.passTypeId === cfg.passTypeId).map((d) => ({ d: d.deviceLibraryId, t: d.pushToken }));
+      const data = { passTypeId: cfg.passTypeId, tokenHash: passTokenHash(token), devices: JSON.stringify(devices), pkpass: new Uint8Array(buffer), voidedAt: now };
+      await db.voidedPass.upsert({ where: { serial: cc.code }, create: { serial: cc.code, ...data }, update: data });
+      await pushAppleTokens(devices.map((x) => x.t), cc.id);
+    } catch (e) {
+      console.error("[wallet:void]", cc.code.slice(0, 6), e instanceof Error ? e.message : e);
+    }
+  }
 }

@@ -33,7 +33,9 @@ test("pkpass, Google save link, Apple web service cycle, callback, buttons", asy
   for (const [n, h] of Object.entries(manifest)) expect(createHash("sha1").update(Buffer.from(files[n])).digest("hex"), n).toBe(h);
   const pj = JSON.parse(Buffer.from(files["pass.json"]).toString());
   expect(pj.serialNumber).toBe(row.code);
-  expect(pj.barcodes[0].message).toBe(row.code);
+  // the barcode carries the scan code since round 17C (the serial is the bearer key and stays out of it)
+  expect(row.scanCode).toMatch(/^[A-Z2-9]{12}$/);
+  expect(pj.barcodes[0].message).toBe(row.scanCode);
   expect(pj.webServiceURL).toMatch(/\/api\/wallet\/apple$/);
   expect(pj.storeCard.headerFields[0].value).toBe("0 من 5");
 

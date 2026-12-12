@@ -77,9 +77,9 @@ test("continuous scan: one tap after the scan, green confirmation with name + co
   const btn = page.getByTestId("action-submit");
   await expect(btn).toHaveText("أضف ختمًا");
   expect((await btn.boundingBox())!.height).toBeGreaterThanOrEqual(56);
-  // the quantity stepper and the optional fields are folded away
+  // the quantity stepper is folded away; the optional purchase amount sits under the button (round 17C) and is empty
   await expect(page.getByTestId("qty")).toHaveCount(0);
-  await expect(page.locator("#sc-amount")).toHaveCount(0);
+  await expect(page.getByTestId("inline-amount")).toHaveValue("");
   expect((await fx(page)).filter((x) => x.startsWith("vib"))).toContain("vib:60"); // the scan itself
   await btn.click();
   await expect(page.getByTestId("flash-title")).toHaveText("تمت إضافة ختم");
