@@ -22,6 +22,9 @@ echo "== build (into .next.new; the live .next keeps serving until the swap) =="
 # sibling folder and is swapped in with two renames right before the restart; next.config.ts keeps type-checking for
 # this folder (only `.next-*` side builds skip it).
 sudo -u silah rm -rf .next.new
+# The live build's .next/types is matched by tsconfig ("**/*.ts") and still names pages of the previous commit; after a
+# round that deletes pages the type check fails on it (2026-12-12, round 16). The running server never reads it.
+sudo -u silah rm -rf .next/types
 $AS_SILAH NEXT_DIST_DIR=.next.new NODE_ENV=production npm run -s build 2>&1 | grep -E "Compiled|Generating static pages.*[)]|rror|Type error" | tail -4
 test -f .next.new/BUILD_ID
 echo "build id: $(cat .next.new/BUILD_ID)"
