@@ -97,8 +97,9 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - Issuer `3388000000023256076`, service account `silah-wallet@silah-wallet.iam.gserviceaccount.com`.
   - **Publishing access granted 2026-12-07** (console: «إذن النشر: تم منح الإذن بالوصول»). Every customer can save
     passes, not just test accounts.
-  - New loyalty classes are inserted with `reviewStatus: "UNDER_REVIEW"` and Google approves them. Updates never send
-    `reviewStatus`, so an approved class stays approved. Both classes in production showed `approved` on 2026-12-07.
+  - New loyalty classes are inserted with `reviewStatus: "UNDER_REVIEW"` and Google approves them. **Updates must send
+    `reviewStatus: "UNDER_REVIEW"` too** (Google refuses a PATCH that carries the stored APPROVED; fixed 2026-12-12 after
+    class updates had silently failed since the approval). Both classes showed `approved` on 2026-12-07.
 - **Apple Wallet: live since 2026-12-07.**
   - Pass Type ID `pass.win.silah.loyalty`, team `2AZD7872J5`.
   - Certificate "Silah Pass" **expires 2028-01-06**. To renew: new CSR on the server, new certificate on the same Pass
@@ -276,7 +277,10 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
    round 17C. **Round 17C** implements decisions 2–7 and the open items (`docs/rounds/CHANGES-ROUND17C.md`): server-side
    kiosk session, `CustomerCard.scanCode` in barcodes (the serial is the bearer key), `VoidedPass` for deleted Apple
    passes (30 days), the automation engine deleted, an optional purchase amount under «أضف ختمًا», plus smaller fixes.
-9. **State when this was written (2026-12-12, evening), round 17C:**
+9. **Round 17C deployed 2026-12-12 (3adcaf9; e2e green after a test fix; passes re-synced).** One follow-up is in code
+   and not deployed yet: Google class updates had been refused since 2026-12-07 (PATCH must send
+   `reviewStatus: "UNDER_REVIEW"`, `lib/wallet/google.ts`); see `CHANGES-ROUND17C.md` §4. Older notes of that evening:
+10. **State before the deploy (kept for reference), round 17C:**
    - The owner said **"Yes"** to: apply the migration, run the full server tests, deploy if they pass.
    - **Migration `20261212170000_scan_code_voided_pass` is ALREADY APPLIED to production** (3 cards got scan codes;
      `VoidedPass` exists with RLS; advisors: only the usual INFO notes). The live site (old code) runs fine on it.

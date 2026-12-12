@@ -41,4 +41,18 @@ After it: run the Supabase advisors (rule 3).
   that the tablet is signed out of the dashboard; the wallet-delete test proves the deleted card's pass is still served,
   marked void, and that removing it from the phone deletes the record; the wallet test expects the scan code in the
   barcode; the continuous-scan test expects the empty optional amount field.
-- Server: RESULTS_PLACEHOLDER
+- Server: unit 8/8 files. Desktop e2e: 84 passed, 2 skipped, 1 failed (the consent test still expected the old policy
+  date); fixed to read POLICY_VERSION (moved to `lib/policyVersion.ts`, which the tests can import), then the privacy and
+  account files 13/13. Migration applied first; Supabase advisors: only the usual INFO notes.
+- Deployed 2026-12-12 (3adcaf9): pages 200, privacy page with no provider names, the web card shows the scan code,
+  `/api/scanner/kiosk` without a session 401, cross-site POST 403, 0 warnings. The 3 wallet passes were re-synced: both
+  Apple pushes 200, the Google object 200. 0 test merchants left.
+
+## 4. Found while deploying: Google class updates were refused since 2026-12-07
+
+The re-sync showed Google refusing every **class** update with 400 «Invalid review status "APPROVED". Use
+"UNDER_REVIEW"». The PATCH left `reviewStatus` out, so Google merged the stored APPROVED value, which an update may not
+carry. Since the classes were approved (2026-12-07), changes to a card's shared design (name, colours, logo, texts on
+the class) never reached Google Wallet; customers' own passes (balance, barcode) kept updating. Fix in code: the PATCH
+sends `reviewStatus: "UNDER_REVIEW"` (Google's documented rule for updating an approved class; it stays usable and is
+approved again). **Waiting for the owner's go to deploy.**
