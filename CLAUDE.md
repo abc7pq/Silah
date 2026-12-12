@@ -235,6 +235,20 @@ list in order:
    - the test card belongs to the showcase merchant: offer to delete it afterwards (needs the owner's yes).
 5. HSTS `preload`: **the owner's call, not started.** It takes months to undo, so ask before adding it.
 
+**Full health check 2026-12-12** (PC = GitHub = VPS on d9b5717; site, services, database, wallets READY, nightly
+backups all fine):
+- The PC backup copies had missed Dec 9–12 (the PC was off at 10:00; the task only runs while the owner is logged in).
+  The script was run by hand and copied all missing days. It copies every missing day whenever it next runs.
+- The VPS was rebooted with the owner's yes for a kernel and libc update (kernel 7.0.0-48). Since this morning's
+  cloud-init update, `cloud-init status` shows "error" at boot (it looks for an interface `enp1s0`; the server's is
+  `eth0`). Networking (IPv4 and IPv6) and every service work, so this is cosmetic; `systemctl --failed` lists
+  `cloud-final` and `cloud-init-main` for this reason.
+- A new merchant signed up on 2026-12-09: café «T», on a throwaway e-mail domain, trial until 2026-12-23, 1 customer
+  card in Apple Wallet. It was the owner's test: **deleted 2026-12-12 with their yes** (backup first, the Apple pass
+  voided through `voidWalletPasses`, 0 orphans). Production is back to the showcase merchant only: 3 customer cards,
+  8 cards. The on-demand backup replaced the server's `silah-2026-12-12.sql.gz`; the PC keeps the 03:00 copy.
+- Bots sometimes send junk server-action requests ("Server Reference ID did not match"): harmless log errors.
+
 **Next topic the owner raised:** learning from some TikTok tutorial videos. They were asked to send the transcripts, a
 screenshot or one-line description of what each video shows, and why they picked it. When they arrive: compare with
 Silah's landing page, cards and pricing, propose a short list, and change nothing until the owner picks.
