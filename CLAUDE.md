@@ -256,11 +256,13 @@ the builder, merge 5 push screens into 2, and replace the «تفعيل الإش�
 without asking; browsers forbid it, wallets do it automatically). Test merchant `review-2026-12-12@silah.test` was
 deleted (0 left).
 
-**Round 16 (honesty) built and tested 2026-12-12, NOT committed or deployed yet:** fake screens removed (inbox,
+**Round 16 (honesty) deployed 2026-12-12 (4c09233; deploy fix 5ad3fe3):** fake screens removed (inbox,
 campaigns, services, webhooks, integrations, notification settings, card settings, flow editor and its API; old
 addresses redirect), honest texts for password reset (Telegram alert to the owner, who sends a reset link from
 `/admin`), duplicate phone and staff invite (copy / WhatsApp). Server: unit 9/9 files, e2e 85/0/2. Details:
-`docs/rounds/CHANGES-ROUND16.md`. Next step: owner says commit and deploy.
+`docs/rounds/CHANGES-ROUND16.md`. The first deploy stopped at the type check (stale `.next/types` of the live build
+named deleted pages; the live site kept serving): `deploy.sh` now deletes `.next/types` before building. After deploy:
+pages 200, old addresses redirect, cross-site POST 403, `/api/automations` 404, 0 warnings.
 
 **Owner direction 2026-12-12 (after round 16):** only real e-mail sign-up, 2FA and SMS codes via Twilio; no other new
 features. Critique and revised rounds 17–19 are in `docs/PRODUCT-PLAN-2026-12.md` §11; **5 decisions waiting** (§11.4).

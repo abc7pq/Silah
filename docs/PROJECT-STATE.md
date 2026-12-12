@@ -67,7 +67,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 8 Dec | 13 | Manual subscriptions (trial → request → owner activates by code or `/admin`), deployed. Server e2e 85/0/2 |
 | 8 Dec | 14 | Fixes from the owner's external QA report (marketing consent on every channel, masked card details, POST forms, card-API colours/images, webhook addresses, self-referral, Google install count, password rule and more). `docs/rounds/CHANGES-ROUND14.md`. Server e2e 84 + wallet rerun 1 / 0 failed / 2 skipped. Deployed 2026-12-08 (406f96a) |
 | 8 Dec | 15 | Small UX items from the QA report: join-form errors per field, birthday rule, landing mock = demo card, «لوحة التحكم» for signed-in visitors, phone at sign-up, staff phones, CSV Riyadh dates and import flags, location messages, unknown variables refused, scanner refusals 422, HSTS includeSubDomains. `docs/rounds/CHANGES-ROUND15.md`. Deployed 2026-12-08 (e2e 85/0/2) |
-| 12 Dec | 16 | Honesty round from the product review (`docs/PRODUCT-PLAN-2026-12.md`): removed inbox, campaigns, services, webhooks, integrations, notification and card settings, the flow editor and its API; honest reset / duplicate-phone / staff-invite texts; builder double-click guard. `docs/rounds/CHANGES-ROUND16.md`. Server unit 9/9, e2e 85/0/2. **Not deployed yet** |
+| 12 Dec | 16 | Honesty round from the product review (`docs/PRODUCT-PLAN-2026-12.md`): removed inbox, campaigns, services, webhooks, integrations, notification and card settings, the flow editor and its API; honest reset / duplicate-phone / staff-invite texts; builder double-click guard. `docs/rounds/CHANGES-ROUND16.md`. Server unit 9/9, e2e 85/0/2. Deployed 2026-12-12 (4c09233) |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -168,6 +168,8 @@ token valid 30 days; Prisma 7 upgrade pending.
 
 ## 8. Lessons and gotchas
 
+- A round that deletes pages: the live build's `.next/types` still names them and broke the type check of the next
+  build (2026-12-12). `deploy.sh` deletes `.next/types` before building; the running server never reads it.
 - Build-time env: `NEXT_PUBLIC_*` and statically prerendered pages freeze env at build → use `deploy.sh`, or make the
   page dynamic (see `/admin`).
 - Prisma Client does not read `.env` (the CLI does): scripts outside Next need `DATABASE_URL` in the environment.
