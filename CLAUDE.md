@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-08.
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-12.
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -88,9 +88,11 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - `systemctl is-active silah caddy silah-backup.timer`;
   - `journalctl -u silah --since -1h | grep -ci warn`.
 
-## 5. Current state (2026-12-07)
+## 5. Current state (2026-12-12)
 
-- PC = GitHub = VPS on `main` (PR #3 merged; check `git log -1` on each).
+- PC = GitHub = VPS on `main` (9426271 at the end of 2026-12-12; check `git log -1` on each).
+- Latest deployed work: rounds 16 and 17 (honesty: everything that only pretended is removed or says what it really
+  does) and the join fix of 2026-12-12. A live test that day found every kept feature working (`CHANGES-ROUND17.md` §5).
 - **Google Wallet: live for everyone since 2026-12-07.**
   - Issuer `3388000000023256076`, service account `silah-wallet@silah-wallet.iam.gserviceaccount.com`.
   - **Publishing access granted 2026-12-07** (console: «إذن النشر: تم منح الإذن بالوصول»). Every customer can save
@@ -109,18 +111,27 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - Features: merchants, sign-ups, leads, sends, audit log, all customers, suspend, set passwords, edit details, staff,
     "open dashboard as merchant", sign out everywhere.
   - Set up with `npm run admin:setup`. Pages are dynamic, so an env change needs only a restart.
-- **Production data:** one showcase merchant (landing «جرّبها» cards) and very few real customer cards (3, on
-  2026-12-08, after the QA test data was deleted). The showcase
+- **Production data:** one showcase merchant (landing «جرّبها» cards) and 3 customer cards (2026-12-12; no real
+  merchants yet). The showcase
   has `trial = false` and `paidUntil = null` (active with no end date): keep it that way, or its join pages stop issuing. Test merchants
   (`@silah.test`) must always be swept after tests.
 - **Real vs stub:**
   - Real: push, scheduler, wallets.
-  - Log only (`OutboxLog`): e-mail, SMS, HTTP, Meta.
+  - Log only (`OutboxLog`): e-mail, SMS, Meta. Since round 16 no screen claims otherwise: «نسيت كلمة المرور» sends the
+    owner a Telegram alert and the owner sends a reset link from `/admin/merchants/{id}`; staff invites are copy /
+    WhatsApp; a duplicate phone at join is told to ask the cashier. Real e-mail and SMS are rounds 18–19.
   - No online payments by design (round 13): trial → «اطلب الاشتراك» → the owner activates on `/admin/subscriptions`
     or with a one-time code. 3 grace days after an end, then the account locks (`src/lib/access.ts`).
 
 ## 6. Open items (owner-dependent or recorded, not started)
 
+- **Round 18, real e-mail** and **round 19, Twilio phone confirmation + 2FA**: planned and decided
+  (`docs/PRODUCT-PLAN-2026-12.md` §11), waiting for the owner's accounts (see §10).
+- Low, recorded 2026-12-12: the onboarding location search (OpenStreetMap) can pick the wrong place for a common
+  district name (e.g. «حي العليا الرياض» → Al-Muzahmiyah). The merchant can move the pin or paste a Google Maps link;
+  Google Maps (below) would fix it.
+- Cosmetic: since the 2026-12-12 cloud-init update, `cloud-init status` shows "error" at boot (it looks for `enp1s0`;
+  the interface is `eth0`). Networking and every service work.
 - A separate **development database**. The PC points at production today, hence the guards in §7.
 - Prisma 7 upgrade, which also clears the CLI's `npm audit` highs.
 - Alerting (owner said skip for now; don't re-ask unless something changes). Owner alerts for leads, subscribe
@@ -191,9 +202,12 @@ On the server (full; procedure in `app/docs/DEPLOY.md` › "Running the test sui
 - The desktop e2e suite against a private dev server on :3101:
   - start it with `NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1`, throw-away wallet keys in `/tmp/wallet-dev.env`,
     and `E2E_CHANNEL=chromium`;
-  - last full run: **85 passed / 0 failed / 2 skipped** (2026-12-12, round 16);
+  - last full run: **85 passed / 0 failed / 2 skipped** (2026-12-12, after the join fix);
   - afterwards kill the :3101 pid, delete `.next-review` and `/tmp/wallet-dev.env`, and confirm 0 `@silah.test`
     merchants.
+- How rounds 16–17 were tested without touching the live checkout: `cp -a /opt/silah/repo /opt/silah/<name>`, apply
+  the PC's `git diff HEAD --binary` there with `sudo -u silah git apply`, then run the unit + e2e script **detached on
+  the server** (`nohup bash /tmp/run.sh > /tmp/results.log 2>&1 < /dev/null &`) and read the log; delete the copy after.
 - Wallets: `npm run wallet:selftest` (46 checks) and `npm run wallet:preflight -- --live`.
 - Google Wallet saves (read-only): `npm run wallet:google-status` on the server shows, per card, Google's `hasUsers`,
   the save callbacks received and each class's review status.
@@ -214,70 +228,64 @@ After a deploy, check:
 - In-process singletons live on `globalThis.__silah*`. After a shape change, an empty 500 in dev means a stale global:
   restart.
 - The browser pane plus the app's service worker breaks hydration on localhost. Unregister the worker first.
+- A long test run started over ssh and piped through `tail` can hang with no output (2026-12-12). Run it detached on
+  the server with a log file (see §8) and poll the log.
+- `node -e '...'` inside bash breaks on an apostrophe in the text ("owner's"). Put the edit in a script file.
+- The project is not Prettier-formatted: never run `prettier --write` on a file (it reformatted all of
+  `WalletPass.tsx` on 2026-12-12; restored with `git restore`).
+- Testing a web-card join in the user's real Chrome raises a real notification prompt. Issue the card with a `fetch`
+  to `/api/issue/{slug}` instead, or test the join in the local browser pane (it refuses permission by itself).
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-08**. Round 15 was deployed (e2e 85/0/2), then the owner worked through the "still waiting"
-list in order:
+Last session: **2026-12-12**. Everything is deployed and in sync: PC = GitHub = VPS on 9426271, nothing uncommitted
+(except the local `qa-2026-12-07/` screenshots folder, never committed on purpose). Production: 1 merchant (the
+showcase), 3 customer cards, 0 `@silah.test` merchants.
 
-1. Telegram owner alerts: **done** (@silah_alerts_bot, see §6).
-2. QA test data in production: **deleted** with the owner's yes (backup taken first).
-3. «واجهة API»: **marked «قريبًا»** on the Business plan and deployed (commit c344a87).
-4. **Real Google Wallet save from an Android phone: waiting for the owner.** They have no Android phone right now and
-   will test later. State on 2026-12-08: Google has one pass object (the demo-stamp card of 2026-12-06) with
-   `hasUsers=false`; no `callback:save` has ever been logged; class demo-stamp is approved and points at
-   `/api/wallet/google/callback`. When the owner says they saved a card:
-   - run `npm run wallet:google-status` on the server (procedure in `app/docs/DEPLOY.md` › One-off scripts);
-   - expect `hasUsers=true`, a `callback:save` line and `installedVia=google` for that card (the 6 Dec card already
-     shows `installedVia=google` from before round 14, when opening the link set it: only `hasUsers` and
-     `callback:save` prove a save);
-   - then add one stamp and ask the owner to confirm the pass on the phone updated;
-   - the test card belongs to the showcase merchant: offer to delete it afterwards (needs the owner's yes).
-5. HSTS `preload`: **the owner's call, not started.** It takes months to undo, so ask before adding it.
+**What happened on 2026-12-12, in order**
+1. Full health check (site, services, database, wallets READY, backups). The PC backup copies had missed Dec 9–12 (PC
+   off at 10:00); the script was run by hand and copies every missing day on its next run. VPS rebooted with the
+   owner's yes (kernel 7.0.0-48). The owner's test café «T» deleted with their yes.
+2. Product review → `docs/PRODUCT-PLAN-2026-12.md`. The owner said the app had too many features and some did not work.
+3. **Round 16 deployed** (honesty: inbox, campaigns, services, webhooks, integrations, notification and card settings,
+   the flow editor and its API removed; honest reset / duplicate phone / staff invite). `deploy.sh` now deletes the
+   live build's `.next/types` before building (a round that deletes pages broke the type check otherwise).
+4. **Owner direction:** after the fixes, only **real e-mail sign-up, 2FA and SMS codes through Twilio**; no other new
+   features (no WhatsApp, Foodics, plans by size or big simplification). The owner took all 5 recommended answers in
+   plan §11.4: round 17 yes · **Resend** for e-mail · the dashboard works before the e-mail is confirmed but **cards
+   cannot go live until it is** · **2FA optional** for business owners (authenticator app or SMS, with backup codes and
+   an owner reset on `/admin`) · SMS only for **phone confirmation + 2FA** (no password-free SMS login, no SMS to
+   customers).
+5. **Round 17 deployed** (birthday stamps removed, honest birthday / membership wording, promotion form without image /
+   custom fields / limits, no «تفعيل الإشعارات؟» step after joining). The membership type was **kept** (it works as one
+   timed level; only the "levels" claim was fake); the owner was told and can ask to hide it (one line in
+   `src/config/cardTypes.ts`).
+6. **Live test of every kept feature on silah.win** (`CHANGES-ROUND17.md` §5): all work. It found one bug: a web-card
+   join could stay on «لحظة…» if the customer ignored Chrome's notification bubble. **Fixed and deployed** (e729688:
+   the join waits at most 8 s, then opens the card).
 
-**Full health check 2026-12-12** (PC = GitHub = VPS on d9b5717; site, services, database, wallets READY, nightly
-backups all fine):
-- The PC backup copies had missed Dec 9–12 (the PC was off at 10:00; the task only runs while the owner is logged in).
-  The script was run by hand and copied all missing days. It copies every missing day whenever it next runs.
-- The VPS was rebooted with the owner's yes for a kernel and libc update (kernel 7.0.0-48). Since this morning's
-  cloud-init update, `cloud-init status` shows "error" at boot (it looks for an interface `enp1s0`; the server's is
-  `eth0`). Networking (IPv4 and IPv6) and every service work, so this is cosmetic; `systemctl --failed` lists
-  `cloud-final` and `cloud-init-main` for this reason.
-- A new merchant signed up on 2026-12-09: café «T», on a throwaway e-mail domain, trial until 2026-12-23, 1 customer
-  card in Apple Wallet. It was the owner's test: **deleted 2026-12-12 with their yes** (backup first, the Apple pass
-  voided through `voidWalletPasses`, 0 orphans). Production is back to the showcase merchant only: 3 customer cards,
-  8 cards. The on-demand backup replaced the server's `silah-2026-12-12.sql.gz`; the PC keeps the 03:00 copy.
-- Bots sometimes send junk server-action requests ("Server Reference ID did not match"): harmless log errors.
+**Next (waiting for the owner, who said "we will do it later")**
+- **Round 18, real e-mail:** the owner creates a **Resend** account and gives access to silah.win's DNS (SPF, DKIM,
+  DMARC; sender `noreply@silah.win`). Then: confirmation link at sign-up (`Merchant.emailVerifiedAt` already exists,
+  shown on `/admin`), a card goes live only after confirming, password reset by e-mail again (replaces the Telegram
+  reset alert), staff invite by e-mail too, and sign-up stops revealing registered e-mails. Keep a log-only mode when no
+  key is set (PC and the :3101 test server); tests read the code from the database; no test bypass in production code.
+- **Round 19, Twilio:** the owner creates a **Twilio** account (upgraded from trial), a **Verify** service and a
+  registered Saudi sender name. Then: confirm the merchant's phone by SMS code, optional 2FA (reuse `src/lib/totp.ts`
+  from `/admin`; SMS as the alternative), 10 backup codes, «تذكّر هذا الجهاز 30 يومًا», a "reset 2FA" button on
+  `/admin`, Saudi numbers only, rate limits; staff scanner logins unchanged. `sessionVersion` already signs a merchant
+  out everywhere.
+- Before either goes live: the privacy policy must name the e-mail and SMS processors (PDPL); the owner approves the
+  text.
+- Keys go in on the server only (never pasted in chat; if the owner pastes one, use it and mention rotation once).
 
-**Product review 2026-12-12 (waiting for the owner's decisions):** the owner said the app has too many features and
-some don't work. Full test + code inventory + market research → **`docs/PRODUCT-PLAN-2026-12.md`**: keep the core,
-remove what is fake (inbox, campaigns, services, webhooks, integrations, notification settings, flow editor…), simplify
-the builder, merge 5 push screens into 2, and replace the «تفعيل الإشعارات؟» pre-screen (owner wants notifications on
-without asking; browsers forbid it, wallets do it automatically). Test merchant `review-2026-12-12@silah.test` was
-deleted (0 left).
-
-**Round 16 (honesty) deployed 2026-12-12 (4c09233; deploy fix 5ad3fe3):** fake screens removed (inbox,
-campaigns, services, webhooks, integrations, notification settings, card settings, flow editor and its API; old
-addresses redirect), honest texts for password reset (Telegram alert to the owner, who sends a reset link from
-`/admin`), duplicate phone and staff invite (copy / WhatsApp). Server: unit 9/9 files, e2e 85/0/2. Details:
-`docs/rounds/CHANGES-ROUND16.md`. The first deploy stopped at the type check (stale `.next/types` of the live build
-named deleted pages; the live site kept serving): `deploy.sh` now deletes `.next/types` before building. After deploy:
-pages 200, old addresses redirect, cross-site POST 403, `/api/automations` 404, 0 warnings.
-
-**Owner direction 2026-12-12 (after round 16):** only real e-mail sign-up, 2FA and SMS codes via Twilio; no other new
-features. Critique and revised rounds 17–19 are in `docs/PRODUCT-PLAN-2026-12.md` §11; the owner took **all 5
-recommended answers** (§11.4): round 17 yes, Resend, cards go live only after e-mail confirmation, optional 2FA,
-SMS for phone confirmation + 2FA only.
-
-**Round 17 (finish honesty) deployed 2026-12-12 (951000b; after deploy: pages 200, `/app/x/push` → card, cross-site POST
-403, 0 warnings):** birthday stamps field removed
-(never granted), honest birthday / membership wording (membership type kept: it works as one timed level; the plan
-said hide it, flagged to the owner), promotion form without image / custom fields / limits, no «تفعيل الإشعارات؟»
-step after joining. Server unit 9/9, e2e 85/0/2. `docs/rounds/CHANGES-ROUND17.md`. Live test of every kept feature on silah.win
-the same day: all work (`CHANGES-ROUND17.md` §5); one fix found (a web-card join could stay on «لحظة…» if the customer
-ignored Chrome's notification bubble; now waits at most 8 s), **deployed 2026-12-12 (e729688; e2e 85/0/2, 0 warnings after deploy)**. **Next: rounds 18–19 wait for the owner's
-accounts** (Resend + DNS access for silah.win; Twilio upgraded, a Verify service, a registered Saudi sender name).
-
-**Next topic the owner raised:** learning from some TikTok tutorial videos. They were asked to send the transcripts, a
-screenshot or one-line description of what each video shows, and why they picked it. When they arrive: compare with
-Silah's landing page, cards and pricing, propose a short list, and change nothing until the owner picks.
+**Still open from before**
+- **Real Google Wallet save from an Android phone: waiting for the owner** (no Android phone yet). When they say they
+  saved a card: run `npm run wallet:google-status` on the server (procedure in `app/docs/DEPLOY.md` › One-off
+  scripts); expect `hasUsers=true`, a `callback:save` line and `installedVia=google` for that card (only `hasUsers` and
+  `callback:save` prove a save); add one stamp and ask the owner to confirm the pass updated; offer to delete the test
+  card afterwards (needs their yes).
+- HSTS `preload`: the owner's call, not started (takes months to undo; ask first).
+- TikTok tutorial videos: the owner was asked for the transcripts, a screenshot or one-line description of each, and
+  why they picked it. When they arrive: compare with Silah's landing page, cards and pricing, propose a short list,
+  change nothing until the owner picks.
