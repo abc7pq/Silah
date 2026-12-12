@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "استعادة كلمة المرور
 export default async function ForgotPassword() {
   if (await sessionMerchant()) redirect("/dashboard"); // signed in: change the password in the settings instead
   return (
-    <AuthShell title="نسيت كلمة المرور؟" sub="أدخل بريد حسابك وسنرسل لك رابطًا لتعيين كلمة مرور جديدة، صالحًا لمدة 30 دقيقة.">
+    <AuthShell title="نسيت كلمة المرور؟" sub="أدخل بريد حسابك، وسنتواصل معك على جوالك أو بريدك المسجّل لنرسل لك رابطًا لتعيين كلمة مرور جديدة.">
       <ForgotForm />
     </AuthShell>
   );

@@ -133,23 +133,9 @@ test("Start plan: custom field names and referral are kept on save, builder show
   expect(JSON.parse((await db.card.findUniqueOrThrow({ where: { id: card.id } })).design).labelLeft).toBe("اسم جديد");
 });
 
-test("Start plan: automatic pushes, custom push builder, automations and API are locked", async ({ page }) => {
+test("Start plan: automatic pushes and the custom push builder are locked", async ({ page }) => {
   const m = await owner(page.request, "plans-auto", "start");
   await stampCardWithCustomer(page.request);
-  // automations: server refuses creation; list shows the lock and a disabled create button
-  const a = await page.request.post("/api/automations", { data: { name: "ترحيب" } });
-  expect(a.status()).toBe(403);
-  expect((await a.json()).error).toBe(lockedMessage("custom_push"));
-  await page.goto("/dashboard/automations");
-  await expect(page.getByTestId("plan-lock-custom_push")).toBeVisible();
-  await expect(page.getByRole("button", { name: "إنشاء أتمتة" }).first()).toBeDisabled();
-  // an existing automation (made during the trial) can be switched off but not edited or switched on
-  const auto = await db.automation.create({ data: { merchantId: m.id, name: "قديمة", graph: JSON.stringify({ nodes: [], edges: [] }), enabled: true } });
-  expect((await page.request.put(`/api/automations/${auto.id}`, { data: { name: "تعديل" } })).status()).toBe(403);
-  expect((await page.request.put(`/api/automations/${auto.id}`, { data: { enabled: false } })).ok()).toBeTruthy();
-  expect((await page.request.put(`/api/automations/${auto.id}`, { data: { enabled: true } })).status()).toBe(403);
-  expect((await page.request.post(`/api/automations/${auto.id}/duplicate`)).status()).toBe(403);
-
   // the 4 automatic pushes: lock shown, switching one on is refused with the same message
   await page.goto("/dashboard/messages/auto-push");
   await expect(page.getByTestId("plan-lock-auto_push")).toContainText(lockedMessage("auto_push"));
@@ -161,9 +147,11 @@ test("Start plan: automatic pushes, custom push builder, automations and API are
   await page.goto("/dashboard/messages/custom-push");
   await expect(page.getByTestId("plan-lock-custom_push")).toBeVisible();
 
+  // round 16: the automation editor and the API-key page are gone; their old addresses land on real pages
+  await page.goto("/dashboard/automations");
+  await expect(page).toHaveURL(/\/dashboard\/messages\/auto-push/);
   await page.goto("/dashboard/settings/integrations");
-  await expect(page.getByTestId("plan-lock-api")).toContainText(lockedMessage("api"));
-  await expect(page.getByRole("button", { name: "تجديد" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
 });
 
 test("Start plan: the scanner-login limit names the plan to upgrade to", async ({ page }) => {

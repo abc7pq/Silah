@@ -503,7 +503,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
           <label className="lb">النص الكامل لسياسة الخصوصية</label>
           <EText multiline rows={4} value={s.privacyFullText} onChange={(v) => setS("privacyFullText", v)} err={err("settings.privacyFullText")} emoji={false} label="النص الكامل" maxLength={4000} />
         </Sec>
-        <Sec title="الموافقة على التسويق" right={<Tg on={s.marketingConsent} onChange={(v) => setS("marketingConsent", v)} label="الموافقة على التسويق" />} hint="خانة اختيارية لاستلام العروض (تكون محددة مسبقًا)." />
+        <Sec title="الموافقة على التسويق" right={<Tg on={s.marketingConsent} onChange={(v) => setS("marketingConsent", v)} label="الموافقة على التسويق" />} hint="خانة اختيارية لاستلام العروض، يحددها العميل بنفسه (تظهر فارغة كما يشترط نظام حماية البيانات الشخصية)." />
         <Sec title="زر «أضف إلى Google Wallet» لأندرويد" right={<Tg on={s.googleWalletBtn} onChange={(v) => setS("googleWalletBtn", v)} label="زر Google Wallet" />} />
         <Sec title="زر التثبيت على الشاشة الرئيسية" right={<Tg on={s.pwaBtn} onChange={(v) => setS("pwaBtn", v)} label="زر التثبيت" />} />
 

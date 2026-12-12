@@ -130,16 +130,18 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Settings → RFM: 9 segments with frequency / recency ranges (used by pills, segments and the dashboard)
 
 ## 8. Messages
-- [x] Sub-tabs: البريد الوارد | الحملات البريدية | إرسال إشعار | أتمتة الإشعارات | إشعارات مخصصة; live lock-screen preview pane
+- [x] Sub-tabs: إرسال إشعار | أتمتة الإشعارات | إشعارات مخصصة; live lock-screen preview pane (round 16 removed البريد الوارد and الحملات)
 - [x] Send push: card, all customers or a segment rule builder with a live "سيستلم N عميل" count, schedule, placeholders, inactive-card alert, history (log-only, one row per recipient)
 - [x] Push automation per card: "تعطيل الكل"; feedback request (1 h), next-visit reminder (28 d), birthday (2 d, warns when there is no date-of-birth field), referral reminder, 9 RFM blocks; our own Arabic defaults
 - [x] Custom auto-push: 13 triggers, number + unit + before/after, thresholds, segment, cards multiselect, saved list
 - [x] "تشغيل الآن (اختبار)" evaluator (`src/lib/pushRules.ts`) + send-log panel
-- [x] Mailings: create disabled with a reason until a provider is connected; tiles; orange banner → connect a test provider; campaigns (log-only); table
-- [x] Inbox: folders with counters, list + reading pane, star / read / reply (log-only email)
+- [removed, round 16] Mailings (SMS / e-mail campaigns with a fake test provider) and the inbox (nothing could arrive): both only pretended to send
 - [~] RFM "segment change" time is estimated (no segment history kept); "status upgrade" has no event source (no tiers)
 
 ## 9. Automations
+
+**Round 16: the editor, its list, its API and the default «توصيل البطاقة» flow were removed** (every merchant-visible part was log-only e-mail / SMS or a trigger that never fired). The engine below is kept for a later decision; the push pages cover what it really did.
+
 - [x] List: create (name or import JSON), status pills, edit / run / duplicate / share / delete, search, pager
 - [x] React Flow editor: dotted canvas, zoom, minimap, name, undo/redo, autosave, run, history panel, red "configure" banner
 - [x] 20 triggers (incl. inbound webhook URL `/api/automations/hook/{id}?token=…`, token checked server-side), 10 actions (wait, condition yes/no, email, SMS, push, accrue, redeem, HTTP, Meta, change expiry)
@@ -152,7 +154,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Locations: geo-push badge, plan quota, add form (active, name, address search, lat/lng, Leaflet map with draggable pin + radius 50–1000 m, card chips, message), edit / delete / toggle, lock-screen preview "على iPhone فقط"
 - [x] Geo-push on iPhone through the Apple pass (`locations` + `relevantText` from the card's assigned locations); not available on Google Wallet or the web card
 - [x] Managers: scanner-app link, CSV report, add / edit modal (phone, password eye, repeat, location, notes, log-only access email), status toggle, delete, search, sort, pager
-- [x] Settings: plan and subscription (status, subscribe request, activation code; no self-service plan switch since round 13), personal, integrations (API key), services (connect test providers), webhooks (add, toggle, events, log-only "send test"), RFM, notifications
+- [x] Settings: plan and subscription (status, subscribe request, activation code; no self-service plan switch since round 13), personal, wallets, RFM. Round 16 removed integrations (API key with no API), services (test connect), webhooks (events never sent) and notifications (nothing read them), plus the ignored personal fields (country, language, time zone, currency, date format)
 - [~] Payments: none online; manual activation by the owner (round 13); account self-delete, avatar upload and the integrations apps table are marked "قريباً"
 - [~] Public REST API: an API key is shown, but no endpoints are documented yet
 
@@ -164,7 +166,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 ## 12. Verification
 - [x] `npx tsc --noEmit` clean
 - [x] Smoke run over 54 routes (round 6; landing, auth, every dashboard page, builder steps, poster, kit, customer profile tabs, automation editor, `/join`, `/app`, details, push, redirects, scanner): all HTTP 200, **0 console errors**, no undefined/NaN text
-- [x] End-to-end: signup → template card → activate → issue → scanner adds stamps → card updates live → dashboard counts; issuing fires the "توصيل البطاقة" automation (log-only email + SMS)
+- [x] End-to-end: signup → template card → activate → issue → scanner adds stamps → card updates live → dashboard counts (round 16: no default automation any more)
 - [x] Playwright screenshots in `compare/silah/` (named like `reference/screens/*.jpg`, plus `x-*`, `m-*`, `landing-*`); `COMPARISON.md` + `compare/index.html`
 - [x] `npm run build`: every round ends with a passing side build (`NEXT_DIST_DIR=… SCHEDULER_DISABLED=1 npx next build`, see each `CHANGES-ROUND*.md`); note that a side build skips type checking (`ignoreBuildErrors` when `NEXT_DIST_DIR` is set), which is why `npx tsc --noEmit` is run separately
 

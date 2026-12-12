@@ -136,7 +136,7 @@ function PermissionsField({ value, onChange, enabled }: { value: PermissionKey[]
   );
 }
 
-function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { initial: ManagerInput; locations: { id: string; name: string }[]; staffRoles: boolean; onClose: () => void; onSaved: (msg: string) => void }) {
+function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { initial: ManagerInput; locations: { id: string; name: string }[]; staffRoles: boolean; onClose: () => void; onSaved: (msg: string, invite?: { text: string; phone: string }) => void }) {
   const [f, setF] = useState<ManagerInput>(initial);
   const [err, setErr] = useState<{ msg: string; field?: keyof ManagerInput } | null>(null);
   const [pending, start] = useTransition();
@@ -158,7 +158,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
     start(async () => {
       const r = await saveManager(staffRoles ? f : { ...f, permissions: undefined });
       if (!r.ok) return setErr({ msg: r.error, field: r.field });
-      onSaved(`${editing ? "تم حفظ التعديلات" : "تمت إضافة الموظف"}${r.emailed ? " — وسُجّل بريد بيانات الدخول في سجل الإرسال." : "."}`);
+      onSaved(editing ? "تم حفظ التعديلات." : "تمت إضافة الموظف.", r.invite ? { text: r.invite, phone: r.phone ?? "" } : undefined);
     });
   }
 
@@ -204,13 +204,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
           </div>
         </div>
         <PermissionsField value={f.permissions ?? ALL_PERMISSIONS} onChange={(v) => set("permissions", ALL_PERMISSIONS.filter((k) => v.includes(k)))} enabled={staffRoles} />
-        <button type="button" role="switch" aria-checked={f.sendEmail} onClick={() => set("sendEmail", !f.sendEmail)} className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5 text-start text-sm">
-          <span>
-            إرسال بيانات الدخول بالبريد
-            <span className="block text-[11px] text-mut">يُسجَّل بريد برابط الماسح وبريد الدخول في سجل الإرسال، بدون كلمة المرور.</span>
-          </span>
-          <span className={`tg ${f.sendEmail ? "on" : ""}`} />
-        </button>
+        {!editing && <p className="mt-4 text-xs text-mut">بعد الإضافة تظهر رسالة الدخول (رابط الماسح والبريد) لتنسخها أو ترسلها للموظف عبر واتساب. كلمة المرور لا تُرسل: أعطها للموظف بنفسك.</p>}
         {err && <p className="mt-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad" role="alert">{err.msg}</p>}
         <div className="mt-5 flex gap-2">
           <button disabled={pending} className="btn flex-1">{pending ? "جاري الحفظ…" : editing ? "حفظ" : "إضافة"}</button>
@@ -221,7 +215,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
   );
 }
 
-const BLANK: ManagerInput = { name: "", email: "", phone: "", password: "", password2: "", locationId: "", notes: "", sendEmail: false, permissions: [...ALL_PERMISSIONS] };
+const BLANK: ManagerInput = { name: "", email: "", phone: "", password: "", password2: "", locationId: "", notes: "", permissions: [...ALL_PERMISSIONS] };
 
 export function ManagersClient({ rows, locations, limit, staffRoles = false }: { rows: MgrRow[]; locations: { id: string; name: string }[]; limit: number; staffRoles?: boolean }) {
   const router = useRouter();
@@ -232,6 +226,8 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
   const [size, setSize] = useState(10);
   const [page, setPage] = useState(1);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [invite, setInvite] = useState<{ text: string; phone: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [report, setReport] = useState(false);
   const full = rows.length >= limit;
@@ -293,6 +289,19 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
       </div>
       {report && <ReportDialog onClose={() => setReport(false)} />}
       {msg && <div className={`mb-3 rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`} role="status">{msg.text}</div>}
+      {invite && (
+        <div className="box mb-3" data-testid="staff-invite">
+          <div className="flex items-center justify-between gap-2">
+            <b className="text-sm">أرسل رسالة الدخول للموظف</b>
+            <button type="button" onClick={() => setInvite(null)} className="chip p-1.5" aria-label="إغلاق"><Icon name="x" size={14} /></button>
+          </div>
+          <p className="mt-2 whitespace-pre-line rounded-lg bg-canvas px-3 py-2 text-sm leading-7" dir="auto">{invite.text}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn btn-white" onClick={() => navigator.clipboard?.writeText(invite.text).then(() => setCopied(true), () => null)}>{copied ? "تم النسخ" : "نسخ الرسالة"}</button>
+            <a className="btn" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${invite.phone.replace(/\D/g, "")}?text=${encodeURIComponent(invite.text)}`}>إرسال عبر واتساب</a>
+          </div>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <EmptyState
@@ -354,7 +363,7 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
                 <td>
                   <span className="flex gap-1.5">
                     <button
-                      onClick={() => { setMsg(null); setModal({ id: r.id, name: r.name, email: r.email, phone: formatPhone(r.phone), password: "", password2: "", locationId: r.locationId ?? "", notes: r.notes, sendEmail: false, permissions: [...r.permissions] }); }}
+                      onClick={() => { setMsg(null); setModal({ id: r.id, name: r.name, email: r.email, phone: formatPhone(r.phone), password: "", password2: "", locationId: r.locationId ?? "", notes: r.notes, permissions: [...r.permissions] }); }}
                       className="chip p-1.5"
                       title="تعديل"
                       aria-label={`تعديل ${r.name}`}
@@ -391,9 +400,11 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
           locations={locations}
           staffRoles={staffRoles}
           onClose={() => setModal(null)}
-          onSaved={(t) => {
+          onSaved={(t, inv) => {
             setModal(null);
             setMsg({ ok: true, text: t });
+            setInvite(inv ?? null);
+            setCopied(false);
             router.refresh();
           }}
         />

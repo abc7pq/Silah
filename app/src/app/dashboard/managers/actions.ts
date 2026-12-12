@@ -7,7 +7,6 @@ import { db } from "@/lib/db";
 import { requireMerchant, hashPassword } from "@/lib/auth";
 import { checkLimit, hasFeature } from "@/lib/limits";
 import { ALL_PERMISSIONS, serializePermissions, type PermissionKey } from "@/lib/permissions";
-import { logSend } from "@/lib/outbox";
 import { origin } from "@/lib/origin";
 import { storedPhone } from "@/lib/phone";
 
@@ -20,12 +19,11 @@ export type ManagerInput = {
   password2: string;
   locationId: string;
   notes: string;
-  sendEmail: boolean;
   /** Business plan («صلاحيات مخصصة لكل موظف»); ignored on other plans, where every manager has every permission. */
   permissions?: PermissionKey[];
 };
 
-export type MgrResult = { ok: true; id: string; emailed?: boolean } | { ok: false; error: string; field?: keyof ManagerInput };
+export type MgrResult = { ok: true; id: string; invite?: string; phone?: string } | { ok: false; error: string; field?: keyof ManagerInput };
 
 export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   const m = await requireMerchant();
@@ -77,21 +75,13 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
     throw e;
   }
 
-  let emailed = false;
-  if (input.sendEmail) {
-    const url = `${await origin()}/scanner`;
-    await logSend({
-      merchantId: m.id,
-      channel: "email",
-      to: email,
-      subject: `بيانات الدخول إلى تطبيق الماسح — ${m.companyName || "صِلة"}`,
-      body: `مرحبًا ${name}،\nأضافك ${m.companyName || "صاحب النشاط"} كموظف في تطبيق الماسح.\nرابط التطبيق: ${url}\nالبريد: ${email}\nكلمة المرور: يزوّدك بها صاحب النشاط مباشرة (لا نرسلها بالبريد).`,
-      source: `manager:${id}`,
-    });
-    emailed = true;
-  }
+  // round 16: no e-mail is pretended any more; a new staff member's login message comes back for the owner to copy or
+  // send on WhatsApp (the password is never in it: the owner tells it in person)
+  const invite = isNew
+    ? `مرحبًا ${name}، أضافك ${m.companyName || "صاحب النشاط"} موظفًا في ماسح صِلة.\nافتح: ${await origin()}/scanner\nالبريد: ${email}\nكلمة المرور: يعطيك إياها صاحب النشاط.`
+    : undefined;
   revalidatePath("/dashboard/managers");
-  return { ok: true, id, emailed };
+  return { ok: true, id, invite, phone: stored };
 }
 
 export async function setManagerActive(id: string, active: boolean): Promise<MgrResult> {

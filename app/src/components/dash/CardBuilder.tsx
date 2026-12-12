@@ -104,6 +104,8 @@ export function CardBuilder({
   const stepErrors = useCallback((st: BuilderStep) => Object.entries(errors).filter(([p]) => errorStep(p) === st), [errors]);
   // an existing card opens with every step that already validates marked as done (sea)
   const openedDone = useRef(false);
+  // round 16: a second «متابعة» or tab click while the first draft is still being created must not create another card
+  const creating = useRef(false);
   useEffect(() => {
     if (!initialId || openedDone.current) return;
     openedDone.current = true;
@@ -196,7 +198,13 @@ export function CardBuilder({
     if (next === step) return;
     let id = cardId;
     if (!id) {
-      id = await createDraft(next);
+      if (creating.current) return;
+      creating.current = true;
+      try {
+        id = await createDraft(next);
+      } finally {
+        creating.current = false;
+      }
       if (!id) return;
       setDone((d) => new Set(d).add("type"));
     } else window.history.replaceState(null, "", `/dashboard/cards/${id}/edit?step=${next}`);

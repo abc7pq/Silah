@@ -4,7 +4,6 @@ import { passwordProblem } from "@/lib/passwordPolicy";
 import { db } from "@/lib/db";
 import { hashPassword, loginMerchant } from "@/lib/auth";
 import { TRIAL_DAYS, TRIAL_PLAN } from "@/config/plans";
-import { defaultDeliveryGraph, validateGraph } from "@/lib/automations";
 import { hitIp, tooMany } from "@/lib/rateLimit";
 import { POLICY_VERSION } from "@/lib/consent";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
@@ -37,8 +36,6 @@ export async function POST(req: Request) {
   // the Terms and the privacy policy must be accepted (checkbox on /signup); the time and text version are recorded
   if (b.acceptTerms !== true && b.acceptTerms !== "on" && b.acceptTerms !== "true")
     return NextResponse.json({ error: "يجب الموافقة على الشروط والأحكام وسياسة الخصوصية لإنشاء الحساب", field: "acceptTerms" }, { status: 400 });
-  const delivery = defaultDeliveryGraph();
-  const deliveryCheck = validateGraph(delivery);
   if (await db.merchant.findUnique({ where: { email } }))
     return NextResponse.json({ error: "هذا البريد مسجّل مسبقًا، سجّل الدخول" }, { status: 409 });
   let m;
@@ -57,8 +54,7 @@ export async function POST(req: Request) {
         apiKey: "sk_" + randomBytes(12).toString("hex"),
         termsAcceptedAt: new Date(),
         termsVersion: POLICY_VERSION,
-        // default "Card Delivery" flow (see src/lib/automations.ts)
-        automations: { create: { name: "توصيل البطاقة", graph: JSON.stringify(delivery), triggers: deliveryCheck.triggers, status: deliveryCheck.status } },
+        // no default automation (round 16): the old «توصيل البطاقة» flow was only e-mail / SMS steps, which are log-only
       },
     });
   } catch (e) {

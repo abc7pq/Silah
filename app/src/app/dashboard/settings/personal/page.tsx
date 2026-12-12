@@ -30,11 +30,7 @@ export default async function Personal({ searchParams }: { searchParams: Promise
             <div><label className="lb" htmlFor="pf-4">فئة النشاط</label><select id="pf-4" name="businessType" defaultValue={m.businessType} className="inp"><option value="">—</option>{BUSINESS_TYPES.map((b) => <option key={b}>{b}</option>)}</select></div>
             <div><label className="lb" htmlFor="pf-5">البريد *</label><input id="pf-5" disabled defaultValue={m.email} className="inp en text-end" dir="ltr" aria-describedby="pf-5-why" /><p id="pf-5-why" className="mt-1 text-[11px] text-mut">البريد هو اسم الدخول ولا يمكن تغييره من هنا — تواصل مع الدعم لتغييره.</p></div>
             <div><label className="lb" htmlFor="pf-6">الجوال <span className="font-normal text-mut">(للتواصل معك)</span></label><input id="pf-6" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={formatPhone(m.phone)} placeholder="05X XXX XXXX" className="inp en text-end" dir="ltr" /></div>
-            <div><label className="lb" htmlFor="pf-7">الدولة</label><select id="pf-7" name="country" defaultValue={p.country || "السعودية"} className="inp"><option>السعودية</option><option>الإمارات</option><option>الكويت</option><option>البحرين</option><option>قطر</option><option>عُمان</option></select></div>
-            <div><label className="lb" htmlFor="pf-8">اللغة</label><select id="pf-8" name="language" defaultValue={p.language || "العربية"} className="inp"><option>العربية</option><option disabled>English (قريبًا)</option></select></div>
-            <div><label className="lb" htmlFor="pf-9">المنطقة الزمنية</label><select id="pf-9" name="timezone" defaultValue={p.timezone || "الرياض"} className="inp"><option>الرياض</option><option>دبي</option></select></div>
-            <div><label className="lb" htmlFor="pf-10">العملة</label><select id="pf-10" name="currency" defaultValue={p.currency || "ريال سعودي"} className="inp"><option>ريال سعودي</option><option>درهم إماراتي</option></select></div>
-            <div><label className="lb" htmlFor="pf-11">صيغة التاريخ</label><select id="pf-11" name="dateFormat" defaultValue={p.dateFormat || "DD/MM/YYYY"} className="inp en"><option>DD/MM/YYYY</option><option>YYYY-MM-DD</option></select></div>
+            {/* round 16: country, language, time zone, currency and date format were saved but nothing used them */}
           </div>
           <h2 className="h2 mt-5">تغيير كلمة المرور</h2>
           <div className="grid gap-2.5 md:grid-cols-3">

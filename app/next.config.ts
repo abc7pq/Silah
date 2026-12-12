@@ -53,9 +53,24 @@ const nextConfig: NextConfig = {
   },
   // Short paths people type by hand land on the dashboard section instead of a 404.
   async redirects() {
-    const sections = ["cards", "customers", "messages", "automations", "locations", "managers", "settings"];
+    const sections = ["cards", "customers", "locations", "managers", "settings"];
+    // Round 16 removed pages that only pretended to work (inbox, campaigns, automations editor, services, webhooks,
+    // integrations, notification settings, card settings): their old addresses land on the closest real page.
+    const removed: [string, string][] = [
+      ["/dashboard/messages", "/dashboard/messages/push"],
+      ["/dashboard/messages/campaigns", "/dashboard/messages/push"],
+      ["/dashboard/automations/:path*", "/dashboard/messages/auto-push"],
+      ["/dashboard/settings/integrations", "/dashboard/settings"],
+      ["/dashboard/settings/services", "/dashboard/settings"],
+      ["/dashboard/settings/webhooks", "/dashboard/settings"],
+      ["/dashboard/settings/notifications", "/dashboard/settings/personal"],
+      ["/dashboard/cards/settings", "/dashboard/cards"],
+    ];
     return [
       ...sections.map((s) => ({ source: `/${s}`, destination: `/dashboard/${s}`, permanent: false })),
+      { source: "/messages", destination: "/dashboard/messages/push", permanent: false },
+      { source: "/automations", destination: "/dashboard/messages/auto-push", permanent: false },
+      ...removed.map(([source, destination]) => ({ source, destination, permanent: false })),
       { source: "/templates", destination: "/dashboard/cards/templates", permanent: false },
       { source: "/dashboard/templates", destination: "/dashboard/cards/templates", permanent: false },
     ];

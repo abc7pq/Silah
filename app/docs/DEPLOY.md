@@ -192,9 +192,10 @@ cd /opt/silah/repo/app
 sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; set +a; npm run -s test:unit'
 # a development server on :3101 for Playwright, beside the live service: own build folder, scheduler off, throw-away
 # wallet credentials (never written to .env.local), and the test origin as the public URL so links and the offline
-# cache match what the tests expect
+# cache match what the tests expect; Telegram unset so test leads, subscribe requests and
+# password resets never alert the owner
 sudo -u silah -H bash -c 'npx tsx scripts/wallet-dev-keys.ts > /tmp/wallet-dev.env; chmod 600 /tmp/wallet-dev.env'
-sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101 APP_URL=http://127.0.0.1:3101 NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1; nohup npx next dev -p 3101 -H 127.0.0.1 > /tmp/dev3101.log 2>&1 &'
+sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; unset TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101 APP_URL=http://127.0.0.1:3101 NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1; nohup npx next dev -p 3101 -H 127.0.0.1 > /tmp/dev3101.log 2>&1 &'
 # the desktop suite on Playwright's own Chromium (Google Chrome has no arm64 Linux build): first time,
 # `npx playwright install-deps chromium` as root and `sudo -u silah -H npx playwright install chromium`
 sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; export E2E_BASE_URL=http://127.0.0.1:3101 E2E_CHANNEL=chromium NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101; npx playwright test tests/e2e --project=desktop --trace off'

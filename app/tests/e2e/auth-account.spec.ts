@@ -85,11 +85,8 @@ test("password reset: generic answer, single-use hashed token, new password, old
   const known = await (await page.request.post("/api/auth/forgot", { data: { email: o.email } })).json();
   const unknown = await (await page.request.post("/api/auth/forgot", { data: { email: uniqueEmail("nobody") } })).json();
   expect(known.message).toBe(unknown.message);
-  // the route creates the real token after answering (after()) and retires the merchant's earlier unused tokens as it
-  // does so: wait for that row before inserting the test's own, or the deferred retirement swallows it (round 9: a
-  // race only a 10 ms-away database exposed)
-  await expect.poll(() => db.authToken.count({ where: { merchantId: m.id, kind: "reset" } }), { timeout: 15_000 }).toBeGreaterThan(0);
-  // the link's token is never stored: create one here from a known raw value (as the e-mail would carry it)
+  // round 16: the request only alerts the owner (no e-mail provider); the owner's /admin link carries a token like this
+  // one (the raw value is never stored, only its hash)
   const raw = randomBytes(32).toString("base64url");
   await db.authToken.create({ data: { merchantId: m.id, kind: "reset", tokenHash: createHash("sha256").update(raw).digest("hex"), expiresAt: new Date(Date.now() + 30 * 60e3) } });
   await page.goto("/login");

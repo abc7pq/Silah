@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 15**, small UX items from the QA report, 2026-12-08; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 16**, removed what only pretended to work, 2026-12-12; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -191,7 +191,7 @@ On the server (full; procedure in `app/docs/DEPLOY.md` › "Running the test sui
 - The desktop e2e suite against a private dev server on :3101:
   - start it with `NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1`, throw-away wallet keys in `/tmp/wallet-dev.env`,
     and `E2E_CHANNEL=chromium`;
-  - last full run: **85 passed / 0 failed / 2 skipped** (2026-12-08);
+  - last full run: **85 passed / 0 failed / 2 skipped** (2026-12-12, round 16);
   - afterwards kill the :3101 pid, delete `.next-review` and `/tmp/wallet-dev.env`, and confirm 0 `@silah.test`
     merchants.
 - Wallets: `npm run wallet:selftest` (46 checks) and `npm run wallet:preflight -- --live`.
@@ -248,6 +248,22 @@ backups all fine):
   voided through `voidWalletPasses`, 0 orphans). Production is back to the showcase merchant only: 3 customer cards,
   8 cards. The on-demand backup replaced the server's `silah-2026-12-12.sql.gz`; the PC keeps the 03:00 copy.
 - Bots sometimes send junk server-action requests ("Server Reference ID did not match"): harmless log errors.
+
+**Product review 2026-12-12 (waiting for the owner's decisions):** the owner said the app has too many features and
+some don't work. Full test + code inventory + market research → **`docs/PRODUCT-PLAN-2026-12.md`**: keep the core,
+remove what is fake (inbox, campaigns, services, webhooks, integrations, notification settings, flow editor…), simplify
+the builder, merge 5 push screens into 2, and replace the «تفعيل الإشعارات؟» pre-screen (owner wants notifications on
+without asking; browsers forbid it, wallets do it automatically). Test merchant `review-2026-12-12@silah.test` was
+deleted (0 left).
+
+**Round 16 (honesty) built and tested 2026-12-12, NOT committed or deployed yet:** fake screens removed (inbox,
+campaigns, services, webhooks, integrations, notification settings, card settings, flow editor and its API; old
+addresses redirect), honest texts for password reset (Telegram alert to the owner, who sends a reset link from
+`/admin`), duplicate phone and staff invite (copy / WhatsApp). Server: unit 9/9 files, e2e 85/0/2. Details:
+`docs/rounds/CHANGES-ROUND16.md`. Next step: owner says commit and deploy.
+
+**Owner direction 2026-12-12 (after round 16):** only real e-mail sign-up, 2FA and SMS codes via Twilio; no other new
+features. Critique and revised rounds 17–19 are in `docs/PRODUCT-PLAN-2026-12.md` §11; **5 decisions waiting** (§11.4).
 
 **Next topic the owner raised:** learning from some TikTok tutorial videos. They were asked to send the transcripts, a
 screenshot or one-line description of what each video shows, and why they picked it. When they arrive: compare with

@@ -33,7 +33,7 @@ export async function ScheduledPanel({ merchantId, take = 12 }: { merchantId: st
           <h2 className="h2">المهام المجدولة</h2>
           <p className="sub mt-0.5">
             {!DEV_TOOLS
-              ? "تُرسل الإشعارات المجدولة وتُستأنف الأتمتة تلقائيًا في موعدها."
+              ? "تُرسل الإشعارات المجدولة تلقائيًا في موعدها."
               : st.disabled
               ? "المجدول متوقف (SCHEDULER_DISABLED=1) — شغّل الدورة يدويًا."
               : st.running
@@ -49,7 +49,7 @@ export async function ScheduledPanel({ merchantId, take = 12 }: { merchantId: st
         )}
       </div>
       {items.length === 0 ? (
-        <div className="py-8 text-center text-sm text-mut">لا توجد مهام مجدولة حاليًا. الإشعارات المجدولة وانتظارات الأتمتة وإشعارات العروض تظهر هنا.</div>
+        <div className="py-8 text-center text-sm text-mut">لا توجد مهام مجدولة حاليًا. الإشعارات المجدولة وإشعارات العروض تظهر هنا.</div>
       ) : (
         <ul className="divide-y divide-line">
           {items.map((i) => {

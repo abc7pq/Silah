@@ -147,11 +147,6 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
           </div>
         </Sec>
 
-        <Sec title="رابط بعد التثبيت" hint="يُفتح بعد إضافة البطاقة إلى Apple Wallet (اختياري).">
-          <input className={`inp en ${errCls(err("info.redirectUrl"))}`} value={i.redirectUrl} onChange={(e) => setI("redirectUrl", e.target.value)} placeholder="https://" aria-label="رابط بعد التثبيت" />
-          <Err msg={err("info.redirectUrl")} />
-        </Sec>
-
         <Sec title="الشروط والأحكام" req={i.termsEnabled} right={<Tg on={i.termsEnabled} onChange={(v) => setI("termsEnabled", v)} label="إظهار الشروط" />} hint="اكتب كل شرط في سطر مستقل — يُرقَّم تلقائيًا.">
           {i.termsEnabled && (
             <>

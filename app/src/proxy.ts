@@ -11,11 +11,11 @@ import { NextResponse, type NextRequest } from "next/server";
  * server-to-server, Playwright's page.request) send neither and pass: they carry no victim's cookies.
  *
  * Paths called by third parties with no browser cookie are left alone: the Apple Wallet web service and the Google
- * Wallet callback (/api/wallet/apple/*, /api/wallet/google/*), inbound automation webhooks (/api/automations/hook/*),
- * the scheduler tick (cron). /api/pass/* and /api/wallet/admin (dashboard session) are browser-called and stay guarded.
+ * Wallet callback (/api/wallet/apple/*, /api/wallet/google/*) and the scheduler tick (cron). (The inbound automation
+ * webhook /api/automations/hook/* went with the automation editor in round 16.) /api/pass/* and /api/wallet/admin (dashboard session) are browser-called and stay guarded.
  */
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-const EXEMPT = [/^\/api\/wallet\/(apple|google)\//,/^\/api\/automations\/hook\//, /^\/api\/scheduler\/tick$/];
+const EXEMPT = [/^\/api\/wallet\/(apple|google)\//, /^\/api\/scheduler\/tick$/];
 const PUBLIC_APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "").trim().replace(/\/+$/, "");
 
 function sameOrigin(req: NextRequest): boolean {

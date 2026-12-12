@@ -104,7 +104,7 @@ export type Info = {
   buttonsUnderCard: boolean;
   reviewLink: string;
   feedbackLinks: { kind: "google" | "maps" | "other"; url: string }[];
-  redirectUrl: string; // after install (Apple only)
+  redirectUrl: string; // unused since round 16 (kept so stored cards still parse)
   termsEnabled: boolean;
   terms: string; // one term per line, rendered auto-numbered
   termsUrl: string;
@@ -512,7 +512,7 @@ export function validateConfig(cfg: CardConfig): ValidationErrors {
   i.feedbackLinks.forEach((l, k) => {
     if (!isUrl(l.url)) e[`info.feedbackLinks.${k}.url`] = "رابط غير صحيح (https://…)";
   });
-  if (i.redirectUrl.trim() && !isUrl(i.redirectUrl)) e["info.redirectUrl"] = "رابط غير صحيح (https://…)";
+  // info.redirectUrl: no field since round 16 (nothing ever opened it), so it is not validated either
   if (i.termsUrl.trim() && !isUrl(i.termsUrl)) e["info.termsUrl"] = "رابط غير صحيح (https://…)";
   if (i.termsEnabled) req("info.terms", i.terms, "الشروط والأحكام");
   if (i.issuer.email.trim() && !isEmail(i.issuer.email)) e["info.issuer.email"] = "بريد غير صحيح";

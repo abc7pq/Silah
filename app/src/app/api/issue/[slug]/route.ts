@@ -84,8 +84,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
 
   // ---- returning customer: same phone already has this card ----
   // Privacy: typing a phone number must not reveal someone else's card (the serial is its bearer key). If this browser
-  // was issued / has opened that card (device cookie) we hand it back; otherwise the link goes to the phone by SMS
-  // (log-only in this build) and the page only says so, with the last 2 digits of the number.
+  // was issued / has opened that card (device cookie) we hand it back; otherwise the link is queued for the phone by SMS
+  // (log-only until a provider exists) and, since round 16, the page no longer claims it was sent: it points to the
+  // customer's own phone or the cashier's search instead.
   let customer = await db.customer.findUnique({ where: { merchantId_phone: { merchantId: card.merchantId, phone } } });
   // this device holds one of the customer's cards (issued or opened here, device cookie) → it is the customer.
   // Otherwise typing a phone number must not open or change the profile behind it, on this card or on another card
@@ -109,8 +110,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     return NextResponse.json(
       {
         error: sameCard
-          ? `رقم الجوال هذا مسجّل مسبقًا في هذه البطاقة. حفاظًا على خصوصيتك أرسلنا رابط بطاقتك في رسالة نصية إلى الرقم المنتهي بـ ${digits.slice(-2)}؛ افتح الرابط من جوالك لتظهر بطاقتك برصيدها الحالي.`
-          : `رقم الجوال هذا مسجّل لدى ${cfg.info.companyName || card.name} من قبل. حفاظًا على خصوصيتك أرسلنا رابط بطاقتك الجديدة في رسالة نصية إلى الرقم المنتهي بـ ${digits.slice(-2)}؛ افتح الرابط من جوالك.`,
+          ? `رقم الجوال هذا مسجّل مسبقًا في هذه البطاقة. حفاظًا على خصوصيتك لا نعرض البطاقة هنا: افتحها من الجوال الذي أُضيفت إليه (المحفظة أو رابط البطاقة)، أو اطلب من الموظف عند الدفع البحث برقم جوالك.`
+          : `رقم الجوال هذا مسجّل لدى ${cfg.info.companyName || card.name} من قبل، وأُضيفت البطاقة الجديدة إلى حسابك. حفاظًا على خصوصيتك لا نعرضها هنا: اطلب من الموظف عند الدفع البحث برقم جوالك، أو افتحها من الجوال الذي تستخدمه مع بطاقتك السابقة.`,
         duplicate: true,
         sent: !recent,
         last2: digits.slice(-2),

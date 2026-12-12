@@ -9,10 +9,8 @@
 import { revalidatePath } from "next/cache";
 import { passwordProblem } from "@/lib/passwordPolicy";
 import { redirect } from "next/navigation";
-import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword, verifyPassword, refreshMerchantSession } from "@/lib/auth";
-import { hasFeature } from "@/lib/limits";
 import { storedPhone } from "@/lib/phone";
 import { cleanBusinessType } from "@/config/cardTypes";
 
@@ -115,7 +113,7 @@ export async function savePersonal(fd: FormData) {
   const updated = await db.merchant.update({ where: { id: m.id }, data, select: { sessionVersion: true } });
   if (pw) await refreshMerchantSession(m.id, updated.sessionVersion);
   await mergeSettings(m.id, {
-    personal: { lastName: str(fd, "lastName"), dateFormat: str(fd, "dateFormat"), country: str(fd, "country"), language: str(fd, "language"), timezone: str(fd, "timezone"), currency: str(fd, "currency") },
+    personal: { lastName: str(fd, "lastName") },
   });
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard/settings/personal?saved=1");
@@ -123,11 +121,3 @@ export async function savePersonal(fd: FormData) {
 
 // Plans are no longer switched by the merchant (that let anyone take any plan for free): the merchant sends a
 // subscribe request and the platform owner activates the account (src/app/billing/actions.ts, lib/subscriptions.ts).
-
-export async function regenerateApiKey() {
-  const m = await requireMerchant();
-  // «واجهة API» is a Business feature: no key changes on other plans (the page shows the lock)
-  if (!hasFeature(m, "api")) redirect("/dashboard/settings/integrations?locked=api");
-  await db.merchant.update({ where: { id: m.id }, data: { apiKey: "sk_" + randomBytes(12).toString("hex") } });
-  revalidatePath("/dashboard/settings/integrations");
-}

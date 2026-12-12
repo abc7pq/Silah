@@ -3,11 +3,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
 import { requireFeature } from "@/lib/limits";
-import { logSend, fillTemplate } from "@/lib/outbox";
-import { origin } from "@/lib/origin";
-import { audienceRows, cleanRules, recipientVars } from "@/components/messages/audience";
+import { audienceRows, cleanRules } from "@/components/messages/audience";
 import { enqueuePushFanOut, enqueueRuleSends, tick } from "@/lib/scheduler";
-import { parseSettings, providersOf, type Channel } from "@/components/messages/providers";
 import { fixTanween } from "@/lib/cardModel";
 import { DEV_TOOLS } from "@/components/ui/devTools";
 
@@ -28,12 +25,9 @@ function unknownVarsError(message: string): string | null {
   return bad.length ? `متغيرات غير معروفة: ${bad.map((b) => `{${b}}`).join("، ")}. احذفها أو اختر من «إدراج متغير»، وإلا ظهرت كما هي للعميل.` : null;
 }
 
-/** Campaign fan-out (email/SMS, log-only): one OutboxLog row per recipient, capped; above the cap one summary row carries the remaining count. */
-const LOG_CAP = 200;
-
 const P = "/dashboard/messages";
 const revalidateAll = () => {
-  for (const p of ["", "/push", "/auto-push", "/custom-push", "/campaigns"]) revalidatePath(P + p);
+  for (const p of ["/push", "/auto-push", "/custom-push"]) revalidatePath(P + p);
 };
 
 /* ================================================================ Send push */
@@ -197,108 +191,4 @@ export async function runRulesNow(): Promise<ActionResult> {
 
 function plural(n: number, one: string, two: string, few: string, many: string) {
   return n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`;
-}
-
-/* ================================================================ Mailings */
-export async function connectProvider(input: { kind: Channel; sender: string }): Promise<ActionResult> {
-  const m = await requireMerchant();
-  const kind: Channel = input.kind === "email" ? "email" : "sms";
-  const sender = String(input.sender ?? "").trim().slice(0, 60);
-  if (!sender) return fail(kind === "sms" ? "اكتب اسم المرسل الذي يظهر في الرسائل." : "اكتب بريد المرسل.");
-  if (kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender)) return fail("بريد المرسل غير صالح.");
-  if (kind === "sms" && !/^[A-Za-z0-9 .-]{3,11}$/.test(sender)) return fail("اسم مرسل SMS من 3 إلى 11 حرفًا لاتينيًا أو رقمًا.");
-  // re-read right before writing so we never clobber settings saved by another page
-  const fresh = await db.merchant.findUniqueOrThrow({ where: { id: m.id }, select: { settings: true } });
-  const s = parseSettings(fresh.settings);
-  const services = { ...((s.services as Record<string, unknown>) ?? {}) };
-  services[`test_${kind}`] = { connected: true, kind, test: true, sender, balance: kind === "sms" ? 500 : 1000, connectedAt: new Date().toISOString() };
-  await db.merchant.update({ where: { id: m.id }, data: { settings: JSON.stringify({ ...s, services }) } });
-  revalidatePath(P + "/campaigns");
-  return ok(kind === "sms" ? "تم ربط مزود SMS التجريبي." : "تم ربط مزود البريد التجريبي.");
-}
-
-export async function disconnectProvider(kind: Channel): Promise<ActionResult> {
-  const m = await requireMerchant();
-  const fresh = await db.merchant.findUniqueOrThrow({ where: { id: m.id }, select: { settings: true } });
-  const s = parseSettings(fresh.settings);
-  const services = { ...((s.services as Record<string, unknown>) ?? {}) };
-  delete services[`test_${kind === "email" ? "email" : "sms"}`];
-  await db.merchant.update({ where: { id: m.id }, data: { settings: JSON.stringify({ ...s, services }) } });
-  revalidatePath(P + "/campaigns");
-  return ok("تم فصل المزود التجريبي.");
-}
-
-export async function createCampaign(input: { name: string; channel: Channel; rules: unknown; subject?: string; message: string }): Promise<ActionResult> {
-  const m = await requireMerchant();
-  const channel: Channel = input.channel === "email" ? "email" : "sms";
-  const prov = providersOf(m.settings)[channel];
-  if (!prov) return fail(channel === "sms" ? "اربط مزود SMS أولا." : "اربط مزود بريد أولا.");
-  const name = clean(input.name).slice(0, 80);
-  if (!name) return fail("اكتب اسم الحملة.");
-  const message = clean(input.message);
-  if (!message) return fail("اكتب نص الحملة.");
-  if (channel === "sms" && message.length > 480) return fail("رسالة SMS أطول من 480 حرفًا.");
-  const campaignVars = unknownVarsError(`${input.subject ?? ""} ${message}`);
-  if (campaignVars) return fail(campaignVars);
-  const subject = clean(input.subject).slice(0, 120);
-  if (channel === "email" && !subject) return fail("اكتب عنوان البريد.");
-  const rows = await audienceRows(m.id, cleanRules(input.rules), channel);
-  if (rows.length === 0) return fail("لا يوجد عملاء مطابقون وموافقون على الرسائل التسويقية لهذه القناة.");
-  if (prov.balance !== null && prov.balance < rows.length) return fail(`الرصيد (${prov.balance}) لا يكفي للإرسال إلى ${plural(rows.length, "مستلم واحد", "مستلمَين", "مستلمين", "مستلمًا")}.`);
-  const c = await db.campaign.create({ data: { merchantId: m.id, name, channel, recipients: rows.length, status: "sent" } });
-  const base = await origin();
-  for (const r of rows.slice(0, LOG_CAP)) {
-    await logSend({
-      merchantId: m.id, channel, to: channel === "email" ? r.email : r.phone, subject: channel === "email" ? subject : `حملة: ${name}`,
-      body: fillTemplate(message, recipientVars(r, m.companyName, "", base)), source: `campaign:${c.id}`,
-    });
-  }
-  if (rows.length > LOG_CAP) await logSend({ merchantId: m.id, channel, to: `+${rows.length - LOG_CAP}`, subject: `حملة: ${name} (ملخص)`, body: message, source: `campaign:${c.id}` });
-  if (prov.balance !== null) {
-    const fresh = await db.merchant.findUniqueOrThrow({ where: { id: m.id }, select: { settings: true } });
-    const s = parseSettings(fresh.settings);
-    const services = { ...((s.services as Record<string, Record<string, unknown>>) ?? {}) };
-    if (services[prov.key]) services[prov.key] = { ...services[prov.key], balance: prov.balance - rows.length };
-    await db.merchant.update({ where: { id: m.id }, data: { settings: JSON.stringify({ ...s, services }) } });
-  }
-  revalidatePath(P + "/campaigns");
-  return ok(`أُرسلت الحملة «${name}» إلى ${plural(rows.length, "مستلم واحد", "مستلمَين", "مستلمين", "مستلمًا")} (سُجّلت في سجل الإرسال دون توصيل فعلي حتى ربط مزوّد حقيقي).`);
-}
-
-/* ================================================================ Inbox */
-async function ownMsg(id: string) {
-  const m = await requireMerchant();
-  const msg = await db.inboxMessage.findFirst({ where: { id, merchantId: m.id } });
-  return { m, msg };
-}
-
-export async function toggleStar(id: string): Promise<ActionResult> {
-  const { msg } = await ownMsg(id);
-  if (!msg) return fail("الرسالة غير موجودة.");
-  await db.inboxMessage.update({ where: { id }, data: { starred: !msg.starred } });
-  revalidatePath(P);
-  return ok(msg.starred ? "أُزيلت من المفضلة." : "أُضيفت إلى المفضلة.");
-}
-
-export async function setRead(id: string, read: boolean): Promise<ActionResult> {
-  const { msg } = await ownMsg(id);
-  if (!msg) return fail("الرسالة غير موجودة.");
-  if (msg.read !== read) await db.inboxMessage.update({ where: { id }, data: { read } });
-  revalidatePath(P);
-  return ok(read ? "عُلّمت الرسالة كمقروءة." : "عُلّمت الرسالة كغير مقروءة.");
-}
-
-export async function replyInbox(id: string, body: string): Promise<ActionResult> {
-  const { m, msg } = await ownMsg(id);
-  if (!msg) return fail("الرسالة غير موجودة.");
-  const text = clean(body);
-  if (!text) return fail("اكتب نص الرد.");
-  if (text.length > 2000) return fail("الرد طويل جدًا.");
-  const cu = msg.customerId ? await db.customer.findFirst({ where: { id: msg.customerId, merchantId: m.id } }) : null;
-  const subject = msg.subject ? (msg.subject.startsWith("رد:") ? msg.subject : `رد: ${msg.subject}`) : "رد على رسالتك";
-  await db.inboxMessage.create({ data: { merchantId: m.id, customerId: msg.customerId, direction: "out", subject, body: text, read: true } });
-  await db.inboxMessage.update({ where: { id }, data: { replied: true, read: true } });
-  await logSend({ merchantId: m.id, channel: "email", to: cu?.email || cu?.phone || "عميل", subject, body: text, source: `inbox:${id}` });
-  revalidatePath(P);
-  return ok("سُجّل الرد في سجل الإرسال.");
 }

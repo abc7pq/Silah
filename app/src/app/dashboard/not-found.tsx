@@ -5,8 +5,7 @@ import { Icon } from "@/components/Icon";
 const SECTIONS = [
   ["card", "/dashboard/cards", "البطاقات"],
   ["users", "/dashboard/customers", "العملاء"],
-  ["chat", "/dashboard/messages", "الرسائل"],
-  ["flow", "/dashboard/automations", "الأتمتة"],
+  ["chat", "/dashboard/messages/push", "الرسائل"],
   ["gear", "/dashboard/settings", "الإعدادات"],
 ] as const;
 

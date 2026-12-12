@@ -38,6 +38,7 @@ export async function OutboxPanel({ merchantId, channels, take = 12, title = "س
   const where = { merchantId, ...(channels ? { channel: { in: channels } } : {}) };
   const [rows, total] = await Promise.all([db.outboxLog.findMany({ where, orderBy: { createdAt: "desc" }, take }), db.outboxLog.count({ where })]);
   const now = new Date();
+  const pushOnly = !!channels && channels.every((c) => c === "push");
   return (
     <section className="box mt-3.5" data-testid="outbox-panel">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -46,9 +47,13 @@ export async function OutboxPanel({ merchantId, channels, take = 12, title = "س
           {total ? `أحدث ${Math.min(take, total)} من أصل ${total.toLocaleString("en-US")} في السجل` : ""}
         </span>
       </div>
-      <p className="sub mb-2 mt-0">الإشعارات تصل فعليًا إلى أجهزة العملاء الذين فعّلوا الإشعارات من بطاقتهم. أما رسائل البريد و <bdi>SMS</bdi> و <bdi>HTTP</bdi> و <bdi>Meta</bdi> فتُسجَّل هنا{DEV_TOOLS ? " فقط دون إرسال (نسخة التطوير)" : " ولا تُرسل قبل ربط مزوّد الإرسال"}.</p>
+      <p className="sub mb-2 mt-0">
+        الإشعارات تصل فعليًا إلى أجهزة العملاء الذين فعّلوا الإشعارات أو أضافوا البطاقة إلى المحفظة.
+        {/* round 16: the merchant pages show push only; other channels are log-only until a provider exists */}
+        {pushOnly ? null : <> أما رسائل البريد و <bdi>SMS</bdi> و <bdi>HTTP</bdi> و <bdi>Meta</bdi> فتُسجَّل هنا{DEV_TOOLS ? " فقط دون إرسال (نسخة التطوير)" : " ولا تُرسل قبل ربط مزوّد الإرسال"}.</>}
+      </p>
       {rows.length === 0 ? (
-        <div className="py-8 text-center text-sm text-mut">لا توجد رسائل مسجّلة بعد. تظهر هنا كل رسالة تُرسل من الإشعارات والأتمتة والحملات.</div>
+        <div className="py-8 text-center text-sm text-mut">لا توجد رسائل مسجّلة بعد. تظهر هنا كل رسالة تُرسل من الإشعارات اليدوية والتلقائية.</div>
       ) : (
         <ul className="divide-y divide-line">
           {rows.map((r) => {

@@ -133,7 +133,7 @@ test("a null / primitive body is a 400, never a 500; an empty object does not cr
     expect(r.status(), `body ${body}`).toBe(400);
   }
   const c = await card(page.request, { name: "بطاقة", type: "stamp" });
-  for (const path of [`/api/cards/${c.id}/status`, "/api/automations", "/api/onboarding", "/api/scheduler/tick", "/api/wallet/admin", `/api/cards/${c.id}/promotions`]) {
+  for (const path of [`/api/cards/${c.id}/status`, "/api/onboarding", "/api/scheduler/tick", "/api/wallet/admin", `/api/cards/${c.id}/promotions`]) {
     const r = await page.request.post(path, { data: "null", headers: json });
     expect(r.status(), path).toBeLessThan(500);
   }
@@ -149,9 +149,10 @@ test("a cross-site POST is refused by the proxy (403) while same-origin and no-O
   expect(String(((await evil.json()) as { error: string }).error)).toContain("موقع آخر");
   expect((await page.request.post("/api/cards", { data, headers: { origin: "null" } })).status()).toBe(403);
   expect((await page.request.post("/api/cards", { data, headers: { "sec-fetch-site": "cross-site" } })).status()).toBe(403);
-  // the same checks never touch GET, and the exempt third-party paths are not guarded (the webhook answers 401 for its token, not 403)
-  expect((await page.request.get("/api/automations", { headers: { origin: "https://evil.example" } })).status()).toBe(200);
-  expect((await page.request.post("/api/automations/hook/none", { data: {}, headers: { origin: "https://evil.example" } })).status()).toBe(401);
+  // the same checks never touch GET, and the exempt third-party paths are not guarded (Google's wallet callback answers
+  // for its own signature, never the proxy's 403)
+  expect((await page.request.get("/dashboard", { headers: { origin: "https://evil.example" } })).status()).toBe(200);
+  expect((await page.request.post("/api/wallet/google/callback", { data: {}, headers: { origin: "https://evil.example" } })).status()).not.toBe(403);
   // the browser's own origin passes
   const own = new URL(baseURL || "http://localhost:3000").origin;
   expect((await page.request.post("/api/cards", { data, headers: { origin: own } })).status()).toBe(200);

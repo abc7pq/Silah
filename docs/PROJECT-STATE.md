@@ -43,7 +43,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 
 | Real | Log-only / missing |
 | --- | --- |
-| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); outgoing webhooks and Meta conversions also log-only. **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy approved by the owner (2026-12-08), not lawyer-reviewed |
+| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); Meta conversions also log-only. Round 16 removed the screens that pretended to send (inbox, campaigns, services, webhooks, integrations, notification settings, flow editor). **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy approved by the owner (2026-12-08), not lawyer-reviewed |
 
 **Wallets**
 - **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. **Publishing
@@ -67,6 +67,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 8 Dec | 13 | Manual subscriptions (trial → request → owner activates by code or `/admin`), deployed. Server e2e 85/0/2 |
 | 8 Dec | 14 | Fixes from the owner's external QA report (marketing consent on every channel, masked card details, POST forms, card-API colours/images, webhook addresses, self-referral, Google install count, password rule and more). `docs/rounds/CHANGES-ROUND14.md`. Server e2e 84 + wallet rerun 1 / 0 failed / 2 skipped. Deployed 2026-12-08 (406f96a) |
 | 8 Dec | 15 | Small UX items from the QA report: join-form errors per field, birthday rule, landing mock = demo card, «لوحة التحكم» for signed-in visitors, phone at sign-up, staff phones, CSV Riyadh dates and import flags, location messages, unknown variables refused, scanner refusals 422, HSTS includeSubDomains. `docs/rounds/CHANGES-ROUND15.md`. Deployed 2026-12-08 (e2e 85/0/2) |
+| 12 Dec | 16 | Honesty round from the product review (`docs/PRODUCT-PLAN-2026-12.md`): removed inbox, campaigns, services, webhooks, integrations, notification and card settings, the flow editor and its API; honest reset / duplicate-phone / staff-invite texts; builder double-click guard. `docs/rounds/CHANGES-ROUND16.md`. Server unit 9/9, e2e 85/0/2. **Not deployed yet** |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -122,10 +123,11 @@ token valid 30 days; Prisma 7 upgrade pending.
    M1, M2, M5, M6, M7, M9 and L1-L11; lead notice once a channel exists.
 2. **Round 13, manual subscriptions → done 2026-12-08** (`docs/rounds/CHANGES-ROUND13.md`).
 3. **Rounds 14–15, fixes and UX items from the external QA report → done 2026-12-08** (`docs/rounds/CHANGES-ROUND14.md`; open items in its §3).
-4. **Round 16, providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
+4. **Round 16, honesty round → done in code 2026-12-12** (`docs/rounds/CHANGES-ROUND16.md`): fake screens removed, honest texts. **Rounds 17–18** are in `docs/PRODUCT-PLAN-2026-12.md`.
+5. **Providers** (after owner decisions): e-mail (reset, leads, staff invites), SMS/WhatsApp (card links),
    then e-mail verification (M6) and self-service deletion (M8).
-5. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
-6. **Safety net:** separate test database, e2e on every push, basic error alerts.
+6. **Before charging anyone:** payment provider + VAT invoices, contact/CR/VAT, legal review. (Google publishing approval: granted 2026-12-07.)
+7. **Safety net:** separate test database, e2e on every push, basic error alerts.
 
 ## 7. Decisions
 

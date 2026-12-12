@@ -73,8 +73,8 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 ## 04 Messages (5 references)
 | Gap | Plan | Status |
 | --- | --- | --- |
-| Inbox: two-pane with counters (v1 static) | `InboxMessage`, reply is log-only | ✅ |
-| Mailings: provider banner, disabled create until connected | Test provider connect, then campaigns are log-only | ✅ |
+| Inbox: two-pane with counters (v1 static) | Removed in round 16 (nothing could arrive) | ➖ |
+| Mailings: provider banner, disabled create until connected | Removed in round 16 (fake provider, log-only) | ➖ |
 | Send push: segment rule builder + live recipient count | `countSegment` API | ✅ |
 | Push automation per card: 4 presets + 9 RFM blocks, "disable all" | `AutoPushRule` preset config | ✅ |
 | Custom auto-push: 13 triggers, number + unit + before/after, cards multiselect | Custom rules + test evaluator | ✅ |
@@ -82,9 +82,7 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 ## 05 Automations (`05-automations.jpg` + tour)
 | Gap | Plan | Status |
 | --- | --- | --- |
-| Flow editor (v1 list only) | React Flow canvas, 20 triggers, 10 actions, node menu, required-field warnings, placeholders | ✅ |
-| Default "Card Delivery" flow | Arabic "توصيل البطاقة" graph with our own copy | ✅ |
-| Run / duplicate / share / delete | Test run (log-only sends), JSON share/import | ✅ |
+| Flow editor, default "Card Delivery" flow, run / duplicate / share | Removed in round 16 (log-only steps, 9 triggers that never fired); the push pages cover the real part | ➖ |
 
 ## 06 Locations (`06-locations.jpg`)
 | Gap | Plan | Status |
@@ -95,13 +93,13 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 ## 07 Managers (`07-managers.jpg`)
 | Gap | Plan | Status |
 | --- | --- | --- |
-| Add-manager modal (phone, password eye, repeat, send access email) | Modal; email is log-only | ✅ |
+| Add-manager modal (phone, password eye, repeat) | Round 16: the log-only access e-mail became a login message to copy or send on WhatsApp | ✅ |
 
 ## 08 Settings (`08-settings-plan.jpg`, `08-settings-rfm.jpg`, `08-settings-services.jpg`)
 | Gap | Plan | Status |
 | --- | --- | --- |
 | Payments / Buy | 🟡 No online payments by design (round 13): subscribe request → owner activates with a code or on `/admin` | 🟡 |
-| Services connect cards | Test-mode connect stored in settings; sends are log-only | ✅ |
+| Services connect cards | Removed in round 16 (only flipped a flag) | ➖ |
 | RFM 9 segments editor | Already in v1 | ✅ |
 
 ## Reference bugs to avoid (tour)

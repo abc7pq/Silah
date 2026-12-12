@@ -13,22 +13,19 @@ const RAIL = [
   ["home", "/dashboard", "لوحة التحكم", "home"],
   ["card", "/dashboard/cards", "البطاقات", "cards"],
   ["users", "/dashboard/customers", "العملاء", "customers"],
-  ["chat", "/dashboard/messages", "الرسائل", "messages"],
-  ["flow", "/dashboard/automations", "الأتمتة", "automations"],
+  ["chat", "/dashboard/messages/push", "الرسائل", "messages"],
   ["pin", "/dashboard/locations", "المواقع", "locations"],
   ["mgr", "/dashboard/managers", "الموظفون", "managers"],
   ["gear", "/dashboard/settings", "الإعدادات", "settings"],
 ] as const;
 
 const SECTIONS: { prefix: string; icon: string; tabs: [string, string][]; help?: string }[] = [
-  { prefix: "/dashboard/cards", icon: "card", tabs: [["بطاقاتي", "/dashboard/cards"], ["القوالب", "/dashboard/cards/templates"], ["العروض", "/dashboard/cards/promotions"], ["الإعدادات", "/dashboard/cards/settings"]] },
+  { prefix: "/dashboard/cards", icon: "card", tabs: [["بطاقاتي", "/dashboard/cards"], ["القوالب", "/dashboard/cards/templates"], ["العروض", "/dashboard/cards/promotions"]] },
   { prefix: "/dashboard/customers", icon: "users", help: "customers", tabs: [["العملاء", "/dashboard/customers"], ["التقييمات", "/dashboard/customers/feedback"]] },
   {
     prefix: "/dashboard/messages",
     icon: "chat",
     tabs: [
-      ["البريد الوارد", "/dashboard/messages"],
-      ["الحملات", "/dashboard/messages/campaigns"],
       ["إرسال إشعار", "/dashboard/messages/push"],
       ["أتمتة الإشعارات", "/dashboard/messages/auto-push"],
       ["إشعارات مخصصة", "/dashboard/messages/custom-push"],
@@ -40,18 +37,16 @@ const SECTIONS: { prefix: string; icon: string; tabs: [string, string][]; help?:
     tabs: [
       ["الباقة", "/dashboard/settings"],
       ["الإعدادات الشخصية", "/dashboard/settings/personal"],
-      ["التكاملات", "/dashboard/settings/integrations"],
       ["المحافظ الرقمية", "/dashboard/settings/wallets"],
-      ["الخدمات", "/dashboard/settings/services"],
-      ["Webhooks", "/dashboard/settings/webhooks"],
       ["RFM", "/dashboard/settings/rfm"],
-      ["الإشعارات", "/dashboard/settings/notifications"],
     ],
   },
 ];
 
 const isBuilder = (p: string) => /^\/dashboard\/cards\/(new|[^/]+\/edit)/.test(p);
-const railOn = (p: string, href: string) => (href === "/dashboard" ? p === "/dashboard" : p === href || p.startsWith(href + "/"));
+/** The messages rail item opens «إرسال إشعار» but stays lit on every /dashboard/messages/* tab (round 16: no inbox). */
+const railBase = (href: string) => (href.startsWith("/dashboard/messages/") ? "/dashboard/messages" : href);
+const railOn = (p: string, href: string) => (href === "/dashboard" ? p === "/dashboard" : p === railBase(href) || p.startsWith(railBase(href) + "/"));
 /** Short labels for the mobile bottom bar (8 items share 375px). */
 const SHORT: Record<string, string> = { "/dashboard": "الرئيسية" };
 
@@ -465,7 +460,6 @@ export function TopBar({
                 <Link href="/dashboard/settings" onClick={() => setMenu(null)} className="bd bd-am mt-1.5 lg:hidden">{planName}{trialDays !== null ? ` · المتبقي من التجربة: ${daysLeft(trialDays)}` : ""}</Link>
               </div>
               <Link href="/dashboard/settings/personal" className="block px-4 py-2.5 hover:bg-canvas">الإعدادات الشخصية</Link>
-              <Link href="/dashboard/settings/notifications" className="block px-4 py-2.5 hover:bg-canvas">إشعاراتي</Link>
               <Link href="/scanner" className="block px-4 py-2.5 hover:bg-canvas">تطبيق الماسح</Link>
               <div className="sm:hidden">
                 {/* phones: the card switcher and help move here from the header */}
