@@ -55,4 +55,5 @@ The re-sync showed Google refusing every **class** update with 400 «Invalid rev
 carry. Since the classes were approved (2026-12-07), changes to a card's shared design (name, colours, logo, texts on
 the class) never reached Google Wallet; customers' own passes (balance, barcode) kept updating. Fix in code: the PATCH
 sends `reviewStatus: "UNDER_REVIEW"` (Google's documented rule for updating an approved class; it stays usable and is
-approved again). **Waiting for the owner's go to deploy.**
+approved again). **Deployed 2026-12-12 (f93bc87)** on the owner's yes: the class PATCH now answers 200 and
+`wallet:google-status` still shows the class `approved`.

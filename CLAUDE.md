@@ -277,9 +277,9 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
    round 17C. **Round 17C** implements decisions 2–7 and the open items (`docs/rounds/CHANGES-ROUND17C.md`): server-side
    kiosk session, `CustomerCard.scanCode` in barcodes (the serial is the bearer key), `VoidedPass` for deleted Apple
    passes (30 days), the automation engine deleted, an optional purchase amount under «أضف ختمًا», plus smaller fixes.
-9. **Round 17C deployed 2026-12-12 (3adcaf9; e2e green after a test fix; passes re-synced).** One follow-up is in code
-   and not deployed yet: Google class updates had been refused since 2026-12-07 (PATCH must send
-   `reviewStatus: "UNDER_REVIEW"`, `lib/wallet/google.ts`); see `CHANGES-ROUND17C.md` §4. Older notes of that evening:
+9. **Round 17C deployed 2026-12-12 (3adcaf9; e2e green after a test fix; passes re-synced).** Follow-up **deployed** (f93bc87):
+   Google class updates had been refused since 2026-12-07; the PATCH now sends `reviewStatus: "UNDER_REVIEW"`
+   (`lib/wallet/google.ts`), Google answers 200 and the class stays `approved` (`CHANGES-ROUND17C.md` §4). Older notes of that evening:
 10. **State before the deploy (kept for reference), round 17C:**
    - The owner said **"Yes"** to: apply the migration, run the full server tests, deploy if they pass.
    - **Migration `20261212170000_scan_code_voided_pass` is ALREADY APPLIED to production** (3 cards got scan codes;
