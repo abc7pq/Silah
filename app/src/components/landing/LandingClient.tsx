@@ -9,6 +9,7 @@ import { PLAN, PLAN_INCLUDES, CURRENCY, TRIAL_DAYS, fmtPrice, yearlyPerMonth, ye
 import { LANDING_EVENT, openLanding, type LandingModal } from "./events";
 import { useDialog } from "./useDialog";
 import { AccountLinks } from "./AccountLinks";
+import { easeGradient } from "@/lib/easeGradient";
 
 /** The modals (and qrcode / tour illustrations) load on demand; see Modals.tsx. */
 const loadModals = () => import("./Modals");
@@ -350,11 +351,13 @@ export function FeatureCard({
           </div>
         </div>
         <div
-          className={`order-first flex justify-center overflow-hidden px-4 pt-4 md:pt-6 ${flip ? "md:order-1" : "md:order-2"} ${
-            bleed ? "items-end mask-fade-b md:px-6 md:pb-0 md:pt-8 md:[mask-image:none]" : "items-center pb-2 md:p-6"
+          className={`relative order-first flex justify-center overflow-hidden px-4 pt-4 md:pt-6 ${flip ? "md:order-1" : "md:order-2"} ${
+            bleed ? "items-end md:px-6 md:pb-0 md:pt-8" : "items-center pb-2 md:p-6"
           }`}
         >
           <div className={`reveal w-full max-md:-my-[39px] max-md:scale-[.74] ${demoDown ? "reveal-down" : ""}`}>{illo}</div>
+          {/* phones: the demo fades into the card (an eased overlay in the card colour, not a mask) */}
+          {bleed && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] md:hidden" style={{ background: easeGradient("to bottom", `color-mix(in oklch, ${tint} 0%, transparent)`, tint) }} />}
         </div>
       </article>
     </div>

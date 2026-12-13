@@ -43,8 +43,7 @@ body.landing-bg { --shadow-color: color-mix(in oklch, var(--lp-bg, #0E3B43) 35%,
 /* Slashed zero for numbers people read out and copy (card serials, codes). Readex Pro has no slashed zero, so these use
    Roboto Mono (layout.tsx), slashed by default; the extra selectors outrank .en / .hc .en, which set the face too. */
 .zero, .en.zero, .hc .en.zero { font-family: var(--font-mono), ui-monospace, monospace; font-feature-settings: "zero" 1; }
-/* Eased fades (no visible start / end edge): a mask that fades the bottom 18% out, and photo scrims. */
-.mask-fade-b { -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 1) 82%, rgb(0 0 0 / 0.738) 85.4%, rgb(0 0 0 / 0.541) 88.1%, rgb(0 0 0 / 0.382) 90.5%, rgb(0 0 0 / 0.278) 92.2%, rgb(0 0 0 / 0.194) 93.7%, rgb(0 0 0 / 0.126) 95.1%, rgb(0 0 0 / 0.075) 96.4%, rgb(0 0 0 / 0.042) 97.5%, rgb(0 0 0 / 0.021) 98.4%, rgb(0 0 0 / 0.008) 99.1%, rgb(0 0 0 / 0.002) 99.7%, rgb(0 0 0 / 0) 100.0%); mask-image: linear-gradient(to bottom, rgb(0 0 0 / 1) 82%, rgb(0 0 0 / 0.738) 85.4%, rgb(0 0 0 / 0.541) 88.1%, rgb(0 0 0 / 0.382) 90.5%, rgb(0 0 0 / 0.278) 92.2%, rgb(0 0 0 / 0.194) 93.7%, rgb(0 0 0 / 0.126) 95.1%, rgb(0 0 0 / 0.075) 96.4%, rgb(0 0 0 / 0.042) 97.5%, rgb(0 0 0 / 0.021) 98.4%, rgb(0 0 0 / 0.008) 99.1%, rgb(0 0 0 / 0.002) 99.7%, rgb(0 0 0 / 0) 100.0%); }
+/* Eased fades (no visible start / end edge): photo scrims. */
 .scrim-strip { background-image: linear-gradient(to top, rgb(14 59 67 / 0.320) 0.0%, rgb(14 59 67 / 0.236) 19.0%, rgb(14 59 67 / 0.173) 34.0%, rgb(14 59 67 / 0.122) 47.0%, rgb(14 59 67 / 0.089) 56.5%, rgb(14 59 67 / 0.062) 65.0%, rgb(14 59 67 / 0.040) 73.0%, rgb(14 59 67 / 0.024) 80.2%, rgb(14 59 67 / 0.013) 86.1%, rgb(14 59 67 / 0.007) 91.0%, rgb(14 59 67 / 0.003) 95.2%, rgb(14 59 67 / 0.001) 98.2%, rgb(14 59 67 / 0.000) 100.0%); }
 
 /* Colour tokens are NOT inlined so that a scope (.hc) can override them. */
@@ -301,8 +300,10 @@ body {
    JS off or before hydration on a slow phone every .reveal block is visible. LandingFx reveals what is already
    on screen before it adds body.landing-bg, so nothing on screen blinks out. */
 .reveal { transition: opacity 1s cubic-bezier(0.19, 1, 0.22, 1), transform 1s cubic-bezier(0.19, 1, 0.22, 1); }
-body.landing-bg .reveal:not(.in) { opacity: 0; transform: translateY(50px); }
-body.landing-bg .reveal.reveal-down:not(.in) { transform: translateY(-50px); }
+/* 2026-12-14 (owner's phone screenshots): content is NEVER hidden before it is revealed. A full-page screenshot, a swipe
+   row or a fast fling on iOS showed blank blocks; the motion is now a short slide only, the content always painted. */
+body.landing-bg .reveal:not(.in) { transform: translateY(24px); }
+body.landing-bg .reveal.reveal-down:not(.in) { transform: translateY(-24px); }
 @media (prefers-reduced-motion: reduce) { .reveal, body.landing-bg .reveal:not(.in) { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 
 .no-scrollbar { scrollbar-width: none; }
@@ -396,7 +397,7 @@ body.landing-bg .wl-cap:not(.in) { opacity: 0; transform: translateY(24px); } /*
    =========================================================================== */
 body.landing-bg { transition: background-color 1s linear; }
 .lp-sec { transition: opacity .5s ease; }
-body.landing-bg .lp-sec:not(.in) { opacity: 0; }
+/* (sections no longer start hidden: see .reveal above) */
 @media (prefers-reduced-motion: reduce) {
   body.landing-bg, .lp-sec { transition: none; }
   body.landing-bg .lp-sec:not(.in) { opacity: 1; }

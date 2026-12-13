@@ -128,6 +128,23 @@ binary-search l' so that luminance(hsl(189.1, s*0.75, l')) = target  →  --colo
   - **Against silah.win:** `design-rules.spec.ts` public pages at 320 / 375 / 1440 and the preview check: 4/4.
   - **Motion on live** (`scripts/fps-check.mjs`, CPU ×4): p95 13.8 ms phone, 13.9 ms desktop (~72 fps).
 
+## 1c. Follow-up: the owner's iPhone screenshots (2026-12-14)
+
+The owner sent two iPhone screenshots of the live landing page («شف كيف شكلها بالجوال مو مرتب»). Reproduced in
+Playwright WebKit (iPhone 15):
+
+| What the owner saw | Cause | Fix |
+| --- | --- | --- |
+| Device tabs cut off («…oogle Wallet أندرويد بدون») | **my round 22 rule** `.lp-btn { white-space: nowrap }` on labels too long for three tabs at 375px (they used to wrap) | short labels below 640px: iPhone · أندرويد · بطاقة ويب («Google Wallet» still did not fit at 320px in Chromium on Linux) |
+| Card types as blank white cards | `content-visibility: auto` on each card: iOS skipped painting them in the swipe row / full-page capture | removed |
+| Black boxes instead of the reviews and referral demos | the CSS mask on a scaled demo, painted black by iOS in a full-page capture | a fade overlay in the card colour instead of a mask; `.mask-fade-b` removed |
+| Every block under the hero blank in a full-page capture without scrolling | sections and `.reveal` blocks started at opacity 0 until scrolled to | nothing starts hidden any more: the reveal is a 24px slide only |
+
+The design-rules test now also fails on **cut-off** button text (`scrollWidth > clientWidth`): the line count alone
+missed the tabs because nowrap kept them on one line (it skips text-less buttons: the builder's switches draw a larger
+touch area on purpose). Public design rules pass in Chrome and WebKit at 320 / 375 / 1440; on the server the whole
+`design-rules.spec.ts` (public + dashboard, 3 widths) 7/7, and `landing` + `dashboard-new-merchant` + `plans` green.
+
 ## 2. Measured
 
 | | Before | After |

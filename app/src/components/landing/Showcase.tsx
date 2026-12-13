@@ -56,9 +56,9 @@ export function Showcase() {
         const isOpen = open === t.id;
         return (
           <div key={t.id} className="reveal w-[82%] max-w-[340px] shrink-0 snap-center md:w-auto md:max-w-none">
-            {/* content-visibility: the browser skips styling/painting (and the strip-image fetch) of cards far
-                below the fold; the fixed height keeps the layout identical, so nothing shifts. */}
-            <article className="lp-card relative grid h-[590px] overflow-hidden rounded-[28px] bg-sand-50 [content-visibility:auto] sm:h-[610px]">
+            {/* no content-visibility (round 22 follow-up): iOS Safari left these cards blank in the swipe row and in a
+                full-page screenshot */}
+            <article className="lp-card relative grid h-[590px] overflow-hidden rounded-[28px] bg-sand-50 sm:h-[610px]">
               {/* front face */}
               <div className={`lp-face [grid-area:1/1] flex flex-col ${isOpen ? "invisible opacity-0" : "visible opacity-100"}`} aria-hidden={isOpen}>
                 {/* the whole phone, scaled down: complete card down to the barcode and the home bar (no fade, no crop) */}

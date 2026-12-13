@@ -84,6 +84,7 @@ Applied once in `app/src/app/globals.css` (and `src/lib/easeGradient.ts`), check
 | Urgency in words | required fields say «(إلزامي)» to screen readers, change pills say «ارتفاع/انخفاض», the trial pill says «تنتهي تجربتك بعد …: اشترك الآن» in its last 3 days |
 | Slashed zero | `.zero` (card serials): Roboto Mono, whose zero is slashed (Readex Pro has none) |
 | Fade overlapping things as one group | the hero wallet's fictional cards fade as one `.wl-stack` |
+| Nothing starts hidden | reveal-on-scroll is a 24px slide only; no block waits at opacity 0 (iOS full-page captures and swipe rows showed blanks, 2026-12-14). No `content-visibility` and no CSS masks on scaled demos (iOS painted them blank / black) |
 | Highlights / hanging quotes | `.hl` (padding past the word, cloned on every line) and `.quote` (hanging «) — customer comments are shown as quotes |
 | Motion ≥ 24 fps | `app/scripts/fps-check.mjs`: CPU slowed 4×, 95% of frames ≤ 41.7 ms (2026-12-14: p95 13.8–17 ms) |
 

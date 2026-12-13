@@ -75,7 +75,9 @@ function FakePass({ c }: { c: (typeof FAKE)[number] }) {
   );
 }
 
-const TABS = ["iPhone", "أندرويد مع Google Wallet", "أندرويد بدون Google Wallet"];
+/** [full label, short label for phones] — the short one keeps three tabs on one line at 320–375px. */
+// short labels fit three tabs even at 320px ("Google Wallet" did not, in Chromium on Linux)
+const TABS: [string, string][] = [["iPhone", "iPhone"], ["أندرويد مع Google Wallet", "أندرويد"], ["أندرويد بدون Google Wallet", "بطاقة ويب"]];
 
 export function HeroWallet() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -202,7 +204,7 @@ export function HeroWallet() {
             className="absolute bottom-1 top-1 rounded-full bg-white shadow transition-transform duration-300 ease-in-out motion-reduce:transition-none"
             style={{ insetInlineStart: 4, width: "calc((100% - 8px) / 3)", transform: `translateX(${tab * -100}%)` }}
           />
-          {TABS.map((t, i) => (
+          {TABS.map(([t, short], i) => (
             <button
               key={t}
               type="button"
@@ -210,7 +212,10 @@ export function HeroWallet() {
               onClick={() => setTab(i)}
               className={`lp-btn relative z-[1] min-h-[40px] rounded-full px-2 py-1.5 font-semibold leading-tight ${i === tab ? "text-navy" : "text-white hover:text-white/80"}`}
             >
-              <span className={i === 0 ? "en" : ""}>{t}</span>
+              <span className={i === 0 ? "en" : ""}>
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{t}</span>
+              </span>
             </button>
           ))}
         </div>

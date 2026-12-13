@@ -52,6 +52,12 @@ async function audit(page: Page) {
       }
       if (tops.length > 1) out.push(`button text wraps (${tops.length} lines): ${name(el)}`);
     }
+    // 2b. ...and is never cut off (nowrap text wider than its button: the device tabs, 2026-12-14)
+    for (const el of document.querySelectorAll("button, a.btn, .chip, a.lp-btn")) {
+      // text only: an icon button or a switch may draw a larger touch area on purpose (e.g. the builder's toggles)
+      if (!vis(el) || !el.textContent?.trim()) continue;
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "auto") out.push(`button text cut off (${el.scrollWidth}px in ${el.clientWidth}px): ${name(el)}`);
+    }
     // 3. no thin weight on small text
     for (const el of document.querySelectorAll("body *")) {
       if (!vis(el) || ![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim())) continue;
