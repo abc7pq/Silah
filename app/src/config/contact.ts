@@ -2,8 +2,10 @@
  * Silah's own public contact details (L8): the landing footer, its «تواصل معنا» section, the FAQ line and the legal
  * pages read them from here.
  *
- * TODO(launch): PLACEHOLDERS. The owner has not given the real values yet. Fill each one in below (or set the
- * matching NEXT_PUBLIC_CONTACT_* variable in .env.local / the host, which wins over the value here) and restart.
+ * The e-mail is support@silah.win (owner, 2026-12-13): Cloudflare Email Routing forwards it, like hello@silah.win, to
+ * Silah's own inbox. The other values are still empty until the owner gives them. Fill each one in below (or set the
+ * matching NEXT_PUBLIC_CONTACT_* variable in .env.local / the host, which wins over the value here) and redeploy
+ * (NEXT_PUBLIC_* values are inlined at build).
  * An empty value is simply not shown: the site never prints a made-up number. While every channel is empty, the
  * contact section offers the call-back form (it stores a lead in the database, which the team sees).
  *
@@ -16,7 +18,7 @@
  *   hours     free Arabic text, e.g. "الأحد – الخميس، 9 ص – 5 م"
  */
 const RAW = {
-  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "", // PLACEHOLDER: owner to supply
+  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@silah.win",
   whatsapp: process.env.NEXT_PUBLIC_CONTACT_WHATSAPP || "", // PLACEHOLDER: owner to supply
   phone: process.env.NEXT_PUBLIC_CONTACT_PHONE || "", // PLACEHOLDER: owner to supply
   cr: process.env.NEXT_PUBLIC_CONTACT_CR || "", // PLACEHOLDER: owner to supply once issued

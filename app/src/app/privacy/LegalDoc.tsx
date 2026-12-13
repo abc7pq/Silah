@@ -1,5 +1,17 @@
 import Link from "next/link";
 import { Logo } from "@/components/Brand";
+import { CONTACT } from "@/config/contact";
+
+/** "support@silah.win أو صفحة التواصل": how the legal pages point to Silah's team (the e-mail only when one is set). */
+export function ContactRef() {
+  const page = <Link href="/#contact" className="text-info underline">صفحة التواصل</Link>;
+  if (!CONTACT.email) return page;
+  return (
+    <>
+      البريد <a href={`mailto:${CONTACT.email}`} className="text-info underline"><bdi className="en" dir="ltr">{CONTACT.email}</bdi></a> أو {page}
+    </>
+  );
+}
 
 /** One section: a heading, optional paragraphs and an optional bullet list. */
 export type DocSection = { h: string; p?: (string | React.ReactNode)[]; list?: (string | React.ReactNode)[] };

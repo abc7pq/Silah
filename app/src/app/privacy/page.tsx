@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LegalDoc } from "./LegalDoc";
+import { ContactRef, LegalDoc } from "./LegalDoc";
 import { POLICY_VERSION } from "@/lib/consent";
 
 export const metadata = { title: "سياسة الخصوصية", alternates: { canonical: "/privacy" } };
@@ -83,7 +83,7 @@ export default function Privacy() {
         {
           h: "التواصل",
           p: ["لأي سؤال عن بياناتك تواصل أولا مع النشاط التجاري الذي أصدر بطاقتك: بيانات التواصل معه في صفحة «تفاصيل البطاقة» أو لدى الموظف.",
-            <>وإذا تعذّر ذلك تواصل مع فريق صِلة عبر <Link href="/#contact" className="text-info underline">صفحة التواصل</Link>، وسننقل طلبك إلى النشاط التجاري.</>,
+            <>وإذا تعذّر ذلك تواصل مع فريق صِلة عبر <ContactRef />، وسننقل طلبك إلى النشاط التجاري.</>,
           ],
         },
       ]}

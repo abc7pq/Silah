@@ -119,7 +119,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   (`@silah.test`) must always be swept after tests.
 - **E-mail and SMS (live since 2026-12-13):**
   - E-mail: Twilio SendGrid, sender `noreply@silah.win` «صِلة», `src/lib/email.ts` + `emailTemplates.ts`. Sends the
-    sign-up confirmation link (`/verify-email`; a merchant's first card goes live only after confirming), password reset
+    sign-up confirmation link (`/verify-email`; replies go to `support@silah.win`; a merchant's first card goes live only after confirming), password reset
     links and staff invites. Key `SENDGRID_API_KEY` in `app/.env.local` on the VPS (restricted «silah-server», Mail Send
     only). Install or rotate: `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh` (checks the key, restarts,
     sends a test). Without the key (the PC, the :3101 test server) it is log-only and nothing waits for confirmation.
@@ -164,8 +164,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - low-severity security items: sign-up e-mail enumeration, stateless logout, `WALLET_ADMIN_EMAILS`.
 - Google Maps for the location picker: waiting on Google Cloud billing through CNTXT (Saudi accounts can't add a card
   directly; request sent 2026-12-07). Details in `docs/PROJECT-STATE.md` §7.
-- No Silah-specific contact e-mail or phone yet. The contact config stays empty; the landing page shows the call-back
-  form.
+- Public contact e-mail is `support@silah.win` (2026-12-13, owner); no WhatsApp or phone yet. The landing «تواصل معنا»
+  shows the e-mail and the call-back form.
 
 ## 7. Rules (owner decisions; follow them)
 

@@ -74,6 +74,21 @@ would fail requests for a few seconds.
   - /terms carries the prices, «الاستخدام العادل» and version 2026-12-13c, and no tax mention;
   - 0 warnings in the journal; 0 `@silah.test` merchants.
 
+## 1c. Public support address (2026-12-13, after the deploy)
+
+The owner chose **`support@silah.win`** instead of showing `hello@silah.win` (decision 7 of the plan): one public address,
+clear in meaning. "سوها support وانشر".
+- Cloudflare Email Routing: new rule `support@silah.win` → the Silah-only Gmail inbox (Active). `hello@silah.win` keeps
+  forwarding to the same inbox but is not shown anywhere.
+- `src/config/contact.ts`: the e-mail defaults to `support@silah.win` (`NEXT_PUBLIC_CONTACT_EMAIL` still wins; a
+  `NEXT_PUBLIC_*` change needs a rebuild). The landing «تواصل معنا» block shows it as a mail link next to «اطلب
+  مكالمة» (the call-back form stays).
+- Legal pages: `ContactRef` in `privacy/LegalDoc.tsx` reads «البريد support@silah.win أو صفحة التواصل». Used in
+  /terms (3 places), /privacy and /data-protection. Not a change of terms, so `POLICY_VERSION` stays 2026-12-13c.
+- `src/lib/email.ts`: every account e-mail carries `reply_to` = the support address, so a merchant's reply reaches
+  the inbox instead of `noreply@`.
+- Still empty in the contact config: WhatsApp, phone, CR, VAT, hours.
+
 ## 2. Not done, and why
 
 - **The duplicate-phone join keeps writing its `card-link` row in the send log.** That row is also the rate-limit record

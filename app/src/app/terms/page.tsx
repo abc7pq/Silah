@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalDoc } from "../privacy/LegalDoc";
+import { ContactRef, LegalDoc } from "../privacy/LegalDoc";
 import { POLICY_VERSION } from "@/lib/consent";
 import { CURRENCY, PLAN, TRIAL_DAYS, fmtPrice } from "@/config/plans";
 import { GRACE_DAYS, daysText } from "@/lib/access";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "شروط الاستخدام", altern
  * src/config/contact.ts once the owner has them.
  * The version shown is POLICY_VERSION, the same value sign-up stores in Merchant.termsVersion.
  */
-const contact = <Link href="/#contact" className="text-info underline">صفحة التواصل</Link>;
+const contact = <ContactRef />;
 
 export default function Terms() {
   const grace = daysText(GRACE_DAYS);

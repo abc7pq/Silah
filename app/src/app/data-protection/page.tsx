@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { LegalDoc } from "../privacy/LegalDoc";
+import { ContactRef, LegalDoc } from "../privacy/LegalDoc";
 import { POLICY_VERSION } from "@/lib/consent";
 
 export const metadata = { title: "حماية البيانات", alternates: { canonical: "/data-protection" } };
@@ -27,7 +26,7 @@ export default function DataProtection() {
             "اطلب ذلك من النشاط التجاري الذي أصدر بطاقتك؛ فهو جهة التحكم في بياناتك. بيانات التواصل معه في صفحة «تفاصيل البطاقة» أو لدى الموظف.",
             "ترى بياناتك في أي وقت في قسم «بياناتي» في صفحة «تفاصيل البطاقة».",
             "توقف الرسائل التسويقية بنفسك من خيار «استلام العروض والرسائل التسويقية» في صفحة «تفاصيل البطاقة»، أو بطلب من النشاط التجاري.",
-            <>إذا لم تتمكن من الوصول إلى النشاط التجاري فتواصل مع فريق صِلة عبر <Link href="/#contact" className="text-info underline">صفحة التواصل</Link>، وسننقل طلبك إليه.</>,
+            <>إذا لم تتمكن من الوصول إلى النشاط التجاري فتواصل مع فريق صِلة عبر <ContactRef />، وسننقل طلبك إليه.</>,
           ],
         },
         {

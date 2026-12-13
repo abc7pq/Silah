@@ -106,7 +106,7 @@ A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Ce
 - **H3** Leads saved but never shown or notified → **done in code** (round 13): `/admin` lists them and a Telegram alert goes out (bot @silah_alerts_bot, live 2026-12-08; DEPLOY.md › Owner alerts).
 - **H4** "In Google Wallet ✓" is set when the save link is generated, not when Google confirms → **done in code** (round 14, R9): the link records intent only; the signed save callback sets the install. Not yet confirmed by a real Android save (owner will test when they have an Android phone; check with `npm run wallet:google-status` on the server, see CLAUDE.md §10).
 - **H5** Choosing a plan ends the trial silently; all plans are free → **done** (round 13, manual subscriptions: no self-service switch, the trial really ends, subscriptions have an end date).
-- **H6** No contact details, CR or VAT on the site. Legal pages **approved by the owner 2026-12-08** (draft notice removed, version `2026-12-08`); not reviewed by a lawyer.
+- **H6** No CR or VAT on the site; the public e-mail `support@silah.win` is shown since 2026-12-13 (WhatsApp / phone still empty). Legal pages **approved by the owner 2026-12-08** (draft notice removed, version `2026-12-08`); not reviewed by a lawyer.
 - **H7** No owner admin page → **done** (`/admin`, PRs #1-#2).
 
 **Medium:** M1 scanner accepts 99 stamps in one tap without confirmation; M2 visit counts disagree (dashboard vs
@@ -146,6 +146,8 @@ token valid 30 days; Prisma 7 upgrade pending.
   (referral now has a «من دعا من» section on each customer page; gift wording tidied). Plan: `docs/PLAN-2026-12-ONE-PLAN.md`.
 - 2026-12-13: e-mail via Twilio SendGrid and SMS codes via Twilio Verify (restricted keys «silah-server», installed on the
   server only); `hello@silah.win` forwards to a Silah-only Gmail inbox.
+- 2026-12-13: the public contact e-mail is `support@silah.win` (owner): shown in «تواصل معنا» and the legal pages, set as
+  Reply-To on every account e-mail, forwarded by Cloudflare to the same inbox. `hello@` still forwards, not shown.
 - «واجهة API» stays on the Business plan marked «قريبًا» until the public API is built (2026-12-08; `soon: true` in
   `config/plans.ts`, shown on the landing pricing, the plan grid and the locked-feature message).
 - Supabase (Frankfurt) as the database; one database shared by PC, GitHub and VPS for now.
@@ -180,7 +182,7 @@ token valid 30 days; Prisma 7 upgrade pending.
   (new merchants could not confirm, so their cards could not go live).
 - The showcase merchant's e-mail is unconfirmed: «تأكيده يدويًا» on `/admin/merchants/{id}` clears the dashboard strip.
 - A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)
-- Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
+- WhatsApp / phone, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`); the e-mail is set (`support@silah.win`).
 - **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address
   cannot add a card on Google Cloud: it must contract through CNTXT (or a Maps reseller: iSolutions, OniGroup, Searce,
   SoftwareONE). A billing support request was sent to CNTXT on 2026-12-07 for project `silah-wallet` (reply goes to the

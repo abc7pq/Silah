@@ -196,6 +196,10 @@ required to activate cards). Code: `src/lib/email.ts`, templates `src/lib/emailT
    dynamic.
 3. To turn e-mail off: delete the `SENDGRID_API_KEY` line and `systemctl restart silah`.
 
+Replies: every send sets `reply_to` to the public contact e-mail (`support@silah.win`, `src/config/contact.ts`).
+Receiving: Cloudflare Email Routing forwards `support@silah.win` (shown on the site) and `hello@silah.win` (not shown)
+to the Silah inbox; catch-all is off, so any other address bounces.
+
 DNS (Cloudflare, all "DNS only"): domain authentication `em6634` with DKIM `s1` / `s2._domainkey`, link branding
 `url612`, DMARC `p=none`. Click and open tracking are off in every send (token links must not be rewritten). The
 SendGrid free trial ends 2027-02-11; a paid plan is needed after it.

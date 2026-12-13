@@ -3,6 +3,7 @@ import { db } from "./db";
 import { createResetToken, createVerifyToken, RESET_TTL_MS, VERIFY_TTL_HOURS } from "./auth";
 import { publicUrl } from "./publicUrl";
 import { resetPasswordEmail, staffInviteEmail, verifyEmail } from "./emailTemplates";
+import { CONTACT } from "@/config/contact";
 
 /** "…om": enough to tell two sends apart in a log (same rule as lib/outbox maskRecipient). */
 const maskRecipient = (to: string) => (to.trim().length > 2 ? `…${to.trim().slice(-2)}` : "…");
@@ -18,6 +19,9 @@ const maskRecipient = (to: string) => (to.trim().length > 2 ? `…${to.trim().sl
  * Click and open tracking are off: SendGrid would otherwise rewrite the token links through its own domain.
  */
 export const EMAIL_FROM = { email: (process.env.EMAIL_FROM || "noreply@silah.win").trim(), name: "صِلة" };
+
+/** Replies to any account e-mail go to the public support address (forwarded to Silah's inbox), not to noreply. */
+const REPLY_TO = CONTACT.email ? { email: CONTACT.email, name: "صِلة" } : undefined;
 
 export const emailConfigured = () => !!(process.env.SENDGRID_API_KEY || "").trim();
 
@@ -56,6 +60,7 @@ export async function sendEmail(p: {
         body: JSON.stringify({
           personalizations: [{ to: [{ email: p.to }] }],
           from: EMAIL_FROM,
+          ...(REPLY_TO ? { reply_to: REPLY_TO } : {}),
           subject: p.subject,
           content: [
             { type: "text/plain", value: p.text },
