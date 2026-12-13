@@ -200,6 +200,24 @@ DNS (Cloudflare, all "DNS only"): domain authentication `em6634` with DKIM `s1` 
 `url612`, DMARC `p=none`. Click and open tracking are off in every send (token links must not be rewritten). The
 SendGrid free trial ends 2027-02-11; a paid plan is needed after it.
 
+## SMS codes (Twilio Verify, round 19)
+
+Phone confirmation and the SMS option of two-step sign-in use the Verify service «صلة» in the owner's main Twilio
+account (never the other project's service; no subaccounts). Without the four values below every SMS option is hidden;
+two-step sign-in with an authenticator app works either way. Code: `src/lib/sms.ts`, `src/lib/twoFactor.ts`.
+
+1. Twilio console (main account) › Account › API keys & tokens › Create API key (Standard, or Restricted with Verify
+   access only). Copy the SID (`SK…`) and the secret (shown once).
+2. From the PC: `ssh -t silah bash /opt/silah/repo/deploy/set-twilio-keys.sh`. It asks for the Account SID, the key SID,
+   the secret (hidden) and the Verify service SID (`VA…`, on the service's page), checks them with Twilio, stores
+   `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SID`, restarts Silah and can
+   text one test code.
+3. To turn SMS off: delete the four lines and `systemctl restart silah`. Owners using SMS sign-in then sign in with a
+   backup code, or the admin turns their 2FA off on `/admin/merchants/{id}` («إيقافه (إعادة ضبط)»).
+
+Messages are Arabic (`Locale=ar`), Saudi mobiles only, from Twilio's shared sender (a «Silah» sender name is not
+possible through Twilio for a Saudi brand).
+
 ## Running the test suites against the production database
 
 Every query from a developer PC to Frankfurt costs hundreds of milliseconds (570 ms measured from the owner's PC), which
@@ -212,10 +230,10 @@ sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; set +a; npm run -s t
 # a development server on :3101 for Playwright, beside the live service: own build folder, scheduler off, throw-away
 # wallet credentials (never written to .env.local), and the test origin as the public URL so links and the offline
 # cache match what the tests expect; Telegram unset so test leads, subscribe requests and
-# password resets never alert the owner, SendGrid unset so tests never e-mail @silah.test addresses. SCHEDULER_MANUAL_TICKS=1 lets the tests run ticks by hand (since the
+# password resets never alert the owner, SendGrid and Twilio unset so tests never e-mail or text anyone. SCHEDULER_MANUAL_TICKS=1 lets the tests run ticks by hand (since the
 # 2026-12-12 review a scheduler with SCHEDULER_DISABLED=1 refuses every tick otherwise; the PC never sets it)
 sudo -u silah -H bash -c 'npx tsx scripts/wallet-dev-keys.ts > /tmp/wallet-dev.env; chmod 600 /tmp/wallet-dev.env'
-sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; unset TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID SENDGRID_API_KEY; export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101 APP_URL=http://127.0.0.1:3101 NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1 SCHEDULER_MANUAL_TICKS=1; nohup npx next dev -p 3101 -H 127.0.0.1 > /tmp/dev3101.log 2>&1 &'
+sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; unset TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID SENDGRID_API_KEY TWILIO_API_KEY_SECRET; export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101 APP_URL=http://127.0.0.1:3101 NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1 SCHEDULER_MANUAL_TICKS=1; nohup npx next dev -p 3101 -H 127.0.0.1 > /tmp/dev3101.log 2>&1 &'
 # the desktop suite on Playwright's own Chromium (Google Chrome has no arm64 Linux build): first time,
 # `npx playwright install-deps chromium` as root and `sudo -u silah -H npx playwright install chromium`
 sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; export E2E_BASE_URL=http://127.0.0.1:3101 E2E_CHANNEL=chromium NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101; npx playwright test tests/e2e --project=desktop --trace off'

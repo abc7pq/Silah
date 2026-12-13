@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 18**, real e-mail through SendGrid, deployed 2026-12-13, sends once the key is installed; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 19**, phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS once the Twilio key is installed; round 18 = real e-mail through SendGrid, deployed 2026-12-13, sends once the key is installed; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -90,7 +90,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-13)
 
-- PC = GitHub = VPS on `main` (round 18, 2783ea1 + a docs commit, 2026-12-13; check `git log -1` on each).
+- PC = GitHub = VPS on `main` (round 19 + docs, 2026-12-13; check `git log -1` on each).
 - Latest deployed work: rounds 16 and 17 (honesty: everything that only pretended is removed or says what it really
   does) and the join fix of 2026-12-12. A live test that day found every kept feature working (`CHANGES-ROUND17.md` §5).
 - **Google Wallet: live for everyone since 2026-12-07.**
@@ -319,7 +319,7 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
   shown on `/admin`), a card goes live only after confirming, password reset by e-mail again (replaces the Telegram
   reset alert), staff invite by e-mail too, and sign-up stops revealing registered e-mails. Keep a log-only mode when no
   key is set (PC and the :3101 test server); tests read the code from the database; no test bypass in production code.
-- **Round 19, Twilio:** done on 2026-12-13: the owner's existing Twilio account (already upgraded, pay-as-you-go)
+- **Round 19, phone + 2FA: DEPLOYED 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`; migration `20261213120000_two_factor` applied with the owner's yes; e2e green). Authenticator 2FA works now; SMS options stay hidden until the owner installs Twilio keys with `deploy/set-twilio-keys.sh` and approves the SMS privacy line (report §2). Background: on 2026-12-13 the owner's existing Twilio account (already upgraded, pay-as-you-go)
   has a Verify service named **«صلة»** (SID starts `VAea3f8f`; SMS on, Email off until the SendGrid integration exists,
   Fraud Guard on). **Naming rule (owner): Arabic first.** Send `locale: "ar"` by default, which gives
   «رمز تعريفك الخاص ب صلة هو 123456»; only an English-language request passes `locale: "en"` with the custom friendly

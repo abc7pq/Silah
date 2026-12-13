@@ -5,8 +5,11 @@ import { BUSINESS_TYPES } from "@/config/cardTypes";
 import { formatPhone } from "@/lib/phone";
 import { savePersonal, signOutOtherDevices } from "../../actions";
 import { jsonObject } from "@/lib/jsonObject";
+import { SecuritySection } from "@/components/dashboard/SecuritySection";
+import { isSaudiMobile, smsConfigured } from "@/lib/sms";
+import { backupCodesLeft } from "@/lib/twoFactorCore";
 
-export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; signedOut?: string }> }) {
+export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; signedOut?: string; backupLeft?: string }> }) {
   const m = await requireMerchant();
   const sp = await searchParams;
   const p = (jsonObject(m.settings).personal ?? {}) as Record<string, string>;
@@ -14,7 +17,7 @@ export default async function Personal({ searchParams }: { searchParams: Promise
     <Main>
       <h1 className="h1 mb-3.5">الإعدادات الشخصية</h1>
       {sp.saved && <div className="mb-3 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok" role="status">تم الحفظ.</div>}
-      {sp.error && <div className="mb-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad" role="alert">{sp.error === "phone" ? "رقم الجوال غير صحيح، مثل 05X XXX XXXX. لم تُحفظ التغييرات." : sp.error === "current" ? "كلمة المرور الحالية غير صحيحة." : sp.error === "weak" ? "كلمة المرور الجديدة سهلة التخمين. اختر كلمة أخرى تمزج حروفًا وأرقامًا." : "كلمة المرور الجديدة 8 أحرف على الأقل ويجب أن تتطابق."}</div>}
+      {sp.error && <div className="mb-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad" role="alert">{sp.error === "phone" ? "رقم الجوال غير صحيح، مثل 05X XXX XXXX. لم تُحفظ التغييرات." : sp.error === "phone2fa" ? "رقم الجوال يستقبل رموز الدخول (التحقق بخطوتين برسالة نصية). أوقف التحقق بخطوتين أولًا لتغيير الرقم. لم تُحفظ التغييرات." : sp.error === "current" ? "كلمة المرور الحالية غير صحيحة." : sp.error === "weak" ? "كلمة المرور الجديدة سهلة التخمين. اختر كلمة أخرى تمزج حروفًا وأرقامًا." : "كلمة المرور الجديدة 8 أحرف على الأقل ويجب أن تتطابق."}</div>}
       <form action={savePersonal} className="grid gap-3.5 lg:grid-cols-[260px_1fr]">
         <div className="box text-center">
           <div className="mx-auto my-2.5 grid h-[180px] w-[180px] place-items-center rounded-full bg-line text-mut"><Icon name="mgr" size={48} /></div>
@@ -46,6 +49,19 @@ export default async function Personal({ searchParams }: { searchParams: Promise
           </div>
         </div>
       </form>
+      {sp.backupLeft !== undefined && (
+        <div className="mt-3.5 rounded-lg bg-amber-soft/60 px-3 py-2 text-sm text-navy" role="status">
+          دخلت برمز احتياطي، وبقي لديك {Number(sp.backupLeft) || 0} من 10. {Number(sp.backupLeft) <= 3 ? "أنشئ رموزًا جديدة من قسم «الأمان» أدناه." : ""}
+        </div>
+      )}
+      <SecuritySection
+        phone={formatPhone(m.phone)}
+        saudi={isSaudiMobile(m.phone)}
+        phoneVerified={!!m.phoneVerifiedAt}
+        smsOn={smsConfigured()}
+        twoFactor={m.twoFactor === "totp" || m.twoFactor === "sms" ? m.twoFactor : ""}
+        backupLeft={backupCodesLeft(m.backupCodes)}
+      />
       <form action={signOutOtherDevices} className="box mt-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="h2">الأجهزة الأخرى</h2>

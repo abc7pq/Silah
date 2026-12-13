@@ -8,7 +8,7 @@ import { effectivePlan } from "@/lib/limits";
 import { dt, merchantStatus, num, one } from "@/components/admin/fmt";
 import { Notice } from "@/components/admin/Pager";
 import { ResetLink } from "@/components/admin/ResetLink";
-import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, markEmailVerified, openAsMerchant, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
+import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, markEmailVerified, openAsMerchant, resetTwoFactor, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
 import { accessOf, fmtDateRiyadh, monthsText } from "@/lib/access";
 import { CodeMaker } from "@/components/admin/CodeMaker";
 
@@ -93,6 +93,18 @@ export default async function MerchantPage({ params, searchParams }: { params: P
                 <input type="hidden" name="id" value={m.id} />
                 لا <button className="ms-2 text-xs text-sea underline" title="بعد التحقق من البريد بطريقة أخرى">تأكيده يدويًا</button>
               </form>
+            )}
+          </Row>
+          <Row k="الجوال مؤكَّد">{m.phoneVerifiedAt ? <>نعم <bdi className="en text-xs text-mut">{dt(m.phoneVerifiedAt)}</bdi></> : "لا"}</Row>
+          <Row k="التحقق بخطوتين">
+            {m.twoFactor ? (
+              <form action={resetTwoFactor} className="inline">
+                <input type="hidden" name="id" value={m.id} />
+                {m.twoFactor === "totp" ? "تطبيق المصادقة" : "رسالة نصية"}{" "}
+                <button className="ms-2 text-xs text-bad underline" title="لمن فقد جواله ورموزه الاحتياطية، بعد التأكد من هويته">إيقافه (إعادة ضبط)</button>
+              </form>
+            ) : (
+              "غير مفعّل"
             )}
           </Row>
           <Row k="أكمل الإعداد الأولي">{m.onboarded ? "نعم" : "لا"}</Row>

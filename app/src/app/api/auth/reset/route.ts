@@ -28,6 +28,8 @@ export async function POST(req: Request) {
   if (!m) return NextResponse.json({ error: "رابط إعادة التعيين غير صالح أو انتهت صلاحيته.", expired: true }, { status: 400 });
   clearLoginGuard(m.email);
   console.log("[auth] password reset completed; every other session of the account was ended");
+  // round 19: a reset link proves the mailbox, not the second factor: an account with two-step sign-in signs in again
+  if (m.twoFactor) return NextResponse.json({ ok: true, signIn: true });
   await loginMerchant(m.id, m.sessionVersion);
   return NextResponse.json({ ok: true });
 }

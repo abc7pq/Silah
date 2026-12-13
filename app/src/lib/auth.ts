@@ -43,6 +43,11 @@ export function signFor(purpose: string, data: string) {
   return createHmac("sha256", SECRET).update(`${purpose}:${data}`).digest("base64url");
 }
 
+/** A 32-byte key derived from the session secret for one purpose (round 19 seals authenticator secrets with it). */
+export const purposeKey = (purpose: string) => createHash("sha256").update(`${purpose}:${SECRET}`).digest();
+
+export const COOKIE_SECURE = SECURE;
+
 export function encodeToken(p: Payload) {
   const data = Buffer.from(JSON.stringify(p)).toString("base64url");
   return `${data}.${sign(data)}`;
@@ -383,7 +388,7 @@ export async function consumeResetToken(raw: string, newPassword: string) {
     const m = await tx.merchant.update({
       where: { id: t.merchantId },
       data: { passwordHash, sessionVersion: { increment: 1 } },
-      select: { id: true, email: true, sessionVersion: true },
+      select: { id: true, email: true, sessionVersion: true, twoFactor: true },
     });
     await tx.authToken.updateMany({ where: { merchantId: t.merchantId, kind: "reset", usedAt: null }, data: { usedAt: now } });
     return m;

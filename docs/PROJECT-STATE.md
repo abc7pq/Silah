@@ -163,7 +163,7 @@ token valid 30 days; Prisma 7 upgrade pending.
   authenticated 2026-12-13 (domain + link branding Verified; DNS in Cloudflare; trial ends 2027-02-11). Left: API key on
   the server, branded templates, Verify Email Integration; sender `noreply@silah.win`. `hello@silah.win` receives
   mail since 2026-12-13 (Cloudflare Email Routing, forwarded to a Silah-only Gmail inbox).
-- Round 19: Twilio Verify service «صلة» created 2026-12-13 in the owner's upgraded Twilio account (Arabic first: locale
+- Round 19 **deployed 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`): optional two-step sign-in (authenticator app now; SMS once `deploy/set-twilio-keys.sh` installs the key), backup codes, phone confirmation, /admin 2FA reset. Needs: Twilio API key, the SMS privacy line. Round 19: Twilio Verify service «صلة» created 2026-12-13 in the owner's upgraded Twilio account (Arabic first: locale
   `ar` by default, "Silah" only in English messages). A branded «Silah» sender header is impossible through Twilio for
   a Saudi brand; it would need a local Saudi SMS provider (owner's call).
 - A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)

@@ -317,13 +317,27 @@ export async function markEmailVerified(fd: FormData) {
   back(id, "email_verified");
 }
 
+/** Turn off a merchant's two-step sign-in (round 19), for an owner who lost the phone and the backup codes, after the
+ *  admin has checked who is asking. Ends every session of the owner; audited. */
+export async function resetTwoFactor(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  await merchantOr404(id);
+  await db.merchant.update({
+    where: { id },
+    data: { twoFactor: "", totpSecret: "", totpLastStep: 0, backupCodes: "[]", twoFactorVersion: { increment: 1 }, sessionVersion: { increment: 1 } },
+  });
+  await adminAudit("2fa_reset", id);
+  back(id, "2fa_reset");
+}
+
 /** End every session of the owner and all staff of a merchant. */
 export async function signOutEverywhere(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
   await merchantOr404(id);
   await db.$transaction([
-    db.merchant.update({ where: { id }, data: { sessionVersion: { increment: 1 } } }),
+    db.merchant.update({ where: { id }, data: { sessionVersion: { increment: 1 }, twoFactorVersion: { increment: 1 } } }),
     db.manager.updateMany({ where: { merchantId: id }, data: { sessionVersion: { increment: 1 } } }),
   ]);
   await adminAudit("signout_all", id);

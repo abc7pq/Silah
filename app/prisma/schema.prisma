@@ -38,6 +38,18 @@ model Merchant {
   termsAcceptedAt DateTime?
   termsVersion    String    @default("")
   emailVerifiedAt DateTime?
+  /// round 19: the owner confirmed `phone` with an SMS code (Twilio Verify); cleared when the phone changes
+  phoneVerifiedAt DateTime?
+  /// round 19 two-step sign-in: "" off | "totp" authenticator app | "sms" code to the confirmed phone
+  twoFactor        String    @default("")
+  /// AES-256-GCM sealed authenticator secret (lib/twoFactor.ts), "" when unused
+  totpSecret       String    @default("")
+  /// last accepted TOTP time step (a code works once)
+  totpLastStep     Int       @default(0)
+  /// JSON array of SHA-256 hashes of unused backup codes
+  backupCodes      String    @default("[]")
+  /// bumped when 2FA is turned off / reset or every session is ended: remembered devices must pass the second step again
+  twoFactorVersion Int       @default(0)
   /// set by the platform owner on /admin: the dashboard and scanner refuse the account (customer cards keep working)
   suspendedAt     DateTime?
   suspendReason   String    @default("")

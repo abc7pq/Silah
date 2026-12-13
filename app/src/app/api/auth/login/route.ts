@@ -4,6 +4,8 @@ import { loginMerchant, reserveLogin, SUSPENDED_MESSAGE, verifyPasswordOrDummy }
 import { clientIp, failedMessage, hitIp, lockedResponse, tooMany } from "@/lib/rateLimit";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
+import { isTrustedDevice, sendLoginSms, smsUsable, startChallenge } from "@/lib/twoFactor";
+import { phoneHint } from "@/lib/sms";
 
 const WINDOW = 15 * 60e3;
 
@@ -46,6 +48,13 @@ export async function POST(req: Request) {
   }
   r.settle(true);
   if (m.suspendedAt) return NextResponse.json({ error: SUSPENDED_MESSAGE, suspended: true }, { status: 403 });
+  // round 19: with two-step sign-in on (and this browser not remembered) the password opens no session yet; the code
+  // step (api/auth/login/2fa) does. An SMS account gets its code now.
+  if (m.twoFactor && !(await isTrustedDevice(m))) {
+    await startChallenge(m);
+    const sms = m.twoFactor === "sms" ? await sendLoginSms(m) : undefined;
+    return NextResponse.json({ twoFactor: m.twoFactor, sms, smsUsable: smsUsable(m), phoneHint: m.twoFactor === "sms" ? phoneHint(m.phone) : undefined });
+  }
   await loginMerchant(m.id, m.sessionVersion);
   return NextResponse.json({ ok: true });
 }

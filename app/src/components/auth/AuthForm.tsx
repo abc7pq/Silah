@@ -7,6 +7,7 @@ import { Logo } from "@/components/Brand";
 import { BUSINESS_TYPES } from "@/config/cardTypes";
 import { TRIAL_DAYS } from "@/config/plans";
 import { storedPhone } from "@/lib/phone";
+import { TwoFactorStep, type Challenge } from "./TwoFactorStep";
 
 type Field = "name" | "companyName" | "phone" | "email" | "password" | "acceptTerms";
 type Errors = Partial<Record<Field, string>>;
@@ -49,6 +50,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [exists, setExists] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
   const clear = (k: Field) => setFieldErr((f) => (f[k] ? { ...f, [k]: undefined } : f));
   const a11y = (k: Field) => ({ "aria-invalid": !!fieldErr[k] || undefined, "aria-describedby": fieldErr[k] ? `${IDS[k]}-err` : undefined, onChange: () => clear(k) });
   const bad = (k: Field) => (fieldErr[k] ? " !border-bad" : "");
@@ -74,6 +76,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       const body = mode === "signup" ? { ...values, acceptTerms: terms } : values;
       const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       if (r.ok) {
+        const ok = (await r.json().catch(() => ({}))) as Partial<Challenge>;
+        // round 19: two-step sign-in on: the code step comes next (no session yet)
+        if (mode === "login" && (ok.twoFactor === "totp" || ok.twoFactor === "sms")) {
+          setChallenge(ok as Challenge);
+          setBusy(false);
+          return;
+        }
         router.push("/dashboard");
         router.refresh();
         return; // the button keeps «لحظة…» while the dashboard loads
@@ -91,6 +100,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
     setBusy(false);
   }
+  if (challenge) return <TwoFactorStep challenge={challenge} onRestart={(msg) => { setChallenge(null); setErr(msg); }} />;
   return (
     <form method="post" onSubmit={submit} noValidate className="w-full">
       {mode === "signup" && (

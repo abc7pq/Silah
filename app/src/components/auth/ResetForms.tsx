@@ -100,6 +100,12 @@ export function ResetForm({ token }: { token: string }) {
     try {
       const r = await fetch("/api/auth/reset", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, password, password2 }) });
       if (r.ok) {
+        // round 19: with two-step sign-in on, the new password is used on the sign-in page (then the code)
+        const j = (await r.json().catch(() => ({}))) as { signIn?: boolean };
+        if (j.signIn) {
+          router.push("/login?reset=1");
+          return;
+        }
         router.push("/dashboard");
         router.refresh();
         return;

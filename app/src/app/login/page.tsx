@@ -5,10 +5,11 @@ import { sessionMerchant } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "تسجيل الدخول", robots: { index: false, follow: true } };
 
-export default async function Login() {
+export default async function Login({ searchParams }: { searchParams: Promise<{ reset?: string }> }) {
   if (await sessionMerchant()) redirect("/dashboard"); // a locked account goes on to /billing
+  const reset = (await searchParams).reset === "1";
   return (
-    <AuthShell title="مرحبًا بعودتك" sub="سجّل الدخول إلى لوحة تحكم صِلة.">
+    <AuthShell title="مرحبًا بعودتك" sub={reset ? "تم تعيين كلمة المرور الجديدة. سجّل الدخول بها، ثم أدخل رمز التحقق." : "سجّل الدخول إلى لوحة تحكم صِلة."}>
       <AuthForm mode="login" />
     </AuthShell>
   );

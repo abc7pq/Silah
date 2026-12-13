@@ -60,7 +60,8 @@ export async function saveSettingsPatch(fd: FormData) {
  *  scanner session ends; this browser gets a fresh session at the new version. */
 export async function signOutOtherDevices() {
   const m = await requireMerchant();
-  const u = await db.merchant.update({ where: { id: m.id }, data: { sessionVersion: { increment: 1 } }, select: { sessionVersion: true } });
+  // round 19: remembered browsers (two-step sign-in) must pass the code step again too
+  const u = await db.merchant.update({ where: { id: m.id }, data: { sessionVersion: { increment: 1 }, twoFactorVersion: { increment: 1 } }, select: { sessionVersion: true } });
   await refreshMerchantSession(m.id, u.sessionVersion);
   redirect("/dashboard/settings/personal?signedOut=1");
 }
@@ -74,6 +75,11 @@ export async function savePersonal(fd: FormData) {
   };
   const phone = storedPhone(str(fd, "phone", 30));
   if (phone === null) redirect("/dashboard/settings/personal?error=phone");
+  if (phone !== m.phone) {
+    // round 19: the number that receives sign-in codes cannot change while SMS two-step sign-in is on
+    if (m.twoFactor === "sms") redirect("/dashboard/settings/personal?error=phone2fa");
+    data.phoneVerifiedAt = null;
+  }
   data.phone = phone;
   const pw = String(fd.get("password") ?? "");
   if (pw) {

@@ -42,6 +42,12 @@ export async function POST(req: Request) {
   if (who) {
     r.settle(true);
     const mid = who.mid;
+    // round 19: an owner with two-step sign-in opens the scanner through the dashboard session (which passed the code
+    // step); a password alone never opens it
+    if (who.id === who.mid) {
+      const o = await db.merchant.findUnique({ where: { id: who.id }, select: { twoFactor: true } });
+      if (o?.twoFactor) return NextResponse.json({ error: "حسابك محمي بالتحقق بخطوتين. سجّل الدخول إلى لوحة التحكم على هذا الجهاز، ثم افتح الماسح منها.", twoFactor: true }, { status: 403 });
+    }
     const acct = await db.merchant.findUnique({ where: { id: mid }, select: { suspendedAt: true, trial: true, trialEndsAt: true, paidUntil: true } });
     if (acct?.suspendedAt) return NextResponse.json({ error: SUSPENDED_MESSAGE, suspended: true }, { status: 403 });
     if (acct && isLocked(acct)) return NextResponse.json({ error: LOCKED_MESSAGE, locked: true }, { status: 403 });
