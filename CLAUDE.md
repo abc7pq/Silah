@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-13 (evening, round 20).
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-13 (night, round 20 + support@silah.win).
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -90,7 +90,9 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-13)
 
-- PC = GitHub = VPS on `main` (round 20, 2026-12-13; later docs-only commits need no deploy). Check `git log -1` on each.
+- PC = GitHub = VPS on `main` (7958e4b, 2026-12-13 night: round 20 + support@silah.win). Check `git log -1` on each.
+- Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
+  Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
 - Latest deployed work: round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
   SMS codes, optional two-step sign-in), all 2026-12-13, with both keys installed the same day. Before that, rounds 16–17C (honesty and the full review), 2026-12-12; a live test
   then found every kept feature working (`CHANGES-ROUND17.md` §5).
@@ -276,8 +278,7 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-13**. Everything is deployed and in sync on round 20 (cba1c5a, plus docs commits that need no
-deploy). Nothing uncommitted except the local `qa-2026-12-07/` folder
+Last session: **2026-12-13** (night). PC = GitHub = VPS on 7958e4b, deployed (round 20 + support@silah.win). Nothing uncommitted except the local `qa-2026-12-07/` folder
 (never committed on purpose). Production: 1 merchant (the showcase), 3 customer cards, 0 `@silah.test` merchants.
 The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PATCH fix) is in `docs/PROJECT-STATE.md`
 §4 and the round reports.
@@ -324,13 +325,18 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
     the Silah Gmail (Active); the landing «تواصل معنا» and the legal pages show it; every account e-mail has it as
     Reply-To (SendGrid sandbox send with `reply_to`: 200). The `hello@` rule was then deleted (owner): support@ is the only route. Live: pages 200,
     support@ on /, /terms, /privacy, /data-protection; 0 warnings. (`CHANGES-ROUND20.md` §1c.)
+11. **hello@ removed, support@ tested end to end** (owner: "خلنا نحذف hello", "جرب ارسل لي رسالة", "تاكد ان كل شي
+    محدث"): Cloudflare rule `hello@silah.win` deleted; `deploy/set-sendgrid-key.sh` now tests with support@. A real
+    test e-mail from noreply@ to support@ (SendGrid 202) was forwarded to the Silah Gmail, and the owner's reply to it
+    went to support@ and was forwarded too (Cloudflare activity log): Reply-To works. Deployed 7958e4b so the server's
+    script matches; PC = GitHub = VPS, pages 200, 0 warnings.
 
 **Next (the owner's call; nothing in progress)**
 - The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
   wait for confirmation (the live landing cards are fine). Fix: `/admin/merchants/{id}` → «تأكيده يدويًا» (the owner,
   or Claude with their yes).
-- The owner should check the test e-mail reached the Silah Gmail (and its spam folder), and can ignore the test Telegram
-  alerts of 2026-12-13 (subscribe requests, a deletion request).
+- The owner can ignore the test Telegram alerts of 2026-12-13 (subscribe requests, a deletion request). The support@
+  test e-mail arrived (they replied to it).
 - Not yet seen by eye on the live dashboard: the new settings › الاشتراك page, the «الإحالة» section and the delete
   request (the server e2e covers them). Worth a look with the owner's own login.
 - **SendGrid trial ends 2027-02-11.** Before then: a paid plan (from $19.95/month) or another provider (Resend would be
