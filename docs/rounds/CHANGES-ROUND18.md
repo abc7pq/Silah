@@ -1,7 +1,7 @@
 # Round 18: real e-mail (2026-12-13)
 
 The owner wants Twilio for both e-mail and SMS, so e-mail goes through **Twilio SendGrid** (account made and
-`silah.win` authenticated the same day: see `CLAUDE.md` §10). This round is the code. It is **not deployed** and
+`silah.win` authenticated the same day: see `CLAUDE.md` §10). **Deployed 2026-12-13 (2783ea1; after-deploy checks green, 0 warnings).** It
 **sends nothing until the API key is installed** on the server (`ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`
 after the deploy). Plan: `docs/PRODUCT-PLAN-2026-12.md` §11.3, decisions §11.4.
 

@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-12.
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-13.
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 18**, real e-mail through SendGrid, written 2026-12-13, not deployed; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 18**, real e-mail through SendGrid, deployed 2026-12-13, sends once the key is installed; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -88,9 +88,9 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - `systemctl is-active silah caddy silah-backup.timer`;
   - `journalctl -u silah --since -1h | grep -ci warn`.
 
-## 5. Current state (2026-12-12)
+## 5. Current state (2026-12-13)
 
-- PC = GitHub = VPS on `main` (round 17B, 905b26a + docs, at the end of 2026-12-12; check `git log -1` on each).
+- PC = GitHub = VPS on `main` (round 18, 2783ea1 + a docs commit, 2026-12-13; check `git log -1` on each).
 - Latest deployed work: rounds 16 and 17 (honesty: everything that only pretended is removed or says what it really
   does) and the join fix of 2026-12-12. A live test that day found every kept feature working (`CHANGES-ROUND17.md` §5).
 - **Google Wallet: live for everyone since 2026-12-07.**
@@ -243,7 +243,7 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-12**. Everything is deployed and in sync: PC = GitHub = VPS on `main` (round 17B, 905b26a + a docs commit), nothing uncommitted
+Last session: **2026-12-13** (SendGrid + Twilio Verify + hello@silah.win set up, round 18 deployed; see the Next list below). Before that, **2026-12-12**: everything deployed and in sync on round 17B (905b26a + a docs commit), nothing uncommitted
 (except the local `qa-2026-12-07/` screenshots folder, never committed on purpose). Production: 1 merchant (the
 showcase), 3 customer cards, 0 `@silah.test` merchants.
 
@@ -298,12 +298,11 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
      rerun, and tell the owner before deploying.
 
 **Next (waiting for the owner, who said "we will do it later")**
-- **Round 18, real e-mail: CODE WRITTEN 2026-12-13, uncommitted and not deployed** (`docs/rounds/CHANGES-ROUND18.md`;
-  the owner said "keep fixing and improving"). Sender `lib/email.ts` (SendGrid, log-only without `SENDGRID_API_KEY`),
+- **Round 18, real e-mail: DEPLOYED 2026-12-13 (2783ea1)** (`docs/rounds/CHANGES-ROUND18.md`; the owner said "keep
+  fixing and improving", then "Yes, deploy"). **No key on the server yet, so it is log-only and behaves as before.** Sender `lib/email.ts` (SendGrid, log-only without `SENDGRID_API_KEY`),
   branded Arabic templates, confirmation link at sign-up (`/verify-email`), first card activation waits for it (only
   while the key is set), reset and staff invite by e-mail, `/admin` «تأكيده يدويًا», key script
-  `deploy/set-sendgrid-key.sh`. Server tests passed (e2e 86/0/2, unit 9/9). Waiting for the owner: "deploy", then the owner
-  makes a restricted key (Mail Send only) and runs `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`;
+  `deploy/set-sendgrid-key.sh`. Server tests passed (e2e 86/0/2, unit 9/9). Waiting for the owner: make a restricted key (Mail Send only) and runs `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`;
   approve the privacy-policy line (report §2); sign-up enumeration stays (decision 3 makes it unavoidable, report §2).
   Background: the owner now wants **Twilio for both e-mail and SMS** (2026-12-13), so e-mail goes through
   **Twilio SendGrid** instead of Resend (60-day free trial, then from $19.95/month; Resend would be free at our volume,
