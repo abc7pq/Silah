@@ -205,7 +205,7 @@ function LeadModal({ onClose, contact = false }: { onClose: () => void; contact?
             </div>
           </div>
           {err && <p role="alert" className="mt-2 text-sm text-bad">{err}</p>}
-          <button disabled={busy} className="lp-btn mt-5 w-full rounded-full bg-amber py-3.5 text-[15px] font-bold text-navy hover:bg-[#E8C27A] disabled:opacity-60">
+          <button disabled={busy} className="lp-btn mt-5 w-full rounded-full bg-amber py-3.5 text-[15px] font-bold text-navy hover:bg-amber-300 disabled:opacity-60">
             {busy ? "جاري الإرسال…" : "أرسل الطلب"}
           </button>
           {/* PDPL notice at the point of collection (L6) */}
@@ -242,7 +242,7 @@ function VideoModal({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <div className="relative mt-4 grid h-[340px] overflow-hidden rounded-[20px] bg-[#EEF6F3]">
+      <div className="relative mt-4 grid h-[340px] overflow-hidden rounded-[20px] bg-mint-50">
         {VIDEO_FRAMES.map(([cap, node], k) => (
           <div key={cap} className={`lp-face [grid-area:1/1] flex items-center justify-center p-3 ${k === i ? "visible opacity-100" : "invisible opacity-0"}`}>
             <div className="w-full origin-center scale-[.92]">{node}</div>
@@ -254,7 +254,7 @@ function VideoModal({ onClose }: { onClose: () => void }) {
         {VIDEO_FRAMES[i][0]}
       </p>
       <div className="mt-4 flex justify-center">
-        <Link href="/signup" className="lp-btn rounded-full bg-amber px-8 py-3 text-[15px] font-bold text-navy hover:bg-[#E8C27A]">ابدأ مجانًا</Link>
+        <Link href="/signup" className="lp-btn rounded-full bg-amber px-8 py-3 text-[15px] font-bold text-navy hover:bg-amber-300">ابدأ مجانًا</Link>
       </div>
     </Modal>
   );

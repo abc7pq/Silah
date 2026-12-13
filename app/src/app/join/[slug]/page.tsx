@@ -13,6 +13,7 @@ import { Analytics } from "@/components/customer/Analytics";
 import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
 import { cardInfoRows, deviceFromUA, marketingText, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
 import { isLocked, JOIN_LOCKED } from "@/lib/access";
+import { DEFAULT_OG_IMAGE, usableLogo } from "@/lib/ogImage";
 
 const TEST_LIMIT = 10;
 
@@ -23,7 +24,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const c = await load((await params).slug);
   if (!c) return { title: "صِلة" };
   const cfg = configFromRow(c);
-  return { title: `${c.name} — ${cfg.info.companyName || c.merchant.companyName || "صِلة"}`, description: cfg.info.description || undefined };
+  const brand = cfg.info.companyName || c.merchant.companyName || "صِلة";
+  const title = `${c.name} — ${brand}`;
+  const description = cfg.info.description || `بطاقة ولاء من ${brand}. انضم في ثوانٍ واجمع مكافآتك.`;
+  // round 22: the link the merchant shares names the shop in WhatsApp / X previews (it inherited Silah's generic
+  // og:title and image before); the image is the card's logo on its colour when there is a usable one
+  const image = usableLogo(cfg.design.logo) ? [{ url: `/og/card/${encodeURIComponent(c.slug)}`, width: 1200, height: 630, alt: brand }] : [DEFAULT_OG_IMAGE];
+  return {
+    title,
+    description,
+    openGraph: { type: "website", locale: "ar_SA", siteName: brand, title, description, images: image },
+    twitter: { card: "summary_large_image", title, description, images: image.map((i) => i.url) },
+  };
 }
 
 export async function generateViewport({ params }: { params: Promise<{ slug: string }> }): Promise<Viewport> {
@@ -89,7 +101,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const analyticsIds = validAnalyticsIds(s.analytics);
 
   return (
-    <main className="min-h-dvh" style={{ background: pageBg }}>
+    <main className="min-h-dvh" style={{ background: pageBg, ["--shadow-color" as string]: /^#[0-9a-fA-F]{3,8}$/.test(pageBg) ? `color-mix(in oklch, ${pageBg} 45%, #061A1D)` : "#0E3B43" }}>
       {/* same colour behind iOS rubber-band scrolling (body is white elsewhere) */}
       <style>{`html,body{background:${/^#[0-9a-fA-F]{3,8}$/.test(pageBg) ? pageBg : "#F1F5F9"}}`}</style>
       <div className="mx-auto max-w-md px-4 pb-[calc(40px+env(safe-area-inset-bottom))] pt-6">
@@ -105,7 +117,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
           {title}
         </h1>
 
-        <div className="overflow-hidden rounded-2xl shadow-[0_10px_24px_rgba(0,0,0,.25)]">
+        <div className="overflow-hidden rounded-2xl shadow-[0_10px_24px_color-mix(in_oklch,var(--shadow-color)_25%,transparent)]">
           <PassStrip cfg={cfg} state={preview} />
         </div>
         {welcome > 0 && cfg.type === "stamp" && (

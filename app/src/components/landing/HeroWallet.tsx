@@ -1,5 +1,6 @@
 "use client";
 
+import { easeGradient } from "@/lib/easeGradient";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PhoneFrame, WalletPass } from "@/components/WalletPass";
@@ -36,16 +37,16 @@ const HERO_STATE: CardState = { ...EMPTY_STATE, stamps: 4 };
 /** Fictional cards that sit in the customer's wallet around the Silah pass. */
 // Light and coloured cards mixed, like a real wallet. Each brand has its own wordmark (public/samples/logos/wallet-*.png).
 const FAKE: { name: string; label: string; value: string; bg: string; logo: string; light?: boolean; kind: "bank" | "air" | "store" | "ticket" | "club" }[] = [
-  { name: "بنك الواحة", label: "بطاقة خصم", value: "•••• 4821", bg: "linear-gradient(135deg,#0F766E,#064E3B)", logo: "/samples/logos/wallet-bank.png", kind: "bank" },
+  { name: "بنك الواحة", label: "بطاقة خصم", value: "•••• 4821", bg: easeGradient("135deg", "#0F766E", "#064E3B"), logo: "/samples/logos/wallet-bank.png", kind: "bank" },
   { name: "طيران سحاب", label: "البوابة", value: "B12", bg: "#FFFFFF", logo: "/samples/logos/wallet-air.png", light: true, kind: "air" },
   { name: "متجر مدار", label: "النقاط", value: "1,240", bg: "#F5F3FF", logo: "/samples/logos/wallet-store.png", light: true, kind: "store" },
-  { name: "سينما نجوم", label: "القاعة", value: "4", bg: "linear-gradient(135deg,#E11D48,#9F1239)", logo: "/samples/logos/wallet-cinema.png", kind: "ticket" },
-  { name: "نادي الأفق", label: "العضوية", value: "ذهبية", bg: "linear-gradient(135deg,#334155,#0F172A)", logo: "/samples/logos/wallet-club.png", kind: "club" },
+  { name: "سينما نجوم", label: "القاعة", value: "4", bg: easeGradient("135deg", "#E11D48", "#9F1239"), logo: "/samples/logos/wallet-cinema.png", kind: "ticket" },
+  { name: "نادي الأفق", label: "العضوية", value: "ذهبية", bg: easeGradient("135deg", "#304347", "#0D191C"), logo: "/samples/logos/wallet-club.png", kind: "club" },
 ];
 
 function FakePass({ c }: { c: (typeof FAKE)[number] }) {
   return (
-    <div className={`h-[168px] overflow-hidden rounded-[14px] p-3 shadow-[0_-1px_8px_rgba(0,0,0,.14)] ${c.light ? "text-slate-900 ring-1 ring-black/5" : "text-white"}`} style={{ background: c.bg }}>
+    <div className={`h-[168px] overflow-hidden rounded-[14px] p-3 shadow-[0_-1px_8px_color-mix(in_oklch,var(--shadow-color)_14%,transparent)] ${c.light ? "text-slate-900 ring-1 ring-black/5" : "text-white"}`} style={{ background: c.bg }}>
       <div className="flex min-h-[30px] items-center justify-between gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={c.logo} alt={c.name} className="h-[26px] w-auto min-w-0 object-contain object-right" />
@@ -56,7 +57,7 @@ function FakePass({ c }: { c: (typeof FAKE)[number] }) {
       </div>
       {c.kind === "bank" && (
         <div className="mt-6">
-          <span className="block h-6 w-9 rounded-md bg-gradient-to-br from-[#EDD9AC] to-[#B98322] opacity-90" />
+          <span className="block h-6 w-9 rounded-md bg-gradient-to-br from-amber-200 to-amber-600 opacity-90" />
           <span className="en mt-4 block text-[13px] tracking-[0.2em] opacity-90">•••• •••• •••• 4821</span>
         </div>
       )}
@@ -156,11 +157,13 @@ export function HeroWallet() {
             {tab === 0 && (
               <PhoneFrame width={280}>
                 <div className="relative h-[478px] overflow-hidden">
-                  {FAKE.map((c, i) => (
-                    <div key={c.name} className="wl-card absolute inset-x-0 top-0" style={{ "--i": i } as React.CSSProperties}>
-                      <FakePass c={c} />
-                    </div>
-                  ))}
+                  <div className="wl-stack absolute inset-0">
+                    {FAKE.map((c, i) => (
+                      <div key={c.name} className="wl-card absolute inset-x-0 top-0" style={{ "--i": i } as React.CSSProperties}>
+                        <FakePass c={c} />
+                      </div>
+                    ))}
+                  </div>
                   <div className="wl-main absolute inset-x-0 top-0">
                     <WalletPass cfg={HERO_CFG} state={HERO_STATE} />
                   </div>

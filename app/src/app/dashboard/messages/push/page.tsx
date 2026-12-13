@@ -39,7 +39,7 @@ export default async function Push({ searchParams }: { searchParams: Promise<{ r
       </section>
 
       <section className="mt-3.5">
-        <h2 className="h2 mb-2" id="push-history-title">السجل</h2>
+        <h2 className="h2 mb-2" id="push-history-title">الإشعارات المرسلة</h2>
         {/* focusable so keyboard users can scroll the wide table on phones */}
         {history.length === 0 ? (
           <EmptyState icon="bell" testId="push-history-empty" title="لم تُرسل أي إشعارات بعد" body={cards.length ? "يظهر هنا كل إشعار ترسله مع عدد مستلميه وحالته. اكتب أول إشعار في النموذج أعلاه." : "يظهر هنا كل إشعار ترسله مع عدد مستلميه وحالته."} />

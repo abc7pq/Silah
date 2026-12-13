@@ -7,7 +7,7 @@ export function OfferChips({ text, center }: { text: string; center?: boolean })
   return (
     <div className={`flex flex-col gap-1 ${center ? "items-center" : "items-start"}`} data-offer>
       {parts.map((p) => (
-        <span key={p} className="line-clamp-2 max-w-full rounded-[5px] bg-white/[.92] px-1.5 py-[3px] text-[11px] font-medium leading-snug text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,.15)]">
+        <span key={p} className="line-clamp-2 max-w-full rounded-[5px] bg-white/[.92] px-1.5 py-[3px] text-[11px] font-medium leading-snug text-slate-900 shadow-[0_1px_2px_color-mix(in_oklch,var(--shadow-color)_15%,transparent)]">
           <bdi dir={textDir(p)}>{p}</bdi>
         </span>
       ))}

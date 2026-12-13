@@ -83,7 +83,7 @@ export function CameraView({
   }, [id, box]);
 
   return (
-    <div className={`relative overflow-hidden bg-[#061A1D] [&_#qr-shaded-region]:hidden! ${className}`}>
+    <div className={`relative overflow-hidden bg-navy-950 [&_#qr-shaded-region]:hidden! ${className}`}>
       <div id={id} className="absolute inset-0" />
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-2xl border-[3px] border-amber shadow-[0_0_0_9999px_rgba(11,15,23,.55)]"

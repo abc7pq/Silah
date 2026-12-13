@@ -1,4 +1,5 @@
 // Customer-side pass pieces (server- and client-safe). Built on passView + StampGrid from the builder's model.
+import { easeGradient } from "@/lib/easeGradient";
 import { OfferChips } from "./OfferChips";
 import type { CardConfig, CardState } from "@/lib/cardModel";
 import { fmtDate, EMPTY_STATE, type FmtSource } from "@/lib/cardModel";
@@ -34,12 +35,12 @@ export function PassStrip({ cfg, state = EMPTY_STATE, rounded = false, compact =
   return (
     <div
       className={`relative overflow-hidden ${rounded ? "rounded-2xl" : ""}`}
-      style={{ background: hasImg ? d.stripBg : `linear-gradient(135deg, ${d.stripBg}, ${d.bg})`, minHeight: compact ? 70 : 104 }}
+      style={{ background: hasImg ? d.stripBg : easeGradient("135deg", d.stripBg, d.bg), minHeight: compact ? 70 : 104 }}
     >
       {/* A real <img> (not a CSS background) so the browser finds it in the HTML and fetches it first: it is usually the LCP element. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {hasImg && <img src={d.stripImage} alt="" aria-hidden="true" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
-      {hasImg && <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-black/35" />}
+      {hasImg && <div className="scrim-strip absolute inset-0" />}
       <div className={`relative ${compact ? "p-2" : "p-3"}`}>
         {v.grid ? (
           <>
@@ -75,7 +76,7 @@ export function PassBarcode({ cfg, qr, serial }: { cfg: CardConfig; qr: string |
       <div className="flex flex-col items-center" data-barcode="none">
         <div className="rounded-xl bg-white px-5 py-3 text-center shadow-sm">
           <div className="text-[11px] text-slate-500">رقم البطاقة</div>
-          <div className="en mt-0.5 text-[20px] font-semibold tracking-[0.16em] text-slate-800">{serial}</div>
+          <div className="en zero mt-0.5 text-[20px] font-semibold tracking-[0.16em] text-slate-800">{serial}</div>
         </div>
         <p className="mt-2 max-w-[260px] text-center text-[11.5px] leading-5 opacity-70">اذكر هذا الرقم للموظف، ويبحث عن بطاقتك به في الماسح.</p>
       </div>
@@ -88,13 +89,13 @@ export function PassBarcode({ cfg, qr, serial }: { cfg: CardConfig; qr: string |
   const small = linear ? (
     <div className="mx-auto w-[86%] rounded-xl bg-white px-4 pb-2 pt-3 shadow-sm">
       <div className="[&>svg]:h-auto [&>svg]:w-full">{code(300)}</div>
-      <div className="en mt-1.5 text-center text-[12px] font-medium tracking-[0.18em] text-slate-700">{serial}</div>
+      <div className="en zero mt-1.5 text-center text-[12px] font-medium tracking-[0.18em] text-slate-700">{serial}</div>
     </div>
   ) : (
     <div className="mx-auto w-[80%] rounded-xl bg-white p-1 pb-2 shadow-sm">
       {/* inline SVG (server-generated): crisp at any size, no image decode, painted with the first frame */}
       <span role="img" aria-label="رمز البطاقة" className="block aspect-square w-full [&>svg]:block [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr! }} />
-      <div className="en text-center text-[12px] font-medium tracking-[0.18em] text-slate-700">{serial}</div>
+      <div className="en zero text-center text-[12px] font-medium tracking-[0.18em] text-slate-700">{serial}</div>
     </div>
   );
   const large = linear ? (
@@ -130,7 +131,7 @@ export function AppPass({
   const d = cfg.design;
   const v = passViewFor(cfg, state);
   return (
-    <div className={`overflow-hidden rounded-[20px] shadow-[0_18px_40px_rgba(0,0,0,.45)] ${dim ? "grayscale" : ""}`} style={{ background: d.bg, color: d.text }}>
+    <div className={`overflow-hidden rounded-[20px] shadow-[0_18px_40px_color-mix(in_oklch,var(--shadow-color)_45%,transparent)] ${dim ? "grayscale" : ""}`} style={{ background: d.bg, color: d.text }}>
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
         <span className="flex min-w-0 items-center gap-2.5">
           <BrandMark cfg={cfg} brand={brand} size={32} />
@@ -164,7 +165,7 @@ export function AppPass({
         </div>
       </div>
       {v.notice && (
-        <div className="mx-4 mt-3 rounded-lg bg-white/90 px-3 py-1.5 text-center text-[12px] font-semibold text-[#6E4F12]" data-stamp-notice>
+        <div className="mx-4 mt-3 rounded-lg bg-white/90 px-3 py-1.5 text-center text-[12px] font-semibold text-amber-800" data-stamp-notice>
           {v.notice}
         </div>
       )}

@@ -115,6 +115,13 @@ const freshFieldKey = () => `f${Date.now().toString(36)}`;
 
 export function StepSettings({ ctx }: { ctx: Ctx }) {
   const { cfg, setS, setF, err } = ctx;
+  // round 22: the advanced part is folded; it opens by itself (and stays open) when one of its fields has an error
+  const [advOpen, setAdvOpen] = useState(false);
+  const advErr =
+    ["settings.happyHours.days", "settings.happyHours.multiplier", "settings.happyHours.to", "settings.countryCode", "settings.privacyText", "settings.privacyFullText", "settings.stampLifeDays"].some((p) => !!err(p)) ||
+    cfg.formFields.some((_, k) => !!err(`formFields.${k}.label`)) ||
+    cfg.settings.utmLinks.some((_, k) => !!err(`settings.utmLinks.${k}.source`));
+  const adv = advOpen || advErr;
   const s = cfg.settings;
   const type = cfg.type;
   const shortLink = ctx.slug ? `${ctx.origin}/c/${ctx.slug}` : "";
@@ -134,12 +141,6 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
       <h1 className="h1">الإعدادات</h1>
       <p className="sub">قواعد البرنامج ونموذج الإصدار وروابط التوزيع. تُحفظ التغييرات تلقائيًا.</p>
       <div className="box mt-3 px-4 py-1">
-        <Sec title="نوع الباركود" hint="يظهر على البطاقة ويحمل رقمها التسلسلي، ويقرؤه ماسح صِلة بالكاميرا.">
-          <Chips value={s.barcode === "code128" ? "pdf417" : s.barcode} onChange={(v) => setS("barcode", v)} options={[["pdf417", "PDF417"], ["qr", "QR Code"], ["none", "بدون باركود"]]} />
-          {s.barcode === "none" && <p className="mt-2">تُعرض البطاقة برقمها التسلسلي فقط، ويبحث الموظف عنها بالرقم في الماسح.</p>}
-          {s.barcode === "code128" && <p className="mt-2">هذه البطاقة محفوظة بباركود Code 128 (إعداد قديم) وما زال يعمل. اختر PDF417 أو QR للتحويل.</p>}
-        </Sec>
-
         {type === "stamp" && (
           <>
             <Sec title="برنامج المكافأة" req>
@@ -164,7 +165,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
               )}
               <Err msg={err("settings.amountPerStamp")} />
             </Sec>
-            <Sec title="المكافآت" req hint="يمكنك إضافة أكثر من مكافأة؛ تُمنح بالترتيب عند الأرقام المحددة في «مكافآت متعددة» (خطوة المعلومات).">
+            <Sec title="المكافآت" req hint="يمكنك إضافة أكثر من مكافأة؛ تُمنح بالترتيب عند الأرقام المحددة في «مكافآت متعددة» (خطوة المعلومات، قبل هذه الخطوة).">
               <div className="space-y-2">
                 {s.rewardTiers.map((r, i) => (
                   <div key={i}>
@@ -288,6 +289,30 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
           </Sec>
         )}
         {type !== "stamp" && <Sec title="زيارة واحدة فقط في اليوم" right={<Tg on={s.oncePerDay} onChange={(v) => setS("oncePerDay", v)} label="زيارة واحدة في اليوم" />} />}
+        <Sec title="صلاحية البطاقة">
+          <Chips value={s.expiry.mode} onChange={(v) => setS("expiry", { ...s.expiry, mode: v })} options={[["unlimited", "غير محدودة"], ["date", "تاريخ ثابت"], ["days", "مدة ثابتة بعد الإصدار"]]} />
+          {s.expiry.mode === "date" && <DateField className="mt-2" label="تاريخ الانتهاء" invalid={!!err("settings.expiry.date")} value={s.expiry.date} onChange={(v) => setS("expiry", { ...s.expiry, date: v })} />}
+          {s.expiry.mode === "days" && <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" label="صلاحية البطاقة بالأيام" value={s.expiry.days} min={1} onChange={(n) => setS("expiry", { ...s.expiry, days: n })} err={err("settings.expiry.days")} /> يومًا بعد الإصدار</div>}
+          <Err msg={err("settings.expiry.date") || err("settings.expiry.days")} />
+        </Sec>
+
+        {/* round 22: everything below has a default from the template; it stays one click away, never removed */}
+        <div className="border-t border-line py-3">
+          <button type="button" aria-expanded={adv} aria-controls="adv-settings" onClick={() => setAdvOpen(!advOpen)} disabled={advErr} className="flex min-h-11 w-full items-center justify-between gap-2 text-start text-[13.5px] font-semibold text-navy disabled:cursor-default" data-testid="adv-toggle">
+            <span>إعدادات متقدمة <span className="font-normal text-mut">(الباركود، الساعات السعيدة، نموذج الإصدار، الروابط…)</span></span>
+            <span className={`transition-transform ${adv ? "rotate-180" : ""}`} aria-hidden><Icon name="chev" size={16} /></span>
+          </button>
+          {advErr && <p className="text-xs text-bad">في الإعدادات المتقدمة حقل يحتاج تصحيحًا.</p>}
+        </div>
+        {adv && (
+          <div id="adv-settings" data-testid="adv-settings">
+            <p className="mb-0.5 mt-4 text-[11px] font-semibold uppercase tracking-wide text-mut">البطاقة</p>
+        <Sec title="نوع الباركود" hint="يظهر على البطاقة ويحمل رقمها التسلسلي، ويقرؤه ماسح صِلة بالكاميرا.">
+          <Chips value={s.barcode === "code128" ? "pdf417" : s.barcode} onChange={(v) => setS("barcode", v)} options={[["pdf417", "PDF417"], ["qr", "QR Code"], ["none", "بدون باركود"]]} />
+          {s.barcode === "none" && <p className="mt-2">تُعرض البطاقة برقمها التسلسلي فقط، ويبحث الموظف عنها بالرقم في الماسح.</p>}
+          {s.barcode === "code128" && <p className="mt-2">هذه البطاقة محفوظة بباركود Code 128 (إعداد قديم) وما زال يعمل. اختر PDF417 أو QR للتحويل.</p>}
+        </Sec>
+
         <Sec title="التاريخ الهجري على البطاقة" right={<Tg on={s.hijriDates} onChange={(v) => setS("hijriDates", v)} label="التاريخ الهجري" />}><p className="kl">يظهر تاريخ انتهاء البطاقة بتقويم أم القرى بجانب الميلادي في صفحة البطاقة وتفاصيلها، ويتوفر المتغير {"{todayHijri}"} في الرسائل.</p></Sec>
 
         {(type === "stamp" || type === "reward" || type === "cashback") && (
@@ -335,12 +360,6 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
           <Promotions cardId={ctx.cardId} brand={ctx.brand} cfgName={cfg.name} />
         </Sec>
 
-        <Sec title="صلاحية البطاقة">
-          <Chips value={s.expiry.mode} onChange={(v) => setS("expiry", { ...s.expiry, mode: v })} options={[["unlimited", "غير محدودة"], ["date", "تاريخ ثابت"], ["days", "مدة ثابتة بعد الإصدار"]]} />
-          {s.expiry.mode === "date" && <DateField className="mt-2" label="تاريخ الانتهاء" invalid={!!err("settings.expiry.date")} value={s.expiry.date} onChange={(v) => setS("expiry", { ...s.expiry, date: v })} />}
-          {s.expiry.mode === "days" && <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" label="صلاحية البطاقة بالأيام" value={s.expiry.days} min={1} onChange={(n) => setS("expiry", { ...s.expiry, days: n })} err={err("settings.expiry.days")} /> يومًا بعد الإصدار</div>}
-          <Err msg={err("settings.expiry.date") || err("settings.expiry.days")} />
-        </Sec>
         {type === "stamp" && (
           <Sec title="صلاحية الختم" hint="كل ختم ينتهي بعد عدد الأيام المحدد من تاريخ كسبه، ولا يُحتسب بعدها في رصيد العميل. تظهر للعميل على بطاقته الأختام التي ستنتهي قريبًا.">
             <Chips value={s.stampLifeDays ? "fixed" : "unlimited"} onChange={(v) => setS("stampLifeDays", v === "fixed" ? 90 : 0)} options={[["unlimited", "غير محدودة"], ["fixed", "مدة ثابتة بعد كسب الختم"]]} />
@@ -409,9 +428,11 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
           </div>
         </Sec>
 
+            <p className="mb-0.5 mt-4 text-[11px] font-semibold uppercase tracking-wide text-mut">الماسح</p>
         <Sec title="مبلغ الشراء إلزامي في الماسح" right={<Tg on={s.requirePurchase} onChange={(v) => setS("requirePurchase", v)} label="مبلغ الشراء إلزامي" />} hint="لا يمكن للكاشير إضافة أختام أو نقاط دون إدخال مبلغ الفاتورة." />
         <Sec title="التعليق إلزامي عند الإضافة" right={<Tg on={s.requireComment} onChange={(v) => setS("requireComment", v)} label="التعليق إلزامي" />} hint="يُطلب من الموظف كتابة تعليق (مثل رقم الفاتورة) مع كل عملية إضافة." />
 
+            <p className="mb-0.5 mt-4 text-[11px] font-semibold uppercase tracking-wide text-mut">الإصدار والتوزيع</p>
         <Sec title="نموذج إصدار البطاقة" hint="الحقول التي يعبّئها العميل قبل الحصول على البطاقة. رقم الجوال إلزامي وفريد دائمًا.">
           <div className="relative overflow-x-auto">
             <table className="tbl text-xs max-sm:block max-sm:border-0">
@@ -503,6 +524,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         <Sec title="زر «أضف إلى Google Wallet» لأندرويد" right={<Tg on={s.googleWalletBtn} onChange={(v) => setS("googleWalletBtn", v)} label="زر Google Wallet" />} />
         <Sec title="زر التثبيت على الشاشة الرئيسية" right={<Tg on={s.pwaBtn} onChange={(v) => setS("pwaBtn", v)} label="زر التثبيت" />} />
 
+            <p className="mb-0.5 mt-4 text-[11px] font-semibold uppercase tracking-wide text-mut">الحدود والتحليلات</p>
         <Sec title="الحدود والمكافآت التلقائية">
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div>
@@ -544,6 +566,8 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
             ))}
           </div>
         </Sec>
+          </div>
+        )}
       </div>
     </>
   );

@@ -24,7 +24,7 @@ export function Sec({
       <div className="sec-h">
         <span>
           {title}
-          {req && <span className="ms-0.5 text-bad">*</span>}
+          {req && <><span className="ms-0.5 text-bad" aria-hidden="true">*</span><span className="sr-only">(إلزامي)</span></>}
         </span>
         {right}
       </div>

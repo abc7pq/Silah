@@ -1,4 +1,5 @@
 // Wallet-style pass + phone frames + lock-screen notification. Pure presentational (server- and client-safe).
+import { easeGradient } from "@/lib/easeGradient";
 import { Icon } from "./Icon";
 import type { CardConfig, CardState } from "@/lib/cardModel";
 import { EMPTY_STATE } from "@/lib/cardModel";
@@ -40,7 +41,7 @@ function BarcodeBox({ cfg, qr, code, link, label, compact, hint }: { cfg: CardCo
       <div className="mt-3 flex flex-col items-center" data-barcode="none">
         <div className="rounded-lg bg-white px-3 py-2 text-center shadow-sm">
           <div className="text-[8.5px] text-slate-500">رقم البطاقة</div>
-          <div className="en text-[14px] font-semibold tracking-[0.14em] text-slate-800">{serial}</div>
+          <div className="en zero text-[14px] font-semibold tracking-[0.14em] text-slate-800">{serial}</div>
         </div>
         <div className="mt-1.5 max-w-[210px] text-center text-[9.5px] leading-snug opacity-70">يبحث الموظف عن البطاقة بهذا الرقم في الماسح</div>
       </div>
@@ -59,7 +60,7 @@ function BarcodeBox({ cfg, qr, code, link, label, compact, hint }: { cfg: CardCo
     <div className="mt-3 flex flex-col items-center">
       <div className="rounded-lg bg-white px-2 py-2 shadow-sm">
         {body}
-        {(code || mode !== "qr") && <div className="en mt-1 text-center text-[10px] tracking-[0.18em] text-slate-600">{serial}</div>}
+        {(code || mode !== "qr") && <div className="en zero mt-1 text-center text-[10px] font-medium tracking-[0.18em] text-slate-600">{serial}</div>}
       </div>
       {label ? <div className="mt-1.5 text-center text-[10px]" style={{ color: hint }}>{label}</div> : null}
     </div>
@@ -111,11 +112,11 @@ export function WalletPass({ cfg, state = EMPTY_STATE, brand, qr, code, variant 
     <div
       className="relative overflow-hidden"
       style={{
-        background: hasImg ? `url("${d.stripImage}") center/cover, ${d.stripBg}` : `linear-gradient(135deg, ${d.stripBg}, ${d.bg})`,
+        background: hasImg ? `url("${d.stripImage}") center/cover, ${d.stripBg}` : easeGradient("135deg", d.stripBg, d.bg),
         minHeight: 96,
       }}
     >
-      {hasImg && <div className="absolute inset-0 bg-gradient-to-b from-black/5 to-black/30" />}
+      {hasImg && <div className="scrim-strip absolute inset-0" />}
       {badge && (
         <div className="absolute bottom-1.5 end-2 z-[1] flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[9.5px] text-white backdrop-blur">
           {badge}
@@ -158,7 +159,7 @@ export function WalletPass({ cfg, state = EMPTY_STATE, brand, qr, code, variant 
             </div>
           ))}
         </div>
-        {v.notice && <div className="mx-4 mt-1 rounded-md bg-white/90 px-2 py-0.5 text-center text-[10px] font-semibold text-[#6E4F12]" data-stamp-notice>{v.notice}</div>}
+        {v.notice && <div className="mx-4 mt-1 rounded-md bg-white/90 px-2 py-0.5 text-center text-[10px] font-semibold text-amber-800" data-stamp-notice>{v.notice}</div>}
         <div className="flex justify-center pb-3">
           <BarcodeBox cfg={cfg} qr={qr} code={code} link={link} compact />
         </div>
@@ -189,7 +190,7 @@ export function WalletPass({ cfg, state = EMPTY_STATE, brand, qr, code, variant 
           </div>
         ))}
       </div>
-      {v.notice && <div className="mx-3 mt-2 rounded-md bg-white/90 px-2 py-0.5 text-center text-[10px] font-semibold text-[#6E4F12]" data-stamp-notice>{v.notice}</div>}
+      {v.notice && <div className="mx-3 mt-2 rounded-md bg-white/90 px-2 py-0.5 text-center text-[10px] font-semibold text-amber-800" data-stamp-notice>{v.notice}</div>}
       <div className="px-3 pb-3">
         <BarcodeBox cfg={cfg} qr={qr} code={code} link={link} label="اضغط ••• للتفاصيل" hint={muted} compact />
       </div>

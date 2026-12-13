@@ -223,7 +223,7 @@ export default async function Customer({
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0" data-testid="stat-tiles">
-                <Tile label="القيمة الدائمة للعميل"value={fmtSar(cc.totalSpend)} />
+                <Tile label="قيمة العميل على المدى الطويل"value={fmtSar(cc.totalSpend)} />
                 {/* counts scanner stamps only; a manual +/− is an adjustment, not a visit (QA 2026-12-08) */}
                 <Tile label="أختام الزيارات" value={fmtNum(earned?._sum.amount ?? 0)} sub="بدون التعديلات اليدوية" />
                 <Tile label="إجمالي الزيارات" value={fmtNum(cc.visits)} sub={cc.lastVisitAt ? `آخر زيارة ${ago(cc.lastVisitAt)}` : "لا زيارات بعد"} />
@@ -381,7 +381,7 @@ export default async function Customer({
               <div key={k}><label className="lb" htmlFor={`pf-x-${k}`}>{fieldLabel(labels, k)}</label><input id={`pf-x-${k}`} name={`x_${k}`} defaultValue={v} dir="auto" className="inp" /></div>
             ))}
             <label className="mt-4 flex min-h-11 items-center gap-2 text-sm sm:col-span-2 md:min-h-0">
-              <input type="checkbox" name="marketing" defaultChecked={c.marketing} className="h-4 w-4 accent-[#0E3B43]" /> موافق على استلام الرسائل التسويقية
+              <input type="checkbox" name="marketing" defaultChecked={c.marketing} className="h-4 w-4 accent-navy" /> موافق على استلام الرسائل التسويقية
             </label>
             <div className="mt-5 flex flex-wrap gap-2 sm:col-span-2">
               <button className="btn">حفظ</button>
@@ -407,7 +407,7 @@ export default async function Customer({
                 <tr key={f.id} className={f.rating <= 2 ? "bg-bad-soft/40" : ""}>
                   <td>{fmtDate(f.createdAt)}</td>
                   <td><Stars value={f.rating} /></td>
-                  <td className="whitespace-normal">{f.comment || "—"}</td>
+                  <td className="quote whitespace-normal">{f.comment ? <>«{f.comment}»</> : "—"}</td>
                   <td>{f.cardName || "—"}</td>
                 </tr>
               ))}

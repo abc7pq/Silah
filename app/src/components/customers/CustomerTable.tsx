@@ -232,7 +232,7 @@ export function CustomerTable({
               <div className="px-2 pb-1 text-xs font-semibold text-mut">الأعمدة الظاهرة</div>
               {cols.map((c) => (
                 <label key={c.k} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-canvas md:min-h-0">
-                  <input type="checkbox" checked={show(c.k)} onChange={() => toggleCol(c.k)} className="accent-[#0E3B43]" />
+                  <input type="checkbox" checked={show(c.k)} onChange={() => toggleCol(c.k)} className="accent-navy" />
                   {c.l}
                 </label>
               ))}
@@ -279,7 +279,7 @@ export function CustomerTable({
           <thead>
             <tr>
               <th className="w-10">
-                <input type="checkbox" checked={allOnPage} onChange={togglePage} aria-label="تحديد كل الصفحة" className="h-4 w-4 accent-[#0E3B43]" />
+                <input type="checkbox" checked={allOnPage} onChange={togglePage} aria-label="تحديد كل الصفحة" className="h-4 w-4 accent-navy" />
               </th>
               <SortTh k="name" label="الاسم" params={params} className="min-w-[180px]" />
               {cols.filter((c) => show(c.k)).map((c) => (c.k === "created" ? <SortTh key={c.k} k="created" label={c.l} params={params} /> : <th key={c.k}>{c.l}</th>))}
@@ -290,7 +290,7 @@ export function CustomerTable({
             {rows.map((r, i) => (
               <tr key={r.id} className={sel.has(r.id) ? "bg-amber-soft/40" : "hover:bg-surface"}>
                 <td>
-                  <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} aria-label={`تحديد ${r.name}`} className="h-4 w-4 accent-[#0E3B43] max-md:h-5 max-md:w-5" />
+                  <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} aria-label={`تحديد ${r.name}`} className="h-4 w-4 accent-navy max-md:h-5 max-md:w-5" />
                 </td>
                 <td>
                   <Link href={`/dashboard/customers/${r.id}`} className="flex min-h-11 max-w-[260px] items-center gap-2.5 font-medium text-navy hover:underline md:min-h-0" title={r.name}>

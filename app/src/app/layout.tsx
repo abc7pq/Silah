@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Readex_Pro } from "next/font/google";
+import { Readex_Pro, Roboto_Mono } from "next/font/google";
 import { publicOrigin } from "@/lib/publicUrl";
 import "./globals.css";
 import "./a11y.css";
@@ -14,6 +14,9 @@ import "./a11y.css";
  */
 const ar = Readex_Pro({ variable: "--font-ar", subsets: ["arabic", "latin"], display: "swap" });
 const en = Readex_Pro({ variable: "--font-en", subsets: ["latin"], display: "swap", preload: false });
+/* Round 22 (owner: slashed zeros): Readex Pro has no slashed zero, so card numbers and codes (.zero) use Roboto Mono,
+   whose zero is slashed by default (the Google Fonts builds of JetBrains Mono and IBM Plex Mono only show a dotted one). Not preloaded: the browser fetches it only on pages that show a number with .zero. */
+const mono = Roboto_Mono({ variable: "--font-mono", subsets: ["latin"], display: "swap", preload: false, weight: ["500", "600"] });
 
 const DESCRIPTION = "صِلة — ولاء يقرّبك من عميلك. بطاقات ولاء رقمية داخل محفظة الجوال بدون تطبيقات.";
 
@@ -31,7 +34,7 @@ export const viewport: Viewport = { themeColor: "#0E3B43", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${ar.variable} ${en.variable} h-full antialiased`}>
+    <html lang="ar" dir="rtl" className={`${ar.variable} ${en.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

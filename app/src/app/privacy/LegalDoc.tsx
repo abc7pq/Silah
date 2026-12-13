@@ -22,7 +22,7 @@ export type DocSection = { h: string; p?: (string | React.ReactNode)[]; list?: (
  */
 export function LegalDoc({ title, intro, updated, sections, related }: { title: string; intro: string; updated: React.ReactNode; sections: DocSection[]; related: { href: string; label: string } }) {
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-svh bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
           <Link href="/"><Logo /></Link>

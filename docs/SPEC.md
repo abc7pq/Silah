@@ -36,12 +36,14 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] `/signup`, `/login`, logout; sessions; redirect to /login when signed out
 - [x] Round 18: e-mail confirmation link at sign-up (`/verify-email`), password reset by e-mail, staff invite e-mail, dashboard strip with resend, a card's first activation waits for the confirmation; all only while `SENDGRID_API_KEY` is set (log-only otherwise). /admin can confirm an e-mail by hand
 - [x] Round 19: optional two-step sign-in for the business owner on «الإعدادات الشخصية › الأمان»: authenticator app (QR) or SMS code to the confirmed Saudi mobile (Twilio Verify, only while configured), 10 one-time backup codes, «تذكّر هذا الجهاز 30 يومًا», phone confirmation by SMS; the scanner's owner login needs the dashboard session when 2FA is on; a reset link no longer signs a 2FA account in; /admin shows phone confirmation and 2FA and can turn 2FA off. Staff logins unchanged
-- [x] Onboarding modal: company name, business type, map with address search (OSM/Leaflet, Nominatim on demand), draggable marker, Skip / Next → creates the first location
+- [x] Onboarding modal: company name, business type, map with address search (OSM/Leaflet, Nominatim on demand), draggable marker, Skip / Next → creates the first location. Round 22: it asks only what sign-up did not (the name never again; the type only if none), and becomes «أين يقع نشاطك؟»
+- [x] Round 22: phone bottom bar = الرئيسية، البطاقات، **الماسح** (raised, gold)، العملاء، الرسائل، **المزيد** (المواقع، الموظفون، الإعدادات); desktop rail unchanged. Design rules for the whole site (BRAND.md §5.1b): brand-hue greys, tinted shadows, eased gradients, a visible focus ring, no wrapped buttons, svh, no sideways scroll; `tests/e2e/design-rules.spec.ts`
 - [x] Header: greeting + account menu, "البطاقة الحالية" switcher (cookie; dashboard stats filter by it), bell popover with recent events, info menu, language (English marked "قريباً"), avatar
 - [x] RTL icon rail + section sub-bar; floating "جولة" (5-step guided tour) + FAQ help panel
 - [~] Live chat: the panel says live chat is not available yet (needs a support backend)
 
 ## 3. Dashboard home
+- [x] Round 22: until 10 visits in 28 days the home is short: «ابدأ هنا» + one box (share the card, «اعرض التقارير الآن» → `?full=1`); no period chips, weekly summary, hero or tiles; «المالية» and «الزيارات» folded
 - [x] Sticky period chips: today, 7 days, 4 weeks, 6 months, 12 months, month to date, custom range
 - [x] Hero: revenue / visits toggle; gross, loyalty and referral revenue; hourly, daily or monthly SVG line chart with tooltip; new visits, repeat visits, referrals
 - [x] KPI row: gross revenue, loyalty revenue, CLV, ROI "1 ر.س ← X ر.س", each with a % change vs the previous period ("جديد" when the previous period is 0)
@@ -52,7 +54,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 ## 4. Cards: list, templates, builder
 - [x] Cards list: status, duplicate, pause/activate, delete, edit, poster, kit
 - [x] Templates gallery `/dashboard/cards/templates`: "إنشاء بطاقة" tile (قالب / من البداية), **118** industry templates (52 general + 66 Saudi industries, `src/config/{templates,industries-sa}.ts`) in 8 category chips plus «الكل», phone previews; opening one prefills the builder.
-- [x] Builder in 4 steps (type → settings → design → information); card name required; stepper with green, amber and red states; help modal; QR icon
+- [x] Builder in 4 steps (round 22: type → design → information → settings; a template and an existing card open on design; settings show the basics, the rest folded under «إعدادات متقدمة» and opened by an error); card name required; stepper with green, amber and red states; help modal; QR icon
 - [x] Draft on first "متابعة" → `/dashboard/cards/{id}/edit?step=…` (survives reload); debounced autosave with "تم الحفظ"; inline red errors + orange toast; `validateConfig()`
 - [x] Step 1: 8 types with badges (ولاء أعلى / لجذب عملاء جدد)
 - [x] Step 2 settings, all from notes.md:

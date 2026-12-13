@@ -1,4 +1,5 @@
 "use client";
+import { TEAL_PANEL } from "@/lib/easeGradient";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -150,10 +151,10 @@ function LocationForm({
 
 function GeoPreview({ brand, text }: { brand: string; text: string }) {
   return (
-    <aside className="flex flex-col items-center border-line bg-white px-4 py-[22px] xl:min-h-[calc(100vh-62px)] xl:border-s">
+    <aside className="flex flex-col items-center border-line bg-white px-4 py-[22px] xl:min-h-[calc(100svh-62px)] xl:border-s">
       <span className="bd bd-ok mb-3">● معاينة شاشة القفل</span>
       <div className="h-[520px] w-[256px] rounded-[40px] bg-[#111827] p-[9px] shadow-xl">
-        <div className="relative h-full overflow-hidden rounded-[32px] px-3 pt-10" style={{ background: "linear-gradient(170deg,#1F5A63,#0E3B43)" }}>
+        <div className="relative h-full overflow-hidden rounded-[32px] px-3 pt-10" style={{ background: TEAL_PANEL }}>
           <div className="absolute left-1/2 top-[9px] h-[22px] w-[86px] -translate-x-1/2 rounded-xl bg-[#111827]" />
           <div className="en mt-6 text-center text-[54px] font-light text-white">9:41</div>
           <div className="mt-10 rounded-[14px] bg-white/90 px-3 py-2.5 text-[11.5px] text-ink">

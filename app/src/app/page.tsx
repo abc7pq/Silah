@@ -137,7 +137,7 @@ export default function Landing() {
       </aside>
 
       {/* 2. header */}
-      <header className="sticky top-0 z-30 h-16 border-b border-[#0E3B43]/10 bg-[#F7F3EA]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 h-16 border-b border-navy/10 bg-sand/90 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
           <div className="flex items-center gap-10">
             <Link href="/" title="الصفحة الرئيسية"><Logo /></Link>
@@ -184,7 +184,7 @@ export default function Landing() {
           <div className={`${hero.rise} mt-9 flex items-center justify-center gap-3`}>
             <Link
               href="/signup"
-              className="lp-btn inline-flex h-[60px] min-w-[150px] items-center justify-center rounded-[18px] bg-gradient-to-l from-amber to-[#E8C27A] px-7 text-[17px] font-bold text-navy shadow-[0_12px_28px_rgba(217,164,65,.35)] hover:brightness-105 sm:min-w-[280px] sm:px-10"
+              className="lp-btn inline-flex h-[60px] min-w-[150px] items-center justify-center rounded-[18px] bg-gradient-to-l from-amber to-amber-300 px-7 text-[17px] font-bold text-navy shadow-[0_12px_28px_rgba(217,164,65,.35)] hover:brightness-105 sm:min-w-[280px] sm:px-10"
             >
               ابدأ مجانًا
             </Link>
@@ -248,7 +248,7 @@ export default function Landing() {
           </div>
           <ol className="grid gap-3 md:grid-cols-5 md:gap-4" data-testid="steps">
             {STEPS.map((s, i) => (
-              <li key={i} className="reveal lp-card flex items-start gap-4 rounded-[22px] bg-[#EEF6F3] p-5 md:block" style={{ transitionDelay: `${i * 70}ms` }}>
+              <li key={i} className="reveal lp-card flex items-start gap-4 rounded-[22px] bg-mint-50 p-5 md:block" style={{ transitionDelay: `${i * 70}ms` }}>
                 <span className="en grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-[15px] font-bold text-white">{i + 1}</span>
                 <div>
                   <h3 className="text-[17px] font-bold leading-[1.6] text-navy md:mt-3">{s.title}</h3>
@@ -308,7 +308,7 @@ export default function Landing() {
       </main>
 
       {/* 12. footer */}
-      <footer className="relative bg-[#F1F5F9] px-4 pb-10 pt-12 text-[13px] text-slate-600 md:px-6">
+      <footer className="relative bg-slate-100 px-4 pb-10 pt-12 text-[13px] text-slate-600 md:px-6">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col items-center justify-between gap-6 md:flex-row md:items-start">
             <div className="text-center md:text-start">

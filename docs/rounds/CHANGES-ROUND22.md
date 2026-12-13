@@ -1,0 +1,162 @@
+# Round 22: sign-up, dashboard and the owner's design rules (2026-12-14)
+
+Plan: `docs/PLAN-2026-12-ROUND22.md` (version 3, owner approved: «اعتمدها», with my suggestions on its seven decisions).
+It merges the sign-up / dashboard evaluation of 2026-12-14 with the owner's design checklist («I don't want the site to
+look vibe coded»). Design system reference: `docs/BRAND.md` §5.1b.
+
+## 0. Evaluation (before)
+
+Walked through as a brand-new merchant: a `@silah.test` owner on the PC's dev server, phone 375 and desktop 1440, from
+sign-up to the first active card. The account was deleted afterwards.
+
+| Finding | Severity |
+| --- | --- |
+| «بطاقتك جاهزة» was 394px wide on a 375px phone, cut on both sides (two download buttons side by side) | High |
+| Card builder: 13 phone screens; «الإعدادات» (6 screens, ~20 sections) came before the design | High |
+| The scanner (the daily tool) was not in the phone's bottom bar; «المواقع» and «الموظفون» were | High |
+| A merchant with no visits got 6 screens of zeros and jargon (RFM, «القيمة الدائمة للعميل») | Medium |
+| A template reopened the «النوع» step; the welcome window asked the name and type again | Medium |
+| Sign-up promised «لنتواصل معك قبل نهاية التجربة»; phones saw no reason to sign up; two names for the terms | Low |
+| «المعاينة على اليسار» on phones; `{customerFirstName}` in an example; two look-alike logs on «إرسال إشعار» | Low |
+| **A merchant's join link previewed in WhatsApp as Silah** (generic og:title and image), not as the shop | High (found in the design audit) |
+| Design audit: 85 cool greys off the brand hue, 80 hand-written colours, 88 black shadows, 26 linear gradients, text fields with a 10% focus ring, 18 files using `vh` | Medium |
+
+## 1. What was done
+
+**A. Small fixes and link previews**
+- **The «بطاقتك جاهزة» dialog** stacks its buttons on phones. Every dialog gets `min-w-0`, so content can no longer
+  widen it.
+- **Sign-up:**
+  - the phone field reads «(اختياري، لنساعدك في الإعداد)»;
+  - the error names «شروط الاستخدام»;
+  - phones get a perks line «8 أنواع من البطاقات · بلا تطبيق لعملائك · ماسح لموظفيك على أي جوال».
+- **Words:**
+  - the design step reads «المعاينة تتحدث فورًا؛ اضغط «معاينة» لتراها» on phones;
+  - the push example reads «أهلًا نورة…»;
+  - «السجل» → «الإشعارات المرسلة»;
+  - «سجل الإرسال» → «التوصيل لكل عميل», folded.
+- **Link previews:**
+  - a join link has the shop's own `og:title` / description;
+  - its image is the card logo on the card colour: a new route `/og/card/[slug]`, outside the robots-blocked `/join/`.
+    No text is drawn; a sample logo is read from `public/`, because the image renderer refuses to fetch our own host.
+  - Sign-up and login have their own preview titles.
+  - Pages that set their own `openGraph` list Silah's default image again (`DEFAULT_OG_IMAGE`): Next does not merge
+    the parent's file image.
+
+**B. Design system (from `globals.css`, once for the whole site)**
+- **Colour:** `slate-50…950` re-tinted to the brand teal's hue with the same luminance, so every contrast ratio is
+  unchanged. The script is below.
+- **Hand-written colours:** the UI files' `[#…]` values became tokens (`navy`, `amber-800`, `sand`, `mint-50`,
+  `navy-950`…). The landing illustrations, phone-frame chrome and Google's own blue stay as named exceptions.
+- **Shadows:** tinted through `--shadow-color`:
+  - teal by default;
+  - the landing section's colour;
+  - on a join page, the card's colour.
+- **Gradients:** eased.
+  - `easeGradient()` / `TEAL_PANEL` for card strips, the teal phone panel (four copies replaced) and the hero wallet
+    cards;
+  - scrim curves for the fading mask and the photo overlay;
+  - oklch stops for the hero's gradient numbers.
+- **Focus ring:** one global `:focus-visible` ring (navy on light, gold on dark); text fields' ring at 45% (was 10%).
+- **Sizes:**
+  - `svh` / `dvh` everywhere (`min-h-screen` ×11, `100vh` ×3, fixed `vh` ×7);
+  - nowrap on the landing's pill buttons.
+- **ESLint** now blocks `vh` / `*-screen` and `gray` / `zinc` / `neutral` / `stone`.
+- **Urgency in words:**
+  - required asterisks carry «(إلزامي)» for screen readers;
+  - change pills say «ارتفاع/انخفاض»;
+  - in its last 3 days the trial pill reads «تنتهي تجربتك بعد … : اشترك الآن».
+- **Slashed zero** on card serials (`.zero`):
+  - Readex Pro has no slashed zero, so `.zero` uses **Roboto Mono**;
+  - JetBrains Mono and IBM Plex Mono from Google Fonts were tried first and only showed a dotted zero.
+- **Group fade:** the hero wallet's five fictional cards fade as one group (`.wl-stack`).
+- **Quotes:** customer comments show as «quotes» with a hanging mark (`.quote`).
+- **`.hl`:** the highlight utility is ready. No inline highlight exists in the UI today, so it is unused.
+
+**C. Home, bottom bar, welcome**
+- **Short home:** until 10 visits in 28 days (the weekly summary's own count, `recentVisitCount`), the home shows «ابدأ
+  هنا» and one box with the share action and «اعرض التقارير الآن» (`?full=1`).
+  - The period chips, the weekly summary, the hero and the tiles are not shown.
+  - «المالية» and «الزيارات» start folded like the other sections.
+  - Words: «شرائح العملاء»; «قيمة العميل على المدى الطويل».
+- **Phone bottom bar:** الرئيسية، البطاقات، **الماسح** (raised, gold), العملاء، الرسائل، **المزيد**.
+  - «المزيد» opens المواقع / الموظفون / الإعدادات;
+  - the desktop rail is unchanged.
+- **Welcome window:** asks only what sign-up did not. With the name and type known it becomes «أين يقع نشاطك؟»
+  (location).
+
+**D. Card builder**
+- **Step order:** النوع ← التصميم ← المعلومات ← الإعدادات.
+- **Opening the builder:**
+  - a template opens on «التصميم»;
+  - an existing card also opens on «التصميم».
+- **«الإعدادات»:**
+  - shows the reward program, rewards, the type's own fields and the card validity;
+  - everything else is under «إعدادات متقدمة» in four groups: البطاقة / الماسح / الإصدار والتوزيع / الحدود والتحليلات;
+  - it is folded, nothing is removed, and it opens by itself when one of its fields has an error.
+- **Stamp count:** phones show 1–12 and «أكثر…».
+
+**Tests**
+- New: `tests/e2e/design-rules.spec.ts` checks every public page and 12 dashboard pages, at 320, 375 and 1440:
+  - no sideways scroll;
+  - no wrapped button text;
+  - no thin small text;
+  - a focus ring on Tab;
+  - dialogs inside the screen;
+  - preview tags, and the card image returns a PNG.
+- New: `tests/e2e/dashboard-new-merchant.spec.ts` checks the sign-up wording, the short home, the bar and «المزيد», the
+  template opening on «التصميم», the fold opening on an error, the ready dialog inside 375px, and the messages page.
+- Updated: `dashboard-polish.spec.ts` (the empty home now shows the short version first, then `?full=1`).
+- New script `app/scripts/fps-check.mjs`.
+
+**The grey script** (the slate values in `globals.css`):
+
+```js
+// same relative luminance as Tailwind's slate step, hue of #0E3B43, saturation ×0.75
+for each slate step: [h,s,l] = hsl(step); target = luminance(step);
+binary-search l' so that luminance(hsl(189.1, s*0.75, l')) = target  →  --color-slate-<step>
+```
+
+## 2. Measured
+
+| | Before | After |
+| --- | --- | --- |
+| Builder from a template, phone | ~13 screens | design 2.4 → info 3.2 → settings **2.4** (was 6) |
+| «بطاقتك جاهزة» on 375px | 394px wide | inside the screen |
+| Home with no visits, phone | 6 screens | ~2.5 screens |
+| Motion, CPU ×4 | — | 95th percentile frame 13.8 ms (phone) / 17 ms (desktop) ≈ 59–72 fps; ≥ 24 fps held |
+
+## 3. Not done, and why
+
+- **Live e-mail confirmation test (plan A5):** typing a password into the live site's sign-up is not something I do.
+  The owner can sign up at silah.win/signup with `support@silah.win`; I then check Cloudflare's log and the account,
+  and delete it on the owner's yes.
+- **Alignment («خطوط محاذاة أقل»):** the design-rules test does not measure edges yet. No page failed by eye; a
+  measured edge count is a follow-up.
+- **`.hl`:** ready but unused (no inline highlight in the UI today).
+- **Rail labels on desktop:** left as they are (owner decision 7).
+
+## 4. Verification
+
+- PC: `tsc` and `eslint .` clean.
+- Locally:
+  - the public design-rules checks passed at 320 / 375 / 1440, plus the preview check;
+  - screenshots in `compare/round22/`;
+  - throw-away accounts deleted (0 `@silah.test`).
+**Server** (copy `/opt/silah/r22`, secrets blanked with `VAR=`):
+- Unit: 10/10 files.
+- Full desktop e2e: **98 passed, 3 failed, 2 skipped**. The failures, all fixed:
+  - `auth-account` expected the old wording «الشروط والأحكام» (changed on purpose; test updated);
+  - the new welcome test assumed the helper's type id `cafe` is a stored type (it is not; test loosened);
+  - a real rule break: «ر.س» beside the dashboard's big numbers was 13.6px at weight 300. `Money` now sets it to
+    weight 400.
+- Re-runs:
+  - `design-rules` + `dashboard-new-merchant` + `auth-account` + `dashboard-polish`: 16 passed, 1 failed. The failure
+    was Next's development overlay button sitting over «المزيد» on the test server; the test now presses it with the
+    keyboard.
+  - `dashboard-new-merchant`: the messages test then found real code text, the preview sentence «المتغيرات مثل
+    {customerFirstName} …» and `{…}` tooltips on the variable buttons. Both are now Arabic: «المتغيرات (مثل الاسم
+    الأول)…» and «يُدرج … في مكان المؤشر».
+  - Final run: **4/4**.
+- Afterwards: the copy and temporary files deleted, :3101 stopped. Production: 0 `@silah.test` merchants, 1 merchant,
+  3 customer cards.

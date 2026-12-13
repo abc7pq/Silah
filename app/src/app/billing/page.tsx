@@ -33,7 +33,7 @@ export default async function BillingPage() {
   const trial = a.was === "trial";
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-svh bg-canvas">
       {viewedByAdmin && (
         <form action={leaveMerchant} className="flex flex-wrap items-center justify-center gap-3 bg-amber px-4 py-2 text-[13px] font-semibold text-navy">
           <input type="hidden" name="id" value={m.id} />

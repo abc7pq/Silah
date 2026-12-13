@@ -3,7 +3,7 @@ import { Logo } from "@/components/Brand";
 
 export function LegalPage({ title, sections }: { title: string; sections: [string, string][] }) {
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-svh bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
           <Link href="/"><Logo /></Link>

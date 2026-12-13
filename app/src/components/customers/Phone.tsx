@@ -58,7 +58,7 @@ export function PhoneCell({ phone, name, call = false, size = "sm" }: { phone: s
         <Icon name={state === "ok" ? "check" : "copy"} size={15} className={state === "ok" ? "text-ok" : ""} />
       </button>
       {wa && (
-        <a href={wa} target="_blank" rel="noopener noreferrer" className={`${ICON_BTN} hover:!text-[#15803D]`} title="مراسلة على واتساب" aria-label={`مراسلة ${name} على واتساب (يفتح في نافذة جديدة)`}>
+        <a href={wa} target="_blank" rel="noopener noreferrer" className={`${ICON_BTN} hover:!text-ok`} title="مراسلة على واتساب" aria-label={`مراسلة ${name} على واتساب (يفتح في نافذة جديدة)`}>
           <Icon name="chat" size={15} />
         </a>
       )}

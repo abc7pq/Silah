@@ -1,4 +1,5 @@
 "use client";
+import { TEAL_PANEL } from "@/lib/easeGradient";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { NotificationPreview, PhoneFrame } from "@/components/WalletPass";
@@ -110,7 +111,7 @@ export function PromotionModal({
         </div>
 
         {tab === "setup" ? (
-          <div className="max-h-[62vh] space-y-3 overflow-y-auto px-5 py-4">
+          <div className="max-h-[62svh] space-y-3 overflow-y-auto px-5 py-4">
             <div>
               <div className="kl mb-1.5">مناسبة سعودية جاهزة: تملأ الاسم والتواريخ القادمة (بتقويم أم القرى) وإشعاري البداية والنهاية، وتعدّل ما تشاء بعدها.</div>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="مناسبات جاهزة">
@@ -125,7 +126,7 @@ export function PromotionModal({
               </div>
             </div>
             <div>
-              <label className="lb mt-0" htmlFor="promo-name">اسم العرض <span className="text-bad">*</span></label>
+              <label className="lb mt-0" htmlFor="promo-name">اسم العرض <span className="text-bad" aria-hidden="true">*</span><span className="sr-only">(إلزامي)</span></label>
               <input id="promo-name" className={`inp ${errCls(errors.name)}`} value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: أختام مضاعفة نهاية الأسبوع" data-testid="promo-name" />
               <Err msg={errors.name} />
             </div>
@@ -154,19 +155,19 @@ export function PromotionModal({
             ))}
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="lb mt-0">من <span className="text-bad">*</span></label>
+                <label className="lb mt-0">من <span className="text-bad" aria-hidden="true">*</span><span className="sr-only">(إلزامي)</span></label>
                 <DateField label="تاريخ بداية العرض" invalid={!!errors.startsAt} value={startsAt} onChange={setStartsAt} testId="promo-from" />
                 <Err msg={errors.startsAt} />
               </div>
               <div>
-                <label className="lb mt-0">إلى <span className="text-bad">*</span></label>
+                <label className="lb mt-0">إلى <span className="text-bad" aria-hidden="true">*</span><span className="sr-only">(إلزامي)</span></label>
                 <DateField label="تاريخ نهاية العرض" invalid={!!errors.endsAt} min={startsAt || undefined} value={endsAt} onChange={setEndsAt} testId="promo-to" />
                 <Err msg={errors.endsAt} />
               </div>
             </div>
           </div>
         ) : (
-          <div className="grid max-h-[62vh] gap-5 overflow-y-auto px-5 py-4 md:grid-cols-[1fr_250px]">
+          <div className="grid max-h-[62svh] gap-5 overflow-y-auto px-5 py-4 md:grid-cols-[1fr_250px]">
             <div className="rounded-xl border border-line p-3.5" data-testid="promo-summary">
               <div className="kl">{cardName}</div>
               <b className="text-navy">{name || "اسم العرض"}</b>
@@ -178,7 +179,7 @@ export function PromotionModal({
               </p>
             </div>
             <div className="mx-auto">
-              <PhoneFrame width={230} wallet={false} bg="linear-gradient(170deg,#1F5A63,#0E3B43)">
+              <PhoneFrame width={230} wallet={false} bg={TEAL_PANEL}>
                 <NotificationPreview
                   brand={brand}
                   when="بداية العرض"

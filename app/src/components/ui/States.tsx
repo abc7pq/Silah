@@ -133,7 +133,7 @@ export function PageSkeleton({ kind = "table", label = "جاري تحميل ال
 /** Mobile skeleton for the customer-facing card pages (/app, /join) and the scanner. */
 export function PassSkeleton({ label = "جاري تحميل البطاقة…", dark = false }: { label?: string; dark?: boolean }) {
   return (
-    <main className={`mx-auto min-h-screen max-w-md px-4 pb-14 pt-6 ${dark ? "bg-navy" : ""}`} aria-busy="true" data-testid="pass-skeleton">
+    <main className={`mx-auto min-h-svh max-w-md px-4 pb-14 pt-6 ${dark ? "bg-navy" : ""}`} aria-busy="true" data-testid="pass-skeleton">
       <p className="sr-only" role="status">{label}</p>
       <Skel className="mx-auto h-5 w-40" />
       <Skel className="mt-5 h-[420px] w-full rounded-2xl" />

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { Icon } from "@/components/Icon";
 import { relTime, fmtDateTime } from "./time";
 import { DEV_TOOLS } from "@/components/ui/devTools";
 import { fixTanween } from "@/lib/cardModel";
@@ -33,20 +34,24 @@ function sourceLabel(s: string) {
 }
 
 /** Latest OutboxLog rows: every push delivered and every e-mail / SMS / HTTP / Meta message recorded. */
-export async function OutboxPanel({ merchantId, channels, take = 12, title = "سجل الإرسال" }: { merchantId: string; channels?: string[]; take?: number; title?: string }) {
+export async function OutboxPanel({ merchantId, channels, take = 12, title = "التوصيل لكل عميل" }: { merchantId: string; channels?: string[]; take?: number; title?: string }) {
   const where = { merchantId, ...(channels ? { channel: { in: channels } } : {}) };
   const [rows, total] = await Promise.all([db.outboxLog.findMany({ where, orderBy: { createdAt: "desc" }, take }), db.outboxLog.count({ where })]);
   const now = new Date();
   const pushOnly = !!channels && channels.every((c) => c === "push");
   return (
-    <section className="box mt-3.5" data-testid="outbox-panel">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="h2">{title}</h2>
+    // round 22: folded by default; it is the per-customer detail under «الإشعارات المرسلة», not a second history
+    <details className="box group mt-3.5" data-testid="outbox-panel">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+        <h2 className="h2 flex items-center gap-2">
+          {title}
+          <span className="text-mut transition-transform group-open:rotate-180" aria-hidden><Icon name="chev" size={16} /></span>
+        </h2>
         <span className="text-xs text-mut">
           {total ? `أحدث ${Math.min(take, total)} من أصل ${total.toLocaleString("en-US")} في السجل` : ""}
         </span>
-      </div>
-      <p className="sub mb-2 mt-0">
+      </summary>
+      <p className="sub mb-2 mt-2">
         الإشعارات تصل فعليًا إلى أجهزة العملاء الذين فعّلوا الإشعارات أو أضافوا البطاقة إلى المحفظة.
         {/* round 16: the merchant pages show push only; other channels are log-only until a provider exists */}
         {pushOnly ? null : <> أما رسائل البريد و <bdi>SMS</bdi> و <bdi>HTTP</bdi> و <bdi>Meta</bdi> فتُسجَّل هنا{DEV_TOOLS ? " فقط دون إرسال (نسخة التطوير)" : " ولا تُرسل قبل ربط مزوّد الإرسال"}.</>}
@@ -77,6 +82,6 @@ export async function OutboxPanel({ merchantId, channels, take = 12, title = "س
           })}
         </ul>
       )}
-    </section>
+    </details>
   );
 }

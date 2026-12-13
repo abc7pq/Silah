@@ -18,7 +18,9 @@ export function OnboardingModal({ defaultCompany, defaultType = "" }: { defaultC
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
   // a type stored at sign-up that is not in today's list still shows as selected
   const types: readonly string[] = defaultType && !(BUSINESS_TYPES as readonly string[]).includes(defaultType) ? [defaultType, ...BUSINESS_TYPES] : BUSINESS_TYPES;
-  const prefilled = !!defaultCompany.trim();
+  // round 22: what sign-up already asked is not asked again (the name always is there; the type only when chosen)
+  const askCompany = !defaultCompany.trim();
+  const askType = !defaultType;
   const panel = useRef<HTMLFormElement>(null);
   useDialog(true, noop, panel);
 
@@ -54,15 +56,18 @@ export function OnboardingModal({ defaultCompany, defaultType = "" }: { defaultC
           send({ companyName: company, businessType: type, address, lat: pos?.lat ?? null, lng: pos?.lng ?? null });
         }}
       >
-        <h2 id="onb-title" className="h1 text-xl">عرّفنا على نشاطك</h2>
-        <p id="onb-desc" className="sub mb-1 text-sm">نستخدم هذه البيانات لتجهيز بطاقتك الأولى، وموقعك الأول للإشعارات الجغرافية.</p>
-        {prefilled && <p className="mb-1 text-xs text-mut">أكملنا ما أدخلته عند التسجيل، ويمكنك تعديله.</p>}
+        <h2 id="onb-title" className="h1 text-xl">{askCompany || askType ? "عرّفنا على نشاطك" : "أين يقع نشاطك؟"}</h2>
+        <p id="onb-desc" className="sub mb-1 text-sm">{askCompany || askType ? "نستخدم هذه البيانات لتجهيز بطاقتك الأولى، وموقعك الأول للإشعارات الجغرافية." : "موقعك الأول يُستخدم للإشعار حين يمرّ عميلك بقربك. يمكنك إضافته لاحقًا من «المواقع»."}</p>
 
+        {(askCompany || askType) && (
         <div className="grid gap-x-4 sm:grid-cols-2">
+          {askCompany && (
           <div>
             <label className="lb" htmlFor="onb-company">اسم النشاط التجاري *</label>
             <input id="onb-company" value={company} onChange={(e) => setCompany(e.target.value)} className="inp" placeholder="مثال: قهوة الرُّكن" maxLength={120} />
           </div>
+          )}
+          {askType && (
           <div>
             <label className="lb" htmlFor="onb-type">نوع النشاط *</label>
             <select id="onb-type" value={type} onChange={(e) => setType(e.target.value)} className="inp">
@@ -70,7 +75,9 @@ export function OnboardingModal({ defaultCompany, defaultType = "" }: { defaultC
               {types.map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
           </div>
+          )}
         </div>
+        )}
 
         <label className="lb">موقع النشاط (اختياري)</label>
         <AddressSearch value={address} onChange={setAddress} onPick={(h) => { setAddress(h.label); setPos({ lat: h.lat, lng: h.lng }); }} />

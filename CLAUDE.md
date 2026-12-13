@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 21**, a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 22**, sign-up / dashboard / the owner's design rules, built and pushed 2026-12-14, **not deployed yet**; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -224,6 +224,12 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
     **Landing (owner, 2026-12-14):** never name a city anywhere on the site (write «فريق سعودي»); no WhatsApp button
     until the owner asks; no legal-identity details on the site unless the owner raises it; contact stays the call-back
     form (Telegram alert) + `support@silah.win`. Layout: `docs/LANDING-SPEC.md` v3.
+16. **Design rules (owner, 2026-12-14; «I don't want the site to look vibe coded»):** every grey on the brand hue (use
+    `slate`, re-tinted; never `gray`/`zinc`/`neutral`/`stone` or hand-written hex), shadows tinted (`--shadow-color`),
+    eased gradients (`easeGradient()`, `TEAL_PANEL`), a visible focus ring everywhere, button text never wraps, `svh`/`dvh`
+    never `vh`, nothing scrolls sideways, no weight under 400 below 16px, urgency in words (not red alone), slashed zero
+    on numbers people copy (`.zero`), overlapping things fade as one group, motion ≥ 24 fps, link previews per page.
+    Details `docs/BRAND.md` §5.1b; enforced by `tests/e2e/design-rules.spec.ts` and ESLint; `app/scripts/fps-check.mjs`.
 
 ## 8. Verify a change
 
@@ -344,6 +350,16 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
     - Server e2e: 93/1/2, the failure fixed, re-runs 11/11.
     - zstd in Caddy tried and reverted (larger JS than gzip).
     - JS weight unchanged (243 KB gzipped): it is the shared app bundle.
+13. **Round 22 built and pushed, NOT deployed** (owner: «قيّم صفحة التسجيل ولوحة التحكم» → «سوّ خطة» → «قيّمها وحسّنها» →
+    the design checklist merged into one plan → «اعتمدها» → «ارفع» = commit and push only). Plan
+    `docs/PLAN-2026-12-ROUND22.md` (v3), report `docs/rounds/CHANGES-ROUND22.md`, design rules rule 16 above.
+    - Fixes: «بطاقتك جاهزة» fits a phone; sign-up wording; a join link previews as the shop (`/og/card/[slug]`).
+    - Design system site-wide (rule 16). Short home until 10 visits; phone bar with «الماسح» and «المزيد»; welcome
+      window without repeats; builder order type → design → info → settings with «إعدادات متقدمة» folded.
+    - Server: unit 10/10; e2e 98 passed / 3 failed (fixed) / 2 skipped; re-runs green (16/17 then 4/4).
+    - **Deploy needs the owner's word** («انشر»). After deploy: live checks, fps on live, update this item.
+    - Open: the live e-mail confirmation test needs the owner to sign up at silah.win/signup with support@silah.win
+      (Claude does not type passwords on the live site); then Claude checks and deletes it on the owner's yes.
 
 **Next (the owner's call; nothing in progress)**
 - Landing, owner decisions recorded 2026-12-14: never name a city (write «فريق سعودي»); a WhatsApp «تواصل معنا» button

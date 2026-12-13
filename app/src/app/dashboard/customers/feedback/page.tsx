@@ -38,7 +38,7 @@ export default async function Feedback() {
                 <td><Link href={`/dashboard/customers/${f.customerId}`} className="line-clamp-2 inline-block max-w-[240px] whitespace-normal break-words text-navy hover:underline max-md:py-3" dir="auto" title={f.customer.name}>{f.customer.name}</Link></td>
                 <td>{fmtDate(f.createdAt)}</td>
                 <td><Stars value={f.rating} /></td>
-                <td className="min-w-[200px] whitespace-normal" dir="auto">{fixTanween(f.comment) || "—"}</td>
+                <td className="quote min-w-[200px] whitespace-normal" dir="auto">{f.comment ? <>«{fixTanween(f.comment)}»</> : "—"}</td>
                 <td>{f.cardName}</td>
               </tr>
             ))}

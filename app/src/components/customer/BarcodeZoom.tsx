@@ -106,7 +106,7 @@ export function BarcodeZoom({ children, large, serial }: { children: React.React
             aria-label="الباركود مكبّرًا"
             data-barcode-zoom
             data-wake={wake}
-            className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden bg-white text-[#0E3B43] [color-scheme:light]"
+            className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden bg-white text-navy [color-scheme:light]"
             style={{
               paddingTop: "max(16px, env(safe-area-inset-top))",
               paddingBottom: "max(16px, env(safe-area-inset-bottom))",
@@ -126,7 +126,7 @@ export function BarcodeZoom({ children, large, serial }: { children: React.React
             </button>
             <div className="flex max-h-full w-full flex-col items-center justify-center" data-zoom-code>
               {large}
-              <div className="en mt-3 text-center text-[18px] font-semibold tracking-[0.18em] text-slate-800">{serial}</div>
+              <div className="en zero mt-3 text-center text-[18px] font-semibold tracking-[0.18em] text-slate-800">{serial}</div>
               <p className="mt-1 text-center text-[13px] text-slate-500">اعرض الرمز للموظف ليمسحه</p>
             </div>
           </div>,

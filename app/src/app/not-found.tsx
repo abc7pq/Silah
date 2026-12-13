@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "الصفحة غير موجودة", r
  */
 export default function NotFound() {
   return (
-    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#F8FAFC] px-4 py-12 text-[#13252A]">
+    <main className="relative grid min-h-svh place-items-center overflow-hidden bg-slate-50 px-4 py-12 text-ink">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-40 mx-auto h-[420px] w-[420px] rounded-full bg-amber/15 blur-3xl" />
       <div className="relative w-full max-w-lg text-center">
         <Link href="/" aria-label="صِلة — الصفحة الرئيسية" className="mx-auto mb-10 inline-flex">

@@ -1,3 +1,4 @@
+import { easeGradient } from "@/lib/easeGradient";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
@@ -40,7 +41,7 @@ export default async function Poster({ params, searchParams }: { params: Promise
           <a href={`/dashboard/cards/${card.id}/kit`} className="btn btn-gh mt-4">حزمة التسويق</a>
         </div>
         <div className="sheet flex aspect-[210/297] w-[210mm] max-w-full flex-col overflow-hidden bg-white shadow-2xl" style={{ color: d.text }}>
-          <div className="flex flex-1 flex-col items-center px-[14mm] pb-[10mm] pt-[16mm] text-center" style={{ background: `linear-gradient(170deg, ${d.stripBg}, ${d.bg} 60%)` }}>
+          <div className="flex flex-1 flex-col items-center px-[14mm] pb-[10mm] pt-[16mm] text-center" style={{ background: easeGradient("170deg", d.stripBg, d.bg, 60) }}>
             {d.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={d.logo} alt="" className="h-[18mm] max-w-[60mm] object-contain" />

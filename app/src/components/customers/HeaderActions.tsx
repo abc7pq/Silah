@@ -242,7 +242,7 @@ function AddModal({ open, onClose, cards }: { open: boolean; onClose: () => void
         </div>
         {/* PDPL: consent is an affirmative act, never pre-ticked */}
         <label className="mt-3 flex min-h-11 items-center gap-2.5 text-sm sm:col-span-2">
-          <input type="checkbox" name="marketing" className="h-5 w-5 shrink-0 accent-[#0E3B43]" /> أكّد العميل موافقته على الرسائل التسويقية
+          <input type="checkbox" name="marketing" className="h-5 w-5 shrink-0 accent-navy" /> أكّد العميل موافقته على الرسائل التسويقية
         </label>
         {err && <p className="mt-3 text-sm text-bad sm:col-span-2">{err}</p>}
         <div className="mt-4 flex gap-2 sm:col-span-2">
@@ -267,7 +267,7 @@ function ExportModal({ open, onClose, href, count, maskPhones }: { open: boolean
       <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-3 text-sm">
         <input
           type="checkbox"
-          className="mt-0.5 h-4 w-4 shrink-0 accent-[#0E3B43]"
+          className="mt-0.5 h-4 w-4 shrink-0 accent-navy"
           checked={mask}
           disabled={pending}
           data-testid="export-mask"

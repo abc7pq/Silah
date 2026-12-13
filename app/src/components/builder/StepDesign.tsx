@@ -1,4 +1,5 @@
 "use client";
+import { easeGradient } from "@/lib/easeGradient";
 import { useEffect, useRef, useState } from "react";
 import { mentionsOtherCount } from "@/lib/countMentions";
 import { Icon } from "@/components/Icon";
@@ -98,6 +99,9 @@ function IconPicker({ label, value, onChange, d }: { label: string; value: strin
 export function StepDesign({ ctx }: { ctx: Ctx }) {
   const { cfg, setD, upd } = ctx;
   const d = cfg.design;
+  // round 22: phones show 1–12 (the usual counts) and «أكثر…» for 13–30; a card already above 12 shows them all
+  const [allCounts, setAllCounts] = useState(false);
+  const showAll = allCounts || d.stampCount > 12;
   // «أسماء حقول مخصصة على البطاقة» is a Grow+ feature: saved names keep showing, editing is locked (server enforces too)
   const features = usePlanFeatures();
   const lockFieldNames = !!features && !features.includes("custom_fields");
@@ -105,7 +109,7 @@ export function StepDesign({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <h1 className="h1">التصميم</h1>
-      <p className="sub">شكل البطاقة في المحفظة ونموذج الإصدار. المعاينة على اليسار تتحدث فورًا.</p>
+      <p className="sub">شكل البطاقة في المحفظة ونموذج الإصدار. المعاينة تتحدث فورًا<span className="md:hidden">؛ اضغط «معاينة» لتراها</span>.</p>
       <div className="box mt-3 px-4 py-1">
         {cfg.type === "stamp" && (
           <Sec title="عدد الأختام" hint="عدد الأختام اللازمة للحصول على المكافأة.">
@@ -118,11 +122,16 @@ export function StepDesign({ ctx }: { ctx: Ctx }) {
                   aria-checked={d.stampCount === n}
                   data-count={n}
                   onClick={() => setD("stampCount", n)}
-                  className={`en grid h-9 w-9 max-md:h-11 max-md:w-11 place-items-center rounded-full border text-[13px] font-semibold transition ${d.stampCount === n ? "border-navy bg-navy text-amber" : "border-line bg-white text-ink hover:border-navy/40"}`}
+                  className={`en grid h-9 w-9 max-md:h-11 max-md:w-11 place-items-center rounded-full border text-[13px] font-semibold transition ${n > 12 && !showAll ? "max-md:hidden" : ""} ${d.stampCount === n ? "border-navy bg-navy text-amber" : "border-line bg-white text-ink hover:border-navy/40"}`}
                 >
                   {n}
                 </button>
               ))}
+              {!showAll && (
+                <button type="button" onClick={() => setAllCounts(true)} className="chip h-11 md:hidden" data-testid="more-counts">
+                  أكثر…
+                </button>
+              )}
             </div>
             {/* the texts still name another count (e.g. «القهوة العاشرة» on a 6-stamp card): remind before it is published */}
             {[cfg.name, d.offerText, cfg.info.description].some((t) => mentionsOtherCount(t, d.stampCount)) && (
@@ -158,7 +167,7 @@ export function StepDesign({ ctx }: { ctx: Ctx }) {
               type="button"
               onClick={() => setD("stripImage", "")}
               className={`grid h-12 place-items-center rounded-lg border text-[11px] ${!d.stripImage ? "border-navy ring-2 ring-navy/25" : "border-line"}`}
-              style={{ background: `linear-gradient(135deg, ${d.stripBg}, ${d.bg})`, color: d.text }}
+              style={{ background: easeGradient("135deg", d.stripBg, d.bg), color: d.text }}
             >
               لون فقط
             </button>

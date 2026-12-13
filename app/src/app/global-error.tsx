@@ -14,7 +14,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   const digest = error && typeof error === "object" && "digest" in error ? String((error as { digest?: unknown }).digest ?? "") : "";
   return (
     <html lang="ar" dir="rtl">
-      <body style={{ margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", background: "#F7F3EA", color: "#13252A", fontFamily: "'Readex Pro', 'IBM Plex Sans Arabic', Tahoma, 'Segoe UI', system-ui, sans-serif", padding: 16, boxSizing: "border-box" }}>
+      <body style={{ margin: 0, minHeight: "100svh", display: "grid", placeItems: "center", background: "#F7F3EA", color: "#13252A", fontFamily: "'Readex Pro', 'IBM Plex Sans Arabic', Tahoma, 'Segoe UI', system-ui, sans-serif", padding: 16, boxSizing: "border-box" }}>
         <title>حدث خطأ — صِلة</title>
         <main role="alert" style={{ maxWidth: 440, width: "100%", background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12, padding: "40px 24px", textAlign: "center", boxSizing: "border-box" }}>
           <div aria-hidden="true" style={{ width: 48, height: 48, margin: "0 auto 18px", borderRadius: 10, background: "#D9A441", color: "#0E3B43", display: "grid", placeItems: "center", fontSize: 27, fontWeight: 700 }}>ص</div>

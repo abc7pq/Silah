@@ -156,8 +156,8 @@ export function CustomerPush({
             {card && !card.installed && <p className="mt-1.5 text-xs text-amber-700">ملاحظة: لم يثبّت العميل هذه البطاقة بعد، لذا لن تظهر الرسالة على جواله حتى يثبّتها.</p>}
             <label className="lb">موعد الإرسال</label>
             <div className="flex flex-wrap gap-4 text-sm">
-              <label className="flex min-h-11 items-center gap-1.5 md:min-h-0"><input type="radio" name="cp-when" checked={mode === "now"} onChange={() => setMode("now")} className="h-4 w-4 accent-[#0E3B43]" /> الآن</label>
-              <label className="flex min-h-11 items-center gap-1.5 md:min-h-0"><input type="radio" name="cp-when" checked={mode === "later"} onChange={() => setMode("later")} className="h-4 w-4 accent-[#0E3B43]" /> جدولة</label>
+              <label className="flex min-h-11 items-center gap-1.5 md:min-h-0"><input type="radio" name="cp-when" checked={mode === "now"} onChange={() => setMode("now")} className="h-4 w-4 accent-navy" /> الآن</label>
+              <label className="flex min-h-11 items-center gap-1.5 md:min-h-0"><input type="radio" name="cp-when" checked={mode === "later"} onChange={() => setMode("later")} className="h-4 w-4 accent-navy" /> جدولة</label>
             </div>
             {mode === "later" && <DateField withTime className="mt-2" label="موعد الجدولة (بتوقيت الرياض)" value={when} onChange={setWhen} />}
             <label className="lb" htmlFor="cp-msg">نص الرسالة *</label>

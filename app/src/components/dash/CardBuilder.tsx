@@ -1,5 +1,6 @@
 "use client";
 
+import { TEAL_PANEL } from "@/lib/easeGradient";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PUBLIC_APP_URL, publicOrigin } from "@/lib/publicUrl";
 import { createPortal } from "react-dom";
@@ -32,10 +33,11 @@ import { Dialog } from "@/components/ui/Dialog";
 import type { Ctx, LocationLite } from "@/components/builder/types";
 
 const STEPS: { key: BuilderStep; label: string }[] = [
+  // round 22: the merchant sees the card take shape first; the settings (all with template defaults) come last
   { key: "type", label: "نوع البطاقة" },
-  { key: "settings", label: "الإعدادات" },
   { key: "design", label: "التصميم" },
   { key: "info", label: "المعلومات" },
+  { key: "settings", label: "الإعدادات" },
 ];
 const ORDER = STEPS.map((s) => s.key);
 // browser-only reads (null/"" on the server and during hydration); React re-reads after commit, when the slot div exists
@@ -65,14 +67,15 @@ export function CardBuilder({
   locations?: LocationLite[];
 }) {
   const [cfg, setCfg] = useState<CardConfig>(initial);
-  const [step, setStep] = useState<BuilderStep>(initialStep && ORDER.includes(initialStep) ? initialStep : initialId ? "settings" : "type");
+  const [step, setStep] = useState<BuilderStep>(initialStep && ORDER.includes(initialStep) ? initialStep : initialId ? "design" : "type");
   const [cardId, setCardId] = useState(initialId);
   const [slug, setSlug] = useState(initialSlug);
   const [status, setStatus] = useState(initialStatus);
   const [variant, setVariant] = useState<"apple" | "google" | "push">("apple");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [submitted, setSubmitted] = useState<Set<BuilderStep>>(new Set());
-  const [done, setDone] = useState<Set<BuilderStep>>(new Set(initialId ? ["type"] : []));
+  // a card opened from a template starts on «التصميم»: its type is already chosen
+  const [done, setDone] = useState<Set<BuilderStep>>(new Set(initialId || (initialStep && initialStep !== "type") ? ["type"] : []));
   const [toast, setToast] = useState<Toast>(null);
   const [modal, setModal] = useState(false);
   const [help, setHelp] = useState(false);
@@ -171,7 +174,7 @@ export function CardBuilder({
     setToast({ kind: "warn", title: "أكمل الحقول المطلوبة", items: ["اسم البطاقة"] });
   }
 
-  async function createDraft(nextStep: BuilderStep = "settings"): Promise<string | null> {
+  async function createDraft(nextStep: BuilderStep = "design"): Promise<string | null> {
     if (!cfg.name.trim()) {
       warnName();
       return null;
@@ -425,7 +428,7 @@ export function CardBuilder({
       </span>
       <div className="flex gap-2.5">
         {variant === "push" ? (
-          <PhoneFrame width={270} wallet={false} bg="linear-gradient(170deg,#1F5A63,#0E3B43)">
+          <PhoneFrame width={270} wallet={false} bg={TEAL_PANEL}>
             <NotificationPreview cfg={cfg} brand={inf.companyName || brand} text={renderMessage(inf.msgStamp, Math.max(1, d.stampCount - 2)) || "نص الإشعار"} />
           </PhoneFrame>
         ) : (

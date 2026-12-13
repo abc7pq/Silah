@@ -14,7 +14,7 @@ test("sign-up: Arabic inline validation, Terms + privacy must be accepted and ar
   await page.locator("form button").last().click();
   await expect(page.locator("#su-name-err")).toHaveText("أدخل اسمك");
   await expect(page.locator("#au-email-err")).toHaveText("أدخل البريد الإلكتروني");
-  await expect(page.locator("#su-terms-err")).toContainText("الموافقة على الشروط");
+  await expect(page.locator("#su-terms-err")).toContainText("الموافقة على شروط الاستخدام");
   await expect(page.locator("#su-terms")).not.toBeChecked();
   await expect(page.locator('form a[href="/terms"]')).toBeVisible();
   await expect(page.locator('form a[href="/privacy"]')).toBeVisible();

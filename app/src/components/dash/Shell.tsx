@@ -164,33 +164,91 @@ function RailTooltip({ tip }: { tip: RailTip }) {
   );
 }
 
-/** Mobile bottom navigation (under 768px): the rail's items with Arabic labels and an active state. */
+/** The rail items a phone reaches through «المزيد» (set up once, rarely visited). */
+const MORE = new Set(["/dashboard/locations", "/dashboard/managers", "/dashboard/settings"]);
+const BAR_ITEM = "relative flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-[1.6] transition";
+
+/**
+ * Mobile bottom navigation (under 768px), round 22: الرئيسية، البطاقات، **الماسح**، العملاء، الرسائل، **المزيد**. The scanner
+ * is the merchant's daily tool, so it sits in the bar (raised, gold); locations, staff and settings move under «المزيد»,
+ * a small menu above the bar. The pages themselves do not move, and the desktop rail is unchanged.
+ */
 export function BottomNav() {
   const p = usePathname();
+  // open «on this page»: a navigation (new pathname) closes the menu without an effect
+  const [moreAt, setMoreAt] = useState<string | null>(null);
+  const more = moreAt === p;
+  const setMore = (v: boolean) => setMoreAt(v ? p : null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!more) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMoreAt(null);
+        btn.current?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!sheet.current?.contains(t) && !btn.current?.contains(t)) setMoreAt(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    sheet.current?.querySelector<HTMLElement>("a")?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [more]);
   if (hideFab(p)) return null; // full-screen tools keep their own bottom controls
+  const main = RAIL.filter(([, href]) => !MORE.has(href));
+  const extra = RAIL.filter(([, href]) => MORE.has(href));
+  const moreOn = extra.some(([, href]) => railOn(p, href));
+  const item = ([ic, href, label]: (typeof RAIL)[number]) => {
+    const on = railOn(p, href);
+    return (
+      <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`${BAR_ITEM} ${on ? "font-semibold text-amber" : "text-white/70 hover:text-white"}`}>
+        {on && <span aria-hidden="true" className="absolute inset-x-2 top-0 h-[3px] rounded-b bg-amber" />}
+        <Icon name={ic} size={20} strokeWidth={on ? 1.9 : 1.5} />
+        <span className="max-w-full truncate">{SHORT[href] ?? label}</span>
+      </Link>
+    );
+  };
   return (
     <>
       {/* spacer so the fixed bar never covers the end of the page */}
       <div aria-hidden="true" className="h-[calc(60px+env(safe-area-inset-bottom))] md:hidden" />
-      <nav
-        aria-label="القائمة الرئيسية"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] text-white md:hidden"
-      >
-        {RAIL.map(([ic, href, label]) => {
-          const on = railOn(p, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={on ? "page" : undefined}
-              className={`relative flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-[1.6] transition ${on ? "font-semibold text-amber" : "text-white/70 hover:text-white"}`}
-            >
-              {on && <span aria-hidden="true" className="absolute inset-x-2 top-0 h-[3px] rounded-b bg-amber" />}
-              <Icon name={ic} size={20} strokeWidth={on ? 1.9 : 1.5} />
-              <span className="max-w-full truncate">{SHORT[href] ?? label}</span>
+      {more && (
+        <div ref={sheet} id="bar-more" className="lp-modal-box fixed inset-x-3 bottom-[calc(68px+env(safe-area-inset-bottom))] z-50 rounded-xl border border-line bg-white p-1.5 shadow-xl md:hidden" data-testid="bar-more">
+          {extra.map(([ic, href, label]) => (
+            <Link key={href} href={href} aria-current={railOn(p, href) ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-lg px-3 text-[15px] ${railOn(p, href) ? "bg-canvas font-semibold text-navy" : "text-ink hover:bg-canvas"}`}>
+              <Icon name={ic} size={20} /> {label}
             </Link>
-          );
-        })}
+          ))}
+        </div>
+      )}
+      <nav aria-label="القائمة الرئيسية" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] text-white md:hidden" data-testid="bottom-bar">
+        {main.slice(0, 2).map(item)}
+        {/* the scanner opens full screen (its own page has the way back to the dashboard) */}
+        <Link href="/scanner" className={`${BAR_ITEM} font-semibold text-white`} data-testid="bar-scanner">
+          <span className="-mt-5 grid h-12 w-12 place-items-center rounded-full bg-amber text-navy shadow-lg ring-4 ring-navy"><Icon name="qr" size={22} strokeWidth={1.9} /></span>
+          <span className="max-w-full truncate">الماسح</span>
+        </Link>
+        {main.slice(2).map(item)}
+        <button
+          ref={btn}
+          type="button"
+          aria-expanded={more}
+          aria-controls="bar-more"
+          onClick={() => setMore(!more)}
+          className={`${BAR_ITEM} ${moreOn || more ? "font-semibold text-amber" : "text-white/70 hover:text-white"}`}
+          data-testid="bar-more-button"
+        >
+          {moreOn && <span aria-hidden="true" className="absolute inset-x-2 top-0 h-[3px] rounded-b bg-amber" />}
+          <Icon name="dots" size={20} strokeWidth={moreOn ? 1.9 : 1.5} />
+          <span className="max-w-full truncate">المزيد</span>
+        </button>
       </nav>
     </>
   );
@@ -392,7 +450,7 @@ export function TopBar({
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         {trialDays !== null && (
           <Link href="/dashboard/settings" className="hidden whitespace-nowrap rounded-[4px] bg-amber px-3 py-1 text-xs font-semibold text-navy lg:inline">
-            المتبقي من التجربة المجانية: {daysLeft(trialDays)}
+            {trialDays <= 3 ? <>تنتهي تجربتك {trialDays <= 0 ? "اليوم" : <>بعد {trialDays === 1 ? "يوم واحد" : trialDays === 2 ? "يومين" : `${trialDays} أيام`}</>}: اشترك الآن</> : <>المتبقي من التجربة المجانية: {daysLeft(trialDays)}</>}
           </Link>
         )}
 
@@ -408,7 +466,7 @@ export function TopBar({
                 <b className="text-navy">آخر الأحداث</b>
                 <span className="text-[11px] text-mut">عملاء جدد · مكافآت · تقييمات</span>
               </div>
-              <div className="max-h-[60vh] overflow-y-auto">
+              <div className="max-h-[60svh] overflow-y-auto">
                 {events.length === 0 && <div className="px-4 py-8 text-center text-xs text-mut">لا توجد أحداث بعد. ستظهر هنا عند انضمام عميل أو صرف مكافأة أو وصول تقييم.</div>}
                 {events.map((e) => {
                   const [ic, tone] = EVENT_ICON[e.kind];

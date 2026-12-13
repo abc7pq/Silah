@@ -63,7 +63,7 @@ export function FilterBar({
   const anyFilter = !!(activePill || activeSaved || drawerRules.length || params.q);
 
   // grey filled chips inside the white strip, like the reference's filter bar (round 5)
-  const GREY = "border-transparent bg-(--hc-chip) text-ink hover:bg-[#D9E0EA]";
+  const GREY = "border-transparent bg-(--hc-chip) text-ink hover:bg-slate-200";
   return (
     <div className="box my-3.5" data-testid="filter-bar">
       {confirmNode}

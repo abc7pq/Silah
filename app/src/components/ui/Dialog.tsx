@@ -63,7 +63,7 @@ export function Dialog({
         aria-label={title ? undefined : label}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
-        className={`hc-rise outline-none ${className}`}
+        className={`hc-rise min-w-0 outline-none ${className}`}
         data-testid={testId}
       >
         {title && (

@@ -167,7 +167,7 @@ export function FilterDrawer({
           return (
             <div key={f.id} className={`rounded-xl border px-3 py-2 transition ${s.on ? "border-navy bg-surface" : "border-line"}`}>
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-7">
-                <input type="checkbox" checked={s.on} onChange={(e) => upd(f.id, { on: e.target.checked })} className="h-4 w-4 accent-[#0E3B43]" />
+                <input type="checkbox" checked={s.on} onChange={(e) => upd(f.id, { on: e.target.checked })} className="h-4 w-4 accent-navy" />
                 <span className={s.on ? "font-semibold text-navy" : ""}>{f.label}</span>
               </label>
               {s.on && (

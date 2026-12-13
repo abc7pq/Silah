@@ -62,7 +62,7 @@ export default async function PassLayout({ children, params }: { children: React
   const ids = cfg ? cardPageIds(validAnalyticsIds(cfg.settings.analytics)) : {};
   const brand = cfg ? cfg.info.companyName || cc!.card.name : "";
   return (
-    <div className="min-h-dvh overflow-x-clip bg-[#061A1D] text-white [color-scheme:dark]">
+    <div className="min-h-dvh overflow-x-clip bg-navy-950 text-white [color-scheme:dark]">
       {/* page background behind iOS rubber-band scrolling / the notch area (body is white elsewhere in the app) */}
       <style>{`html,body{background:${BG}}html{overscroll-behavior-x:none}`}</style>
       {cc && cfg && cc.status !== "removed" && hasAnalytics(ids) && (

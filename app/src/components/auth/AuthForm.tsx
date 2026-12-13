@@ -31,7 +31,7 @@ function validate(mode: "login" | "signup", v: Record<string, FormDataEntryValue
   else if (!EMAIL_RE.test(email)) e.email = "البريد الإلكتروني غير صحيح، مثال: name@example.com";
   if (!pw) e.password = "أدخل كلمة المرور";
   else if (mode === "signup" && passwordProblem(pw, email)) e.password = passwordProblem(pw, email)!;
-  if (mode === "signup" && !terms) e.acceptTerms = "يجب الموافقة على الشروط والأحكام وسياسة الخصوصية";
+  if (mode === "signup" && !terms) e.acceptTerms = "يجب الموافقة على شروط الاستخدام وسياسة الخصوصية";
   return e;
 }
 
@@ -116,7 +116,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <option value="">اختر نوع النشاط</option>
             {BUSINESS_TYPES.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
-          <label className="lb" htmlFor="su-phone">رقم الجوال <span className="font-normal text-mut">(اختياري، لنتواصل معك قبل نهاية التجربة)</span></label>
+          <label className="lb" htmlFor="su-phone">رقم الجوال <span className="font-normal text-mut">(اختياري، لنساعدك في الإعداد)</span></label>
           <input id="su-phone" name="phone" type="tel" inputMode="tel" maxLength={20} dir="ltr" className={`inp en text-end${bad("phone")}`} autoComplete="tel" placeholder="05X XXX XXXX" {...a11y("phone")} />
           <FieldError id="su-phone" msg={fieldErr.phone} />
         </>
@@ -181,9 +181,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   );
 }
 
-export function AuthShell({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
+/** `perks`: one line under the subtitle on phones (round 22): the side panel that sells Silah is desktop-only. */
+export function AuthShell({ title, sub, perks, children }: { title: string; sub: string; perks?: string; children: React.ReactNode }) {
   return (
-    <div className="hc grid min-h-screen lg:grid-cols-2">
+    <div className="hc grid min-h-svh lg:grid-cols-2">
       <main id="main" className="flex flex-col justify-center bg-white px-6 py-10 sm:px-16">
         <Link href="/" className="mb-10 flex w-fit items-center" aria-label="صِلة — الصفحة الرئيسية">
           <Logo />
@@ -191,6 +192,7 @@ export function AuthShell({ title, sub, children }: { title: string; sub: string
         <div className="mx-auto w-full max-w-sm">
           <h1 className="h1 text-[28px]">{title}</h1>
           <p className="sub mb-4 text-sm">{sub}</p>
+          {perks && <p className="-mt-2 mb-4 text-[13px] font-medium leading-6 text-navy lg:hidden" data-testid="auth-perks">{perks}</p>}
           {children}
         </div>
       </main>

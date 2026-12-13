@@ -11,7 +11,7 @@ export default async function Rfm({ searchParams }: { searchParams: Promise<{ sa
   const segs = (jsonObject(m.settings).rfm as RfmSeg[] | undefined) ?? RFM_DEFAULTS;
   return (
     <Main>
-      <h1 className="h1">شرائح العملاء (RFM)</h1>
+      <h1 className="h1">شرائح العملاء</h1>
       <p className="sub">التكرار = عدد الزيارات. الحداثة = عدد الأيام منذ آخر زيارة.</p>
       {sp.saved && <div className="mt-3 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok" role="status">تم الحفظ.</div>}
       <div className="box my-3">تغيير الإعدادات يعيد حساب كل الشرائح</div>

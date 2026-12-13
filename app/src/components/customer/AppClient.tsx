@@ -365,7 +365,7 @@ export function InstallPrompt({ serial, device, installed, brand, via }: { seria
           aria-modal="false"
           aria-labelledby="install-title"
           data-install-sheet
-          className="lp-modal-box fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md rounded-t-[22px] bg-[#1A1F2B] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 text-white shadow-[0_-12px_30px_rgba(0,0,0,.45)] ring-1 ring-white/10"
+          className="lp-modal-box fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md rounded-t-[22px] bg-slate-900 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 text-white shadow-[0_-12px_30px_color-mix(in_oklch,var(--shadow-color)_45%,transparent)] ring-1 ring-white/10"
         >
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber text-navy">
@@ -446,8 +446,8 @@ export function FirstViewToast({ kind, test, inline = false }: { kind: "new" | "
           onMouseLeave={() => setHold(false)}
           onFocus={() => setHold(true)}
           onBlur={() => setHold(false)}
-          className={`lp-modal pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-2xl py-1 pe-1 ps-4 text-[13.5px] font-medium leading-6 shadow-[0_10px_30px_rgba(0,0,0,.45)] ring-1 ${
-            test ? "bg-[#3B2A05] text-amber-100 ring-amber/40" : "bg-[#0E3B2C] text-emerald-50 ring-emerald-400/30"
+          className={`lp-modal pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-2xl py-1 pe-1 ps-4 text-[13.5px] font-medium leading-6 shadow-[0_10px_30px_color-mix(in_oklch,var(--shadow-color)_45%,transparent)] ring-1 ${
+            test ? "bg-amber-900 text-amber-100 ring-amber/40" : "bg-navy text-mint-50 ring-mint/40"
           }`}
         >
           <span className="min-w-0 flex-1 py-1.5">{msg}</span>

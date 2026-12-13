@@ -277,7 +277,7 @@ export function MobileMenu() {
       {open &&
         createPortal(
           <div className="lp-modal fixed inset-x-0 bottom-0 z-40 overflow-y-auto overscroll-contain bg-navy/50 backdrop-blur-sm md:hidden" style={{ top }} onClick={close}>
-            <nav ref={sheet} id="lp-mobile-menu" aria-label="القائمة" className="lp-modal-box rounded-b-[28px] bg-[#F1F5F9] px-4 pb-6 pt-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <nav ref={sheet} id="lp-mobile-menu" aria-label="القائمة" className="lp-modal-box rounded-b-[28px] bg-slate-100 px-4 pb-6 pt-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <a href="#types" onClick={close} className={MENU_ITEM}>البطاقات</a>
               <a href="#tools" onClick={close} className={MENU_ITEM}>المزايا</a>
               <a href="#pricing" onClick={close} className={MENU_ITEM}>الأسعار</a>
@@ -351,7 +351,7 @@ export function FeatureCard({
         </div>
         <div
           className={`order-first flex justify-center overflow-hidden px-4 pt-4 md:pt-6 ${flip ? "md:order-1" : "md:order-2"} ${
-            bleed ? "items-end [mask-image:linear-gradient(to_bottom,#000_82%,transparent)] md:px-6 md:pb-0 md:pt-8 md:[mask-image:none]" : "items-center pb-2 md:p-6"
+            bleed ? "items-end mask-fade-b md:px-6 md:pb-0 md:pt-8 md:[mask-image:none]" : "items-center pb-2 md:p-6"
           }`}
         >
           <div className={`reveal w-full max-md:-my-[39px] max-md:scale-[.74] ${demoDown ? "reveal-down" : ""}`}>{illo}</div>
@@ -395,7 +395,7 @@ export function Pricing() {
         </div>
       </div>
       <div className="reveal mx-auto mt-8 max-w-xl">
-        <div className="lp-card flex flex-col rounded-[24px] bg-[#F3FAF3] p-6 ring-2 ring-navy md:p-8" data-testid="plan-card">
+        <div className="lp-card flex flex-col rounded-[24px] bg-mint-50 p-6 ring-2 ring-navy md:p-8" data-testid="plan-card">
           <div className="text-center">
             <h3 className="text-[24px] font-bold leading-[1.6] text-navy">{p.name}</h3>
             <p className="mt-1 text-[14px] leading-6 text-slate-600">{p.tagline}</p>

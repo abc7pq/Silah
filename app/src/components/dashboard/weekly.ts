@@ -39,6 +39,14 @@ const window3 = (h: number) => {
   return a.part === b.part ? `بين ${a.n} و${b.n} ${b.part}` : `بين ${a.n} ${a.part} و${b.n} ${b.part}`;
 };
 
+/** Visits in the last 28 days (the weekly summary's own count). Below MIN_VISITS the dashboard home is short (round 22). */
+export async function recentVisitCount(merchantId: string, cardId: string | null, now = new Date()): Promise<number> {
+  return db.transaction.count({
+    where: { merchantId, test: false, ...(cardId ? { customerCard: { cardId } } : {}), createdAt: { gte: new Date(now.getTime() - 28 * DAY), lte: now }, kind: { in: ["stamp", "points", "spend", "cashback", "visit"] } },
+  });
+}
+export const FRESH_VISITS = MIN_VISITS;
+
 export async function weeklySummary(merchantId: string, cardId: string | null, now = new Date()): Promise<Weekly> {
   const weekStart = new Date(now.getTime() - 7 * DAY);
   const prevStart = new Date(now.getTime() - 14 * DAY);

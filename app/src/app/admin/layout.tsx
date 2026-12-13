@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: { default: "إدارة المنصة", template: "%s — إدارة صِلة" }, robots: { index: false, follow: false } };
 
 export default function AdminRoot({ children }: { children: React.ReactNode }) {
-  return <div className="hc min-h-screen bg-canvas">{children}</div>;
+  return <div className="hc min-h-svh bg-canvas">{children}</div>;
 }

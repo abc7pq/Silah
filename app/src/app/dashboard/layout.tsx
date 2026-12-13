@@ -46,7 +46,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
   // opened from /admin by the platform owner: say so, with a way back (the session itself is a normal owner session)
   const viewedByAdmin = (await impersonatedMerchantId()) === m.id;
   return (
-    <div className="hc min-h-screen bg-canvas">
+    <div className="hc min-h-svh bg-canvas">
       {viewedByAdmin && (
         <form action={leaveMerchant} className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-3 bg-amber px-4 py-2 text-[13px] font-semibold text-navy">
           <input type="hidden" name="id" value={m.id} />

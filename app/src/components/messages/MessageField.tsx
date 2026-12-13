@@ -56,14 +56,14 @@ export function MessageField({
         maxLength={max}
         onChange={(e) => set(e.target.value)}
         onFocus={() => sync && setPreview(value, title)}
-        placeholder="مثال: أهلا {customerFirstName}، عرض خاص لك اليوم ☕"
+        placeholder="مثال: أهلًا نورة، عرض خاص لك اليوم ☕"
         className="inp resize-y leading-relaxed"
       />
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-[11px] text-mut">إدراج متغير:</span>
           {PLACEHOLDERS.map((p) => (
-            <button key={p.key} type="button" onClick={() => insert(p.key)} className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-ink hover:border-navy max-md:min-h-11 max-md:px-2.5 max-md:text-xs" title={`{${p.key}}`}>
+            <button key={p.key} type="button" onClick={() => insert(p.key)} className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-ink hover:border-navy max-md:min-h-11 max-md:px-2.5 max-md:text-xs" title={`يُدرج ${p.label} في مكان المؤشر`}>
               {p.label}
             </button>
           ))}

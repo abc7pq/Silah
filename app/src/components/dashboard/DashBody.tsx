@@ -55,6 +55,29 @@ function Tile({ v, l, pill, hint, compact, invert }: { v: ReactNode; l: string; 
 type CardRef = { id: string; slug: string; status: string } | null;
 
 /** ONE next action per empty chart (round 5): what would put data into it. Without a card, every one creates the first card. */
+/** Round 22: the home for a merchant with fewer than 10 visits in 28 days, instead of the period hero, tiles and ROI banner (all zeros). */
+function FreshStart({ visits, share }: { visits: number; share: StateAction | ReactNode }) {
+  const action = share && typeof share === "object" && "href" in share ? (share as StateAction) : null;
+  return (
+    <section className="box mt-1" aria-labelledby="fresh-title" data-testid="fresh-start">
+      <h2 id="fresh-title" className="h2">تقاريرك تظهر هنا بعد أول 10 زيارات</h2>
+      <p className="sub mt-1.5 text-[13px] leading-6">
+        {visits === 0
+          ? "لا زيارات بعد. شارك رابط بطاقتك ليبدأ عملاؤك بجمع الأختام."
+          : `سجّلت ${arCount(visits, ["زيارة", "زيارتين", "زيارات", "زيارة"])} خلال آخر 4 أسابيع. شارك رابط بطاقتك ليزيد عملاؤك.`}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {action && (
+          <Link href={action.href} className="btn" data-testid="fresh-share">
+            <Icon name={action.icon ?? "share"} size={15} /> {action.label}
+          </Link>
+        )}
+        <Link href="/dashboard?full=1" className="btn btn-gh" data-testid="fresh-full">اعرض التقارير الآن</Link>
+      </div>
+    </section>
+  );
+}
+
 function emptyActions(card: CardRef) {
   const create: StateAction = { href: "/dashboard/cards/new", label: "أنشئ بطاقتك الأولى", icon: "plus" };
   const staff: StateAction = { href: "/dashboard/managers", label: "أضف موظفًا", icon: "mgr" };
@@ -90,11 +113,14 @@ export async function DashBody({
   range,
   cardId,
   cardName,
+  fresh = null,
 }: {
   merchant: { id: string; plan: string; settings: string; trial?: boolean; trialEndsAt?: Date | null };
   range: Range;
   cardId: string | null;
   cardName: string | null;
+  /** round 22: visits in the last 28 days when below the threshold (short home), else null */
+  fresh?: number | null;
 }) {
   const [s, cards] = await Promise.all([
     dashboardStats(merchant, range, cardId),
@@ -136,12 +162,16 @@ export async function DashBody({
           <span className="bd bd-am max-w-full whitespace-normal break-words">البطاقة: {cardName}</span> الإحصاءات مصفّاة حسب البطاقة المختارة من الشريط العلوي.
         </p>
       )}
+      {fresh !== null ? (
+        <FreshStart visits={fresh} share={A.share} />
+      ) : (
+      <>
       <Hero title={periodTitle(range)} hero={s.hero} chart={s.chart} emptyAction={A.share} />
 
       <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <Tile v={<Money v={s.kpi.gross[0]} />} l="إجمالي الإيرادات" pill={s.kpi.gross[1]} hint="كل المشتريات المسجلة عبر البطاقات خلال الفترة = إيرادات الولاء + إيرادات العملاء الجدد" />
         <Tile v={<Money v={s.kpi.loyalty[0]} />} l="إيرادات الولاء" pill={s.kpi.loyalty[1]} hint="إيرادات العملاء العائدين (الزيارة الثانية فأكثر) + إيرادات الإحالات (كل مشتريات من انضم برابط عميل آخر)" />
-        <Tile v={<Money v={s.kpi.clv[0]} exact />} l="القيمة الدائمة للعميل" pill={s.kpi.clv[1]} hint="إجمالي المشتريات منذ البداية ÷ عدد العملاء حتى نهاية الفترة" />
+        <Tile v={<Money v={s.kpi.clv[0]} exact />} l="قيمة العميل على المدى الطويل" pill={s.kpi.clv[1]} hint="إجمالي المشتريات منذ البداية ÷ عدد العملاء حتى نهاية الفترة" />
         <Tile compact v={roiText} l="العائد على الاستثمار" pill={f.loyalty > 0 ? s.kpi.roi[1] : undefined} hint={roiHint} />
       </div>
       {s.visits.total > 0 && s.kpi.gross[0] === 0 && (
@@ -166,9 +196,11 @@ export async function DashBody({
           )}
         </p>
       </RoiBanner>
+      </>
+      )}
 
       {/* ---------- Finance ---------- */}
-      <Section id="finance" title="المالية" open>
+      <Section id="finance" title="المالية" open={fresh === null}>
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
           <div className="box">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -228,7 +260,7 @@ export async function DashBody({
       </Section>
 
       {/* ---------- Visits ---------- */}
-      <Section id="visits" title="الزيارات" open>
+      <Section id="visits" title="الزيارات" open={fresh === null}>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           <Tile v={fmtN(s.visits.total)} l="كل الزيارات" pill={s.visits.totalPct} />
           <Tile v={fmtN(s.visits.newV)} l="زيارات العملاء الجدد" hint="أول زيارة للعميل" />
@@ -345,7 +377,7 @@ export async function DashBody({
       </Section>
 
       {/* ---------- RFM ---------- */}
-      <Section id="rfm" title="شرائح العملاء (RFM)">
+      <Section id="rfm" title="شرائح العملاء">
         <div className="box">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="h2">عدد العملاء في كل شريحة</h3>

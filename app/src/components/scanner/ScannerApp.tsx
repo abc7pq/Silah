@@ -28,7 +28,7 @@ export function ScannerLogin() {
   const [busy, setBusy] = useState(false);
   useClearScannerShell();
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 text-center">
+    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center px-6 text-center">
       <Mark size={56} className="mx-auto mb-3 rounded-2xl" />
       <h1 className="text-lg font-bold text-navy">ماسح صِلة</h1>
       <p className="sub">سجّل الدخول بحساب الموظف</p>
@@ -113,7 +113,7 @@ function SearchDialog({ onPick, onClose, announce, codeOnly = false }: { onPick:
   }, [q, run]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[14vh] sm:px-8" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[14svh] sm:px-8" onClick={onClose}>
       <div
         ref={ref}
         data-scanner-dialog
@@ -144,7 +144,7 @@ function SearchDialog({ onPick, onClose, announce, codeOnly = false }: { onPick:
             placeholder={codeOnly ? "مثال: 960063-123-456" : "مثال: 960063 أو سارة"}
           />
         </div>
-        <div className="mt-3 max-h-[38vh] overflow-y-auto text-start">
+        <div className="mt-3 max-h-[38svh] overflow-y-auto text-start">
           {res.map((c) => (
             <button
               type="button"
@@ -385,7 +385,7 @@ function CameraOverlay({
     return () => window.removeEventListener("silah:scan", on);
   }, []);
   return (
-    <div ref={ref} data-scanner-dialog role="dialog" aria-modal="true" aria-label="مسح رمز البطاقة" className="fixed inset-0 z-40 bg-[#061A1D]" data-testid="camera">
+    <div ref={ref} data-scanner-dialog role="dialog" aria-modal="true" aria-label="مسح رمز البطاقة" className="fixed inset-0 z-40 bg-navy-950" data-testid="camera">
       <CameraView id="qr-reader" onCode={onCode} paused={paused} className="absolute inset-0" />
       <div className="absolute inset-x-0 top-16 px-16 text-center text-sm text-white" aria-live="polite">
         {busy ? "جاري قراءة البطاقة…" : "وجّه الكاميرا إلى رمز البطاقة"}
@@ -661,7 +661,7 @@ export function ScannerApp({
   const muted = !prefs.beep;
 
   return (
-    <div className="mx-auto min-h-screen max-w-md bg-white">
+    <div className="mx-auto min-h-svh max-w-md bg-white">
       {/* top bar: camera / logo / sound + menu */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-white/95 px-3 py-2 backdrop-blur">
         <button onClick={() => setCam(true)} className="grid h-12 w-12 place-items-center rounded-full text-navy hover:bg-canvas" aria-label="فتح الكاميرا">

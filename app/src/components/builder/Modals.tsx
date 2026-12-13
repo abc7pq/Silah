@@ -61,7 +61,8 @@ export function PreviewModal({
           </button>
         </div>
         {status !== "active" && <p className="mt-2 rounded-lg bg-amber-soft px-3 py-2 text-xs text-amber-800">البطاقة غير مفعّلة: يمكن إصدار حتى 10 بطاقات تجريبية فقط قبل التفعيل.</p>}
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        {/* round 22: one column on phones (two download buttons side by side made the dialog 394px wide on a 375px screen) */}
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <a href={`/dashboard/cards/${cardId}/poster?print=1`} target="_blank" className="btn btn-gh">
             <Icon name="download" size={14} /> تنزيل ملصق PDF
           </a>
@@ -109,7 +110,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ol>
-        <p className="sub mt-4">تُحفظ تغييراتك تلقائيًا بعد أول «متابعة». الحقول المميزة بـ <span className="text-bad">*</span> مطلوبة قبل الإنهاء.</p>
+        <p className="sub mt-4">تُحفظ تغييراتك تلقائيًا بعد أول «متابعة». الحقول المميزة بـ <span className="text-bad">*</span> (إلزامية) مطلوبة قبل الإنهاء.</p>
         <button type="button" onClick={onClose} className="btn mt-4 w-full">فهمت</button>
     </Dialog>
   );

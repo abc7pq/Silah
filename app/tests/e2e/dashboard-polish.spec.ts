@@ -53,6 +53,11 @@ test("empty dashboard: each empty chart has one action, the ROI banner closes fo
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
   await skipOnboarding(page, "/dashboard");
+  // round 22: a merchant with fewer than 10 visits gets the short home; «اعرض التقارير الآن» shows every report
+  await expect(page.getByTestId("fresh-start")).toBeVisible();
+  await expect(page.getByTestId("roi-banner")).toHaveCount(0);
+  await page.getByTestId("fresh-full").click();
+  await expect(page).toHaveURL(/full=1/);
   await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
   // hero line chart: no card yet → «أنشئ بطاقتك الأولى»
   await expect(page.getByTestId("hero-empty-action")).toHaveAttribute("href", "/dashboard/cards/new");

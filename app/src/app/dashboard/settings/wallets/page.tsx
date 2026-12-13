@@ -22,7 +22,7 @@ const ENV_HELP: Record<string, string> = {
 };
 
 function Badge({ tone, children }: { tone: "ok" | "warn" | "bad"; children: React.ReactNode }) {
-  const cls = tone === "ok" ? "bg-ok-soft text-ok" : tone === "warn" ? "bg-amber/15 text-[#6E4F12]" : "bg-bad-soft text-bad";
+  const cls = tone === "ok" ? "bg-ok-soft text-ok" : tone === "warn" ? "bg-amber/15 text-amber-800" : "bg-bad-soft text-bad";
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${cls}`}>{children}</span>;
 }
 
@@ -49,7 +49,7 @@ export default async function WalletsPage() {
       </PageHead>
 
       {originProblem && (
-        <div className="mb-3.5 rounded-lg bg-amber/15 px-3.5 py-2.5 text-[13px] leading-6 text-[#6E4F12]" role="note" data-origin-problem>
+        <div className="mb-3.5 rounded-lg bg-amber/15 px-3.5 py-2.5 text-[13px] leading-6 text-amber-800" role="note" data-origin-problem>
           {originProblem}
         </div>
       )}
@@ -76,7 +76,7 @@ export default async function WalletsPage() {
             </dl>
           )}
           {apple.devChain && apple.ready && (
-            <p className="mt-3 rounded-lg bg-amber/10 px-3 py-2 text-[12.5px] leading-6 text-[#6E4F12]">
+            <p className="mt-3 rounded-lg bg-amber/10 px-3 py-2 text-[12.5px] leading-6 text-amber-800">
               هذه سلسلة شهادات ذاتية التوقيع للتطوير: كل خطوات التوليد والتوقيع وخدمة التحديث تعمل محليًا، لكن iPhone الحقيقي يرفض البطاقة. استبدلها بشهادة من Apple Developer لتصبح البطاقات قابلة للإضافة فعلا.
             </p>
           )}
@@ -128,7 +128,7 @@ export default async function WalletsPage() {
             </dl>
           )}
           {google.devKey && google.ready && (
-            <p className="mt-3 rounded-lg bg-amber/10 px-3 py-2 text-[12.5px] leading-6 text-[#6E4F12]">
+            <p className="mt-3 rounded-lg bg-amber/10 px-3 py-2 text-[12.5px] leading-6 text-amber-800">
               مفتاح تجريبي (ليس حساب خدمة Google): روابط الحفظ تُوقَّع محليًا لكن Google ترفضها. استبدله بملف JSON لحساب خدمة مرتبط بحساب مُصدر حقيقي.
             </p>
           )}

@@ -7,7 +7,7 @@ type Result = { items: Item[]; ready: { apple: boolean; google: boolean; origin:
 const GROUP: Record<Item["group"], string> = { apple: "Apple Wallet", google: "Google Wallet", origin: "الرابط العام" };
 const MARK: Record<Item["state"], { cls: string; txt: string }> = {
   ok: { cls: "bg-ok-soft text-ok", txt: "✓" },
-  warn: { cls: "bg-amber/15 text-[#6E4F12]", txt: "!" },
+  warn: { cls: "bg-amber/15 text-amber-800", txt: "!" },
   fail: { cls: "bg-bad-soft text-bad", txt: "✗" },
   skip: { cls: "bg-slate-100 text-mut", txt: "–" },
 };
@@ -68,7 +68,7 @@ export function WalletPreflight() {
               <div key={g} className="rounded-lg bg-slate-50 p-3 ring-1 ring-line" data-preflight-group={g} data-ready={ready ? "1" : "0"}>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <b className="text-[13px]">{GROUP[g]}</b>
-                  <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${ready ? "bg-ok-soft text-ok" : "bg-amber/15 text-[#6E4F12]"}`}>{ready ? "جاهز" : "غير جاهز"}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${ready ? "bg-ok-soft text-ok" : "bg-amber/15 text-amber-800"}`}>{ready ? "جاهز" : "غير جاهز"}</span>
                 </div>
                 <ul className="space-y-1.5 text-[12.5px] leading-5">
                   {items.map((i) => (
@@ -77,7 +77,7 @@ export function WalletPreflight() {
                       <span className="min-w-0">
                         <span className="font-medium">{i.label}</span>
                         {i.detail && <span className="text-mut"> — {i.detail}</span>}
-                        {i.fix && i.state !== "ok" && <div className="mt-0.5 text-[12px] text-[#6E4F12]">{i.fix}</div>}
+                        {i.fix && i.state !== "ok" && <div className="mt-0.5 text-[12px] text-amber-800">{i.fix}</div>}
                       </span>
                     </li>
                   ))}

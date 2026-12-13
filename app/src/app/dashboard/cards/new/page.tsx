@@ -17,5 +17,5 @@ export default async function NewCard({ searchParams }: { searchParams: Promise<
   cfg.info.companyName = m.companyName;
   cfg.info.issuer = { name: m.companyName, email: m.email, phone: m.phone };
   const locations = await db.location.findMany({ where: { merchantId: m.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, address: true } });
-  return <CardBuilder key={sp.template ?? sp.type ?? "new"} initial={cfg} cardId={null} slug={null} status="inactive" brand={m.companyName} locations={locations} initialStep="type" />;
+  return <CardBuilder key={sp.template ?? sp.type ?? "new"} initial={cfg} cardId={null} slug={null} status="inactive" brand={m.companyName} locations={locations} initialStep={tpl ? "design" : "type"} />;
 }

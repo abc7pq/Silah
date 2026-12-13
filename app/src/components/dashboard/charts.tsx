@@ -24,7 +24,8 @@ export function Money({ v, exact, digits, className = "", cur = "text-[0.62em]" 
   return (
     <span dir="rtl" className={`inline-flex items-baseline gap-[0.25em] whitespace-nowrap ${className}`}>
       <bdi className="en">{digits !== undefined ? fmtN(v, digits) : fmtSar(v, exact)}</bdi>
-      <span className={cur}>ر.س</span>
+      {/* round 22: the currency is small, so never the big number's light weight (no thin small text) */}
+      <span className={`font-normal ${cur}`}>ر.س</span>
     </span>
   );
 }
@@ -67,6 +68,7 @@ export function Pill({ v, invert = false }: { v: number | null; invert?: boolean
   return (
     <span className={`bd ${good ? "bd-ok" : "bd-red"}`} title={`${r > 0 ? "ارتفاع" : "انخفاض"} عن الفترة السابقة`}>
       <span className="en">{r > 0 ? "▲" : "▼"} {Math.abs(r) > 999 ? "999+" : Math.abs(r)}%</span>
+      <span className="sr-only">{r > 0 ? " ارتفاع" : " انخفاض"} عن الفترة السابقة</span>
     </span>
   );
 }

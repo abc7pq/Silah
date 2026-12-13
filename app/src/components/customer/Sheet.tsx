@@ -71,7 +71,7 @@ export function Sheet({
       <div
         ref={box}
         tabIndex={-1}
-        className={`lp-modal-box relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[22px] p-5 pb-[max(28px,env(safe-area-inset-bottom))] outline-none sm:rounded-[22px] ${dark ? "bg-[#1A1F2B] text-white" : "bg-white text-ink"}`}
+        className={`lp-modal-box relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-[22px] p-5 pb-[max(28px,env(safe-area-inset-bottom))] outline-none sm:rounded-[22px] ${dark ? "bg-slate-900 text-white" : "bg-white text-ink"}`}
       >
         <div aria-hidden="true" className={`mx-auto mb-3 h-1 w-10 rounded-full sm:hidden ${dark ? "bg-white/20" : "bg-slate-200"}`} />
         <div className="mb-3 flex items-start justify-between gap-3">

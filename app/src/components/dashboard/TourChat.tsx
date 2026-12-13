@@ -122,7 +122,7 @@ export function HelpChat({ open, onClose }: { open: boolean; onClose: () => void
       <p className="border-b border-line bg-amber-soft px-4 py-2 text-xs text-amber-900">
         المحادثة المباشرة مع فريق الدعم غير متاحة في هذه النسخة بعد. هذه إجابات لأكثر الأسئلة شيوعًا.
       </p>
-      <div className="max-h-[50vh] overflow-y-auto">
+      <div className="max-h-[50svh] overflow-y-auto">
         {FAQ.map(([a, b], k) => (
           <div key={a} className="border-b border-line last:border-0">
             <button onClick={() => setQ(q === k ? null : k)} className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-start font-medium text-navy" aria-expanded={q === k}>
