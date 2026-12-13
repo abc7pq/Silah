@@ -1,6 +1,6 @@
 # Silah: project state and knowledge base
 
-Last updated: **2026-12-07**. One page that lets a new session (or person) pick up Silah without asking the owner
+Last updated: **2026-12-13** (e-mail and SMS live). One page that lets a new session (or person) pick up Silah without asking the owner
 again. Keep it current: when infrastructure, a decision, or an open finding changes, edit this file in the same PR.
 
 > The repository is **public**. This file names where secrets live, never their values.
@@ -43,7 +43,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 
 | Real | Log-only / missing |
 | --- | --- |
-| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin` | **E-mail and SMS** are only written to the send log («سجل الإرسال»); Meta conversions also log-only. Round 16 removed the screens that pretended to send (inbox, campaigns, services, webhooks, integrations, notification settings, flow editor). **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy approved by the owner (2026-12-08), not lawyer-reviewed |
+| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin`, account e-mail (SendGrid) and SMS codes (Twilio Verify) since 2026-12-13 | Meta conversions are log-only. Round 16 removed the screens that pretended to send (inbox, campaigns, services, webhooks, integrations, notification settings, flow editor). **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy approved by the owner (2026-12-08), not lawyer-reviewed |
 
 **Wallets**
 - **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. **Publishing
@@ -153,19 +153,24 @@ token valid 30 days; Prisma 7 upgrade pending.
   subscription ends: 3 grace days, then the account locks (customers keep their cards; nothing is deleted).
 
 - **2026-12-12, after the full review:** all 7 decisions of `CHANGES-ROUND17B.md` §3 taken with the recommended option
-  (membership type kept); public pages never name Hetzner, Supabase or Telegram.
+  (membership type kept: it works as one timed level; one line in `src/config/cardTypes.ts` hides it if the owner asks); public pages never name Hetzner, Supabase or Telegram.
 - **2026-12-12, what comes next** (`docs/PRODUCT-PLAN-2026-12.md` §11): only round 17 (finish honesty), round 18
   (real e-mail with **Resend**; dashboard works before the e-mail is confirmed, cards cannot go live) and round 19
   (**Twilio Verify**: merchant phone confirmation + optional 2FA by authenticator app or SMS, with backup codes). No
   WhatsApp, Foodics, plans by size or big simplification; no SMS login without a password, no SMS to customers.
 
-**Waiting on the owner**
+**Live since 2026-12-13 (was waiting on the owner)**
 - Round 18 **deployed 2026-12-13 (2783ea1); e-mail live since 2026-12-13 (key installed)** (`docs/rounds/CHANGES-ROUND18.md`; server e2e 86/0/2): confirmation link, cards go live after confirming, reset and staff invite by e-mail, all only once `SENDGRID_API_KEY` is installed with `deploy/set-sendgrid-key.sh`. Restricted key «silah-server» (Mail Send only) installed 2026-12-13; test e-mail accepted. Privacy line added 2026-12-13. Round 18: **Twilio SendGrid** (owner chose Twilio for e-mail too, 2026-12-13). Account made and silah.win
   authenticated 2026-12-13 (domain + link branding Verified; DNS in Cloudflare; trial ends 2027-02-11). Left (optional): Verify Email Integration; sender `noreply@silah.win`. `hello@silah.win` receives
   mail since 2026-12-13 (Cloudflare Email Routing, forwarded to a Silah-only Gmail inbox).
 - Round 19 **deployed 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`): optional two-step sign-in (authenticator app now; SMS live since 2026-12-13), backup codes, phone confirmation, /admin 2FA reset. Restricted Twilio key «silah-server» (Verify only) installed 2026-12-13 with `deploy/set-twilio-keys.sh`; test code sent. SMS privacy line added 2026-12-13. Round 19: Twilio Verify service «صلة» created 2026-12-13 in the owner's upgraded Twilio account (Arabic first: locale
   `ar` by default, "Silah" only in English messages). A branded «Silah» sender header is impossible through Twilio for
   a Saudi brand; it would need a local Saudi SMS provider (owner's call).
+
+**Waiting on the owner**
+- **SendGrid trial ends 2027-02-11**: a paid plan (from $19.95/month) or another provider before then, or e-mail stops
+  (new merchants could not confirm, so their cards could not go live).
+- The showcase merchant's e-mail is unconfirmed: «تأكيده يدويًا» on `/admin/merchants/{id}` clears the dashboard strip.
 - A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)
 - Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
 - **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address
@@ -197,4 +202,7 @@ token valid 30 days; Prisma 7 upgrade pending.
   end in `@silah.test`; sweep leftovers after a killed run.
 - Seams break, cores hold (round 11): re-review wherever two contexts meet (merchant scripts vs platform origin, PC vs
   production, Tailwind vs colour swaps).
+- Twilio's console moved to `1console.twilio.com` (2026-12-13); old deep links open "not found": go through the account
+  home → «API keys & auth tokens». SendGrid calls restricted keys "Custom Access". New secrets are shown once: the owner
+  pastes them straight into `deploy/set-sendgrid-key.sh` / `deploy/set-twilio-keys.sh`.
 - Phone screenshots from the QA pass are on the PC in `Desktop\Silah\qa-2026-12-07\mobile\` (untracked; don't commit).
