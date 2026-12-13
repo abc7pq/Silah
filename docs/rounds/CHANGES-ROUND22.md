@@ -145,6 +145,9 @@ missed the tabs because nowrap kept them on one line (it skips text-less buttons
 touch area on purpose). Public design rules pass in Chrome and WebKit at 320 / 375 / 1440; on the server the whole
 `design-rules.spec.ts` (public + dashboard, 3 widths) 7/7, and `landing` + `dashboard-new-merchant` + `plans` green.
 
+**Deployed** 2026-12-14 (37bb56f, owner «ارفع و انشر»): pages 200, 0 warnings; on silah.win the tabs measure 93px / 112px
+with no overflow at 320 / 375, a full-page WebKit capture shows every section, public design rules 8/8 (Chrome + WebKit).
+
 ## 2. Measured
 
 | | Before | After |

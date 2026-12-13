@@ -90,7 +90,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-13)
 
-- PC = GitHub = VPS on `main` (round 22, 16bcd32, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
+- PC = GitHub = VPS on `main` (round 22 + phone follow-up, 37bb56f, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
   Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
 - Latest deployed work: round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
@@ -361,6 +361,12 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
       «القهوة العاشرة علينا — قهوة الرُّكن» with `/og/card/demo-stamp` (PNG 200); public design-rules 4/4 against
       silah.win; motion on live p95 13.8–13.9 ms (~72 fps).
     - Note: «ارفع» alone = commit and push; «انشر» = deploy (owner's words, 2026-12-14).
+    - **Phone follow-up, deployed** (37bb56f; owner's iPhone screenshots «مو مرتب»): device tabs were cut off (my
+      nowrap rule) → phone labels «iPhone · أندرويد · بطاقة ويب»; card types blank and demos black on iOS
+      (`content-visibility`, CSS mask) → removed / overlay; nothing starts hidden before reveal any more (slide only).
+      New check: cut-off button text. Live: public design rules 8/8 in Chrome and WebKit, tabs fit at 320, a full-page
+      WebKit capture of silah.win shows every section. Lesson: check new layout in WebKit (`--project=iphone15-webkit`
+      locally, read-only public pages) before deploying.
     - Open: the live e-mail confirmation test needs the owner to sign up at silah.win/signup with support@silah.win
       (Claude does not type passwords on the live site); then Claude checks and deletes it on the owner's yes.
 
