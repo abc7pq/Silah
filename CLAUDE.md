@@ -320,7 +320,10 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
    - **Incident found while testing:** `unset` did not keep secrets from the :3101 test server (Next reloads
      `.env.local`). The first round 20 run sent sign-up e-mails to `@silah.test` and owner Telegram alerts; runs
      since 2026-12-08 likely alerted Telegram too. The procedure now blanks them (`VAR=`), see §9 and DEPLOY.md.
-   - Decision 7 of the plan (show `hello@silah.win` on the site) is still the owner's; not done.
+10. **Public support address, deployed** (owner: "سوها support وانشر"; 0d67822): Cloudflare rule `support@silah.win` →
+    the Silah Gmail (Active); the landing «تواصل معنا» and the legal pages show it; every account e-mail has it as
+    Reply-To (SendGrid sandbox send with `reply_to`: 200). `hello@` still forwards but is not shown. Live: pages 200,
+    support@ on /, /terms, /privacy, /data-protection; 0 warnings. (`CHANGES-ROUND20.md` §1c.)
 
 **Next (the owner's call; nothing in progress)**
 - The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
@@ -335,7 +338,11 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   so their cards cannot go live. Remind the owner in late January 2027.
 - Twilio is pay-as-you-go (balance $20 on 2026-12-13); each SMS code to Saudi is charged; Fraud Guard is on. No
   alerting, so glance at the balance now and then.
-- Optional, recorded in the round 18/19 reports: show `hello@silah.win` on the site or as Reply-To; phone confirmation
+- Launch gaps (owner, from the "can we sell?" review): legal identity (freelance document or CR) on the site and in the
+  terms; a WhatsApp business number in `src/config/contact.ts`; bank account and invoice process; a full live
+  walkthrough (sign-up → confirm e-mail → card → join → stamp → redeem); an uptime alert. Soft launch with 3–5 known
+  merchants is fine before these.
+- Optional, recorded in the round 18/19 reports: phone confirmation
   stays in Settings (not at sign-up); close the unused separate Twilio "Silah" account (SID starts `AC8ac99e`); a local
   Saudi SMS provider for a «Silah» sender name (needs a CR); Twilio Verify "Email Integration" (not used by the app);
   sign-up e-mail enumeration stays (decision 3 makes it unavoidable).
