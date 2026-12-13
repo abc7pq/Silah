@@ -1,0 +1,109 @@
+import "server-only";
+import { db } from "./db";
+import { createResetToken, createVerifyToken, RESET_TTL_MS, VERIFY_TTL_HOURS } from "./auth";
+import { publicUrl } from "./publicUrl";
+import { resetPasswordEmail, staffInviteEmail, verifyEmail } from "./emailTemplates";
+
+/** "…om": enough to tell two sends apart in a log (same rule as lib/outbox maskRecipient). */
+const maskRecipient = (to: string) => (to.trim().length > 2 ? `…${to.trim().slice(-2)}` : "…");
+
+/**
+ * Account e-mail (round 18): confirmation links, password reset, staff invites. Sent from noreply@silah.win through
+ * the SendGrid v3 API when SENDGRID_API_KEY is set in the server's app/.env.local (setup: app/docs/DEPLOY.md,
+ * "E-mail"); without it nothing is sent: the message is only logged (the PC and the :3101 test server run this way,
+ * and screens say so instead of claiming a send). Never throws and never waits more than 10 s.
+ *
+ * Every send is written to OutboxLog (channel "email") with `logBody`, a summary WITHOUT the link: the links carry
+ * single-use tokens, which must not sit in a table the dashboard and /admin can read.
+ * Click and open tracking are off: SendGrid would otherwise rewrite the token links through its own domain.
+ */
+export const EMAIL_FROM = { email: (process.env.EMAIL_FROM || "noreply@silah.win").trim(), name: "صِلة" };
+
+export const emailConfigured = () => !!(process.env.SENDGRID_API_KEY || "").trim();
+
+export type EmailStatus = "sent" | "logged" | "failed";
+
+/**
+ * Round 18 (owner decision 3): the dashboard works before the e-mail is confirmed, but a card cannot go live (its
+ * first activation) until it is. Only while e-mail delivery is on: an account cannot be asked to click a link that
+ * was never sent (PC, test servers). Paused cards resume without it (they already went live).
+ */
+export const mustConfirmEmail = (m: { emailVerifiedAt: Date | null }) => emailConfigured() && !m.emailVerifiedAt;
+
+export const CONFIRM_EMAIL_FIRST = (email: string) =>
+  `أكّد بريدك الإلكتروني أولًا لتفعيل البطاقة: أرسلنا رابط التأكيد إلى ${email}. إن لم يصلك فاطلب رابطًا جديدًا من أعلى لوحة التحكم.`;
+
+export async function sendEmail(p: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** OutboxLog row owner; account e-mails always belong to a merchant. */
+  merchantId: string;
+  /** e.g. "auth:verify", "auth:reset", "staff:invite" (also sent to SendGrid as the category) */
+  source: string;
+  /** what OutboxLog stores as the body (no token links). */
+  logBody: string;
+}): Promise<EmailStatus> {
+  const key = (process.env.SENDGRID_API_KEY || "").trim();
+  let status: EmailStatus = "logged";
+  let detail = "";
+  if (key) {
+    try {
+      const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          personalizations: [{ to: [{ email: p.to }] }],
+          from: EMAIL_FROM,
+          subject: p.subject,
+          content: [
+            { type: "text/plain", value: p.text },
+            { type: "text/html", value: p.html },
+          ],
+          categories: [p.source.replace(/[^\w:-]/g, "").slice(0, 255) || "account"],
+          tracking_settings: { click_tracking: { enable: false, enable_text: false }, open_tracking: { enable: false } },
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      status = res.ok ? "sent" : "failed";
+      if (!res.ok) detail = ` [${res.status}]`;
+    } catch (e) {
+      status = "failed";
+      detail = ` [${e instanceof Error ? e.name : "error"}]`;
+    }
+  }
+  try {
+    await db.outboxLog.create({ data: { merchantId: p.merchantId, channel: "email", to: p.to, subject: p.subject, body: p.logBody, source: p.source, status } });
+  } catch (e) {
+    console.error("[email] outbox log failed", e instanceof Error ? e.message : e);
+  }
+  // the link is printed only in development, where this echo stands in for the inbox
+  if (process.env.NODE_ENV === "development" && status === "logged") console.log(`[email:logged] → ${p.to} | ${p.subject}\n${p.text}`);
+  else console.log(`[email:${status}${detail}] → ${maskRecipient(p.to)} | ${p.source}`);
+  return status;
+}
+
+/* ---------- the account e-mails ---------- */
+
+type Who = { id: string; email: string; name: string };
+
+/** A new confirmation link for the merchant's e-mail (the previous link stops working). */
+export async function sendVerificationEmail(m: Who) {
+  const raw = await createVerifyToken(m.id);
+  const c = verifyEmail({ name: m.name, url: publicUrl(`/verify-email?token=${raw}`), hours: VERIFY_TTL_HOURS });
+  return sendEmail({ to: m.email, ...c, merchantId: m.id, source: "auth:verify", logBody: "رابط تأكيد البريد الإلكتروني (الرابط لا يُحفظ هنا)." });
+}
+
+/** A password reset link (30 minutes, the previous link stops working). */
+export async function sendResetEmail(m: Who) {
+  const raw = await createResetToken(m.id);
+  const c = resetPasswordEmail({ name: m.name, url: publicUrl(`/reset-password?token=${raw}`), minutes: Math.round(RESET_TTL_MS / 60e3) });
+  return sendEmail({ to: m.email, ...c, merchantId: m.id, source: "auth:reset", logBody: "رابط تعيين كلمة مرور جديدة (الرابط لا يُحفظ هنا)." });
+}
+
+/** The staff member's welcome: scanner link and their sign-in e-mail, never a password. */
+export async function sendStaffInviteEmail(p: { merchantId: string; business: string; name: string; email: string }) {
+  const c = staffInviteEmail({ name: p.name, business: p.business, email: p.email, url: publicUrl("/scanner") });
+  return sendEmail({ to: p.email, ...c, merchantId: p.merchantId, source: "staff:invite", logBody: c.text });
+}

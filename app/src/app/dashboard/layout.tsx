@@ -9,6 +9,8 @@ import { OnboardingModal } from "@/components/dash/Onboarding";
 import { currentCardId } from "@/components/dashboard/cardFilter";
 import { impersonatedMerchantId } from "@/lib/admin";
 import { leaveMerchant } from "@/app/admin/(panel)/actions";
+import { mustConfirmEmail } from "@/lib/email";
+import { ConfirmEmailStrip } from "@/components/dash/ConfirmEmailStrip";
 
 // Dashboard home title; each section folder has its own layout.tsx with its own title (root template adds " — صِلة").
 export const metadata: Metadata = { title: { default: "لوحة التحكم", template: "%s — صِلة" } };
@@ -68,6 +70,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
           {strip.text} <span className="underline">الباقة والاشتراك</span>
         </Link>
       )}
+      {mustConfirmEmail(m) && <ConfirmEmailStrip email={m.email} />}
       <SubBar />
       <div className="flex">
         <Rail />

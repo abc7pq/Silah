@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { passwordProblem } from "@/lib/passwordPolicy";
 import { db } from "@/lib/db";
 import { hashPassword, loginMerchant } from "@/lib/auth";
@@ -9,6 +9,7 @@ import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
 import { cleanName, storedPhone } from "@/lib/phone";
 import { cleanBusinessType } from "@/config/cardTypes";
+import { sendVerificationEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   if (!isSameOriginRequest(req)) return crossSiteResponse();
@@ -61,5 +62,8 @@ export async function POST(req: Request) {
     throw e;
   }
   await loginMerchant(m.id, m.sessionVersion);
+  // round 18: the confirmation link goes out after the answer (the dashboard opens at once; cards go live after it)
+  const who = { id: m.id, email: m.email, name: m.name };
+  after(() => sendVerificationEmail(who).catch((e) => console.error("[auth:verify] send failed", e instanceof Error ? e.message : e)));
   return NextResponse.json({ ok: true });
 }

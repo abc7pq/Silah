@@ -136,7 +136,7 @@ function PermissionsField({ value, onChange, enabled }: { value: PermissionKey[]
   );
 }
 
-function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { initial: ManagerInput; locations: { id: string; name: string }[]; staffRoles: boolean; onClose: () => void; onSaved: (msg: string, invite?: { text: string; phone: string }) => void }) {
+function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { initial: ManagerInput; locations: { id: string; name: string }[]; staffRoles: boolean; onClose: () => void; onSaved: (msg: string, invite?: { text: string; phone: string; emailed?: boolean }) => void }) {
   const [f, setF] = useState<ManagerInput>(initial);
   const [err, setErr] = useState<{ msg: string; field?: keyof ManagerInput } | null>(null);
   const [pending, start] = useTransition();
@@ -158,7 +158,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
     start(async () => {
       const r = await saveManager(staffRoles ? f : { ...f, permissions: undefined });
       if (!r.ok) return setErr({ msg: r.error, field: r.field });
-      onSaved(editing ? "تم حفظ التعديلات." : "تمت إضافة الموظف.", r.invite ? { text: r.invite, phone: r.phone ?? "" } : undefined);
+      onSaved(editing ? "تم حفظ التعديلات." : "تمت إضافة الموظف.", r.invite ? { text: r.invite, phone: r.phone ?? "", emailed: r.emailed } : undefined);
     });
   }
 
@@ -226,7 +226,7 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
   const [size, setSize] = useState(10);
   const [page, setPage] = useState(1);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [invite, setInvite] = useState<{ text: string; phone: string } | null>(null);
+  const [invite, setInvite] = useState<{ text: string; phone: string; emailed?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [report, setReport] = useState(false);
@@ -292,7 +292,7 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
       {invite && (
         <div className="box mb-3" data-testid="staff-invite">
           <div className="flex items-center justify-between gap-2">
-            <b className="text-sm">أرسل رسالة الدخول للموظف</b>
+            <b className="text-sm">{invite.emailed ? "أرسلنا رسالة الدخول إلى بريد الموظف، ويمكنك إرسالها عبر واتساب أيضًا" : "أرسل رسالة الدخول للموظف"}</b>
             <button type="button" onClick={() => setInvite(null)} className="chip p-1.5" aria-label="إغلاق"><Icon name="x" size={14} /></button>
           </div>
           <p className="mt-2 whitespace-pre-line rounded-lg bg-canvas px-3 py-2 text-sm leading-7" dir="auto">{invite.text}</p>

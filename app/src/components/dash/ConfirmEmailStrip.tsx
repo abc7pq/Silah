@@ -1,0 +1,41 @@
+"use client";
+import { useState } from "react";
+
+/** Dashboard strip while the e-mail is not confirmed (round 18): cards cannot go live until it is. */
+export function ConfirmEmailStrip({ email }: { email: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle");
+  const [msg, setMsg] = useState("");
+  async function resend() {
+    setState("busy");
+    try {
+      const r = await fetch("/api/auth/verify/resend", { method: "POST" });
+      const j = (await r.json().catch(() => ({}))) as { error?: string; already?: boolean };
+      if (r.ok) {
+        if (j.already) location.reload();
+        setState("sent");
+      } else {
+        setState("error");
+        setMsg(j.error || "تعذّر الإرسال، حاول مرة أخرى.");
+      }
+    } catch {
+      setState("error");
+      setMsg("تعذّر الاتصال، حاول مرة أخرى.");
+    }
+  }
+  return (
+    <div className="bg-amber px-4 py-2 text-center text-[13px] font-semibold leading-relaxed text-navy" data-testid="confirm-email-strip" role="status">
+      <span>
+        أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك: أرسلنا الرابط إلى <span dir="ltr" className="en">{email}</span>.{" "}
+      </span>
+      {state === "sent" ? (
+        <span>أرسلنا رابطًا جديدًا، وابحث في مجلد الرسائل غير المرغوب فيها إن لم تجده.</span>
+      ) : state === "error" ? (
+        <span>{msg}</span>
+      ) : (
+        <button type="button" onClick={resend} disabled={state === "busy"} className="underline">
+          {state === "busy" ? "لحظة…" : "أعد إرسال الرابط"}
+        </button>
+      )}
+    </div>
+  );
+}

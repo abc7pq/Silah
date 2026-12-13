@@ -8,7 +8,7 @@ import { effectivePlan } from "@/lib/limits";
 import { dt, merchantStatus, num, one } from "@/components/admin/fmt";
 import { Notice } from "@/components/admin/Pager";
 import { ResetLink } from "@/components/admin/ResetLink";
-import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, openAsMerchant, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
+import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, markEmailVerified, openAsMerchant, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
 import { accessOf, fmtDateRiyadh, monthsText } from "@/lib/access";
 import { CodeMaker } from "@/components/admin/CodeMaker";
 
@@ -85,7 +85,16 @@ export default async function MerchantPage({ params, searchParams }: { params: P
           <Row k="النشاط">{m.companyName || "—"}{m.businessType ? ` · ${m.businessType}` : ""}</Row>
           <Row k="الجوال">{m.phone ? <a className="en text-sea underline" href={`tel:${m.phone}`}>{m.phone}</a> : "—"}</Row>
           <Row k="تاريخ التسجيل"><bdi className="en">{dt(m.createdAt)}</bdi></Row>
-          <Row k="البريد مؤكَّد">{m.emailVerifiedAt ? "نعم" : "لا"}</Row>
+          <Row k="البريد مؤكَّد">
+            {m.emailVerifiedAt ? (
+              <>نعم <bdi className="en text-xs text-mut">{dt(m.emailVerifiedAt)}</bdi></>
+            ) : (
+              <form action={markEmailVerified} className="inline">
+                <input type="hidden" name="id" value={m.id} />
+                لا <button className="ms-2 text-xs text-sea underline" title="بعد التحقق من البريد بطريقة أخرى">تأكيده يدويًا</button>
+              </form>
+            )}
+          </Row>
           <Row k="أكمل الإعداد الأولي">{m.onboarded ? "نعم" : "لا"}</Row>
           <Row k="آخر عملية"><bdi className="en">{dt(lastScan?.createdAt)}</bdi></Row>
           <Row k="المعرّف"><bdi className="en text-xs">{m.id}</bdi></Row>

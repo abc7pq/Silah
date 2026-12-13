@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 17C**, the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 18**, real e-mail through SendGrid, written 2026-12-13, not deployed; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -298,7 +298,14 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
      rerun, and tell the owner before deploying.
 
 **Next (waiting for the owner, who said "we will do it later")**
-- **Round 18, real e-mail:** the owner now wants **Twilio for both e-mail and SMS** (2026-12-13), so e-mail goes through
+- **Round 18, real e-mail: CODE WRITTEN 2026-12-13, uncommitted and not deployed** (`docs/rounds/CHANGES-ROUND18.md`;
+  the owner said "keep fixing and improving"). Sender `lib/email.ts` (SendGrid, log-only without `SENDGRID_API_KEY`),
+  branded Arabic templates, confirmation link at sign-up (`/verify-email`), first card activation waits for it (only
+  while the key is set), reset and staff invite by e-mail, `/admin` «تأكيده يدويًا», key script
+  `deploy/set-sendgrid-key.sh`. Server tests passed (e2e 86/0/2, unit 9/9). Waiting for the owner: "deploy", then the owner
+  makes a restricted key (Mail Send only) and runs `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`;
+  approve the privacy-policy line (report §2); sign-up enumeration stays (decision 3 makes it unavoidable, report §2).
+  Background: the owner now wants **Twilio for both e-mail and SMS** (2026-12-13), so e-mail goes through
   **Twilio SendGrid** instead of Resend (60-day free trial, then from $19.95/month; Resend would be free at our volume,
   same look for the customer). **Done 2026-12-13:** a SendGrid account (signed in with the owner's Twilio login; free
   60-day trial, ends **2027-02-11**, then a paid plan is needed) with **silah.win authenticated** (domain `em6634` and

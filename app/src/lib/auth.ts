@@ -346,13 +346,15 @@ export const hashAuthToken = (raw: string) => createHash("sha256").update(raw).d
 
 /** New single-use reset token for a merchant (32 random bytes, 30 minutes). Earlier unused reset tokens of the same
  *  merchant are retired, so only the latest link works; rows expired for more than a day are deleted. */
-export async function createResetToken(merchantId: string) {
+export const createResetToken = (merchantId: string) => createAuthToken(merchantId, "reset", RESET_TTL_MS);
+
+async function createAuthToken(merchantId: string, kind: "reset" | "verify", ttlMs: number) {
   const raw = randomBytes(32).toString("base64url");
   const now = new Date();
   await db.$transaction([
     db.authToken.deleteMany({ where: { merchantId, expiresAt: { lt: new Date(now.getTime() - 864e5) } } }),
-    db.authToken.updateMany({ where: { merchantId, kind: "reset", usedAt: null }, data: { usedAt: now } }),
-    db.authToken.create({ data: { merchantId, kind: "reset", tokenHash: hashAuthToken(raw), expiresAt: new Date(now.getTime() + RESET_TTL_MS) } }),
+    db.authToken.updateMany({ where: { merchantId, kind, usedAt: null }, data: { usedAt: now } }),
+    db.authToken.create({ data: { merchantId, kind, tokenHash: hashAuthToken(raw), expiresAt: new Date(now.getTime() + ttlMs) } }),
   ]);
   return raw;
 }
@@ -385,5 +387,34 @@ export async function consumeResetToken(raw: string, newPassword: string) {
     });
     await tx.authToken.updateMany({ where: { merchantId: t.merchantId, kind: "reset", usedAt: null }, data: { usedAt: now } });
     return m;
+  });
+}
+
+/* ---------- e-mail confirmation tokens (AuthToken kind "verify", round 18) ---------- */
+
+export const VERIFY_TTL_HOURS = 72;
+
+/** New single-use confirmation token (72 hours); only the latest link of a merchant works. */
+export const createVerifyToken = (merchantId: string) => createAuthToken(merchantId, "verify", VERIFY_TTL_HOURS * 3600e3);
+
+/**
+ * Use a confirmation token: claim it (conditional update, one winner) and set Merchant.emailVerifiedAt if not set yet.
+ * Returns "ok", "already" (the account was confirmed before: a second click on an old link is not an error for the
+ * reader) or null when the token is unknown, used or expired. Confirming needs no session: the link proves the mailbox.
+ */
+export async function consumeVerifyToken(raw: string): Promise<"ok" | "already" | null> {
+  if (!raw || raw.length > 200) return null;
+  const t = await db.authToken.findUnique({ where: { tokenHash: hashAuthToken(raw) } });
+  if (!t || t.kind !== "verify") return null;
+  const m = await db.merchant.findUnique({ where: { id: t.merchantId }, select: { emailVerifiedAt: true } });
+  if (!m) return null;
+  if (t.usedAt || t.expiresAt <= new Date()) return m.emailVerifiedAt ? "already" : null;
+  return db.$transaction(async (tx) => {
+    const now = new Date();
+    const claimed = await tx.authToken.updateMany({ where: { id: t.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
+    if (claimed.count !== 1) return m.emailVerifiedAt ? "already" : null;
+    await tx.merchant.updateMany({ where: { id: t.merchantId, emailVerifiedAt: null }, data: { emailVerifiedAt: now } });
+    await tx.authToken.updateMany({ where: { merchantId: t.merchantId, kind: "verify", usedAt: null }, data: { usedAt: now } });
+    return m.emailVerifiedAt ? "already" : "ok";
   });
 }

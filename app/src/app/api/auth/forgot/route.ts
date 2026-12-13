@@ -6,14 +6,18 @@ import { PUBLIC_APP_URL } from "@/lib/publicUrl";
 import { jsonBody } from "@/lib/http";
 import { notifyOwner } from "@/lib/notifyOwner";
 import { formatPhone } from "@/lib/phone";
+import { emailConfigured, sendResetEmail } from "@/lib/email";
 
-/** The one answer, whether or not an account exists for the e-mail. */
+/** The one answer, whether or not an account exists for the e-mail: e-mail delivery on (round 18) … */
+const GENERIC_EMAIL = "إذا كان هذا البريد مسجّلًا لدينا فسيصله خلال دقائق رابط لتعيين كلمة مرور جديدة، صالح لمدة 30 دقيقة. إن لم تجده فابحث في مجلد الرسائل غير المرغوب فيها.";
+/** … or off (no SENDGRID_API_KEY): the platform owner is alerted and sends the link by hand. */
 const GENERIC = "إذا كان هذا البريد مسجّلا لدينا فسنتواصل معك على جوالك أو بريدك المسجّل خلال يوم عمل، ونرسل لك رابطًا لتعيين كلمة مرور جديدة.";
 
 /**
- * Password reset request. Silah has no e-mail provider yet, so the request no longer pretends to send an e-mail
- * (round 16): it alerts the platform owner on Telegram (lib/notifyOwner), who creates a single-use link from
- * /admin › the merchant › «رابط إعادة التعيين» and sends it to the account's own phone or e-mail.
+ * Password reset request. With e-mail delivery on (SENDGRID_API_KEY, round 18) the account's own address gets a
+ * single-use link (lib/email sendResetEmail). Without it (round 16 behaviour, kept for the PC and test servers) the
+ * platform owner is alerted on Telegram (lib/notifyOwner), creates a link on /admin › the merchant › «رابط إعادة
+ * التعيين» and sends it to the account's own phone or e-mail.
  * Always answers GENERIC (and the same status) so it never reveals which e-mails are registered; the lookup and the
  * alert run after the response is sent (`after`), so timing reveals nothing either. Limits: 10 requests per address
  * per hour (429), and at most 3 alerts per e-mail per hour (silently: the same answer, no new alert).
@@ -28,11 +32,17 @@ export async function POST(req: Request) {
   const b = await jsonBody(req);
   const email = String(b.email ?? "").trim().toLowerCase().slice(0, 200);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "البريد الإلكتروني غير صحيح", field: "email" }, { status: 400 });
+  const byEmail = emailConfigured();
   if (hit(`forgot:email:${email}`, 3, 60 * 60e3).ok) {
     after(async () => {
       try {
-        const m = await db.merchant.findUnique({ where: { email }, select: { id: true, email: true, phone: true, companyName: true, name: true } });
+        const m = await db.merchant.findUnique({ where: { email }, select: { id: true, email: true, phone: true, companyName: true, name: true, suspendedAt: true } });
         if (!m) return;
+        if (byEmail) {
+          // a suspended account gets no link: it could not sign in afterwards anyway
+          if (!m.suspendedAt) await sendResetEmail({ id: m.id, email: m.email, name: m.name });
+          return;
+        }
         const admin = PUBLIC_APP_URL ? `${PUBLIC_APP_URL}/admin/merchants/${m.id}` : `/admin/merchants/${m.id}`;
         await notifyOwner(
           [
@@ -47,5 +57,5 @@ export async function POST(req: Request) {
       }
     });
   }
-  return NextResponse.json({ ok: true, message: GENERIC });
+  return NextResponse.json({ ok: true, message: byEmail ? GENERIC_EMAIL : GENERIC });
 }

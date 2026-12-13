@@ -181,6 +181,25 @@ Set up 2026-12-08: bot @silah_alerts_bot; token and chat ID are in the server's 
 
 The token is a secret like the others: never in the repo or in chat.
 
+## E-mail (SendGrid, round 18)
+
+Account e-mails (confirmation link at sign-up, password reset, staff invite) go out from `noreply@silah.win` through
+the SendGrid v3 API when `SENDGRID_API_KEY` is set in `/opt/silah/repo/app/.env.local`; without it nothing is sent and
+every screen falls back to what round 16 did (owner alert for resets, copy / WhatsApp for invites, no confirmation
+required to activate cards). Code: `src/lib/email.ts`, templates `src/lib/emailTemplates.ts`.
+
+1. SendGrid (signed in with the owner's Twilio login) › Settings › API Keys › Create API Key › **Restricted Access**,
+   only **Mail Send: Full Access**. Copy the key (SendGrid shows it once).
+2. From the PC: `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`. It asks for the key without showing
+   it, checks with SendGrid that it may send mail, stores it, restarts Silah and sends a test e-mail (default
+   `hello@silah.win`, which Cloudflare forwards to the Silah inbox). A restart is enough: the pages that read it are
+   dynamic.
+3. To turn e-mail off: delete the `SENDGRID_API_KEY` line and `systemctl restart silah`.
+
+DNS (Cloudflare, all "DNS only"): domain authentication `em6634` with DKIM `s1` / `s2._domainkey`, link branding
+`url612`, DMARC `p=none`. Click and open tracking are off in every send (token links must not be rewritten). The
+SendGrid free trial ends 2027-02-11; a paid plan is needed after it.
+
 ## Running the test suites against the production database
 
 Every query from a developer PC to Frankfurt costs hundreds of milliseconds (570 ms measured from the owner's PC), which
@@ -193,10 +212,10 @@ sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; set +a; npm run -s t
 # a development server on :3101 for Playwright, beside the live service: own build folder, scheduler off, throw-away
 # wallet credentials (never written to .env.local), and the test origin as the public URL so links and the offline
 # cache match what the tests expect; Telegram unset so test leads, subscribe requests and
-# password resets never alert the owner. SCHEDULER_MANUAL_TICKS=1 lets the tests run ticks by hand (since the
+# password resets never alert the owner, SendGrid unset so tests never e-mail @silah.test addresses. SCHEDULER_MANUAL_TICKS=1 lets the tests run ticks by hand (since the
 # 2026-12-12 review a scheduler with SCHEDULER_DISABLED=1 refuses every tick otherwise; the PC never sets it)
 sudo -u silah -H bash -c 'npx tsx scripts/wallet-dev-keys.ts > /tmp/wallet-dev.env; chmod 600 /tmp/wallet-dev.env'
-sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; unset TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101 APP_URL=http://127.0.0.1:3101 NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1 SCHEDULER_MANUAL_TICKS=1; nohup npx next dev -p 3101 -H 127.0.0.1 > /tmp/dev3101.log 2>&1 &'
+sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; unset TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID SENDGRID_API_KEY; export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101 APP_URL=http://127.0.0.1:3101 NEXT_DIST_DIR=.next-review SCHEDULER_DISABLED=1 SCHEDULER_MANUAL_TICKS=1; nohup npx next dev -p 3101 -H 127.0.0.1 > /tmp/dev3101.log 2>&1 &'
 # the desktop suite on Playwright's own Chromium (Google Chrome has no arm64 Linux build): first time,
 # `npx playwright install-deps chromium` as root and `sudo -u silah -H npx playwright install chromium`
 sudo -u silah -H bash -c 'set -a; . ./.env; . ./.env.local; . /tmp/wallet-dev.env; set +a; export E2E_BASE_URL=http://127.0.0.1:3101 E2E_CHANNEL=chromium NEXT_PUBLIC_APP_URL=http://127.0.0.1:3101; npx playwright test tests/e2e --project=desktop --trace off'

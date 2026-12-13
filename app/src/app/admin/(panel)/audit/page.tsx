@@ -21,6 +21,7 @@ const ACTIONS: Record<string, string> = {
   edit: "تعديل بيانات",
   staff: "موظف",
   signout_all: "إنهاء كل الجلسات",
+  email_verified: "تأكيد البريد يدويًا",
 };
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

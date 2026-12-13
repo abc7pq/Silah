@@ -182,8 +182,9 @@ export async function unsuspendMerchant(fd: FormData) {
 }
 
 /**
- * A one-time password reset link for the merchant, shown to the admin to send by WhatsApp / phone (Silah does not
- * deliver e-mail yet). Only the hash is stored; earlier unused links of the merchant stop working.
+ * A one-time password reset link for the merchant, shown to the admin to send by WhatsApp / phone (the fallback
+ * when e-mail delivery is off, or the merchant cannot reach their mailbox). Only the hash is stored; earlier unused
+ * links of the merchant stop working.
  */
 export async function createResetLink(id: string): Promise<{ url: string; minutes: number } | { error: string }> {
   await requireAdmin();
@@ -303,6 +304,17 @@ export async function toggleManager(fd: FormData) {
   await db.manager.update({ where: { id: mgr.id }, data: { active, ...(active ? {} : { sessionVersion: { increment: 1 } }) } });
   await adminAudit("staff", mgr.merchantId, `${mgr.name} ${active ? "activated" : "deactivated"}`);
   back(mgr.merchantId, active ? "staff_on" : "staff_off");
+}
+
+/** Confirm a merchant's e-mail by hand (round 18), e.g. when the confirmation e-mail never arrives and the admin has
+ *  checked the address another way. Audited. */
+export async function markEmailVerified(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  await merchantOr404(id);
+  await db.merchant.updateMany({ where: { id, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } });
+  await adminAudit("email_verified", id);
+  back(id, "email_verified");
 }
 
 /** End every session of the owner and all staff of a merchant. */

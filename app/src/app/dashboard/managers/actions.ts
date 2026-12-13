@@ -9,6 +9,7 @@ import { checkLimit, hasFeature } from "@/lib/limits";
 import { ALL_PERMISSIONS, serializePermissions, type PermissionKey } from "@/lib/permissions";
 import { origin } from "@/lib/origin";
 import { storedPhone } from "@/lib/phone";
+import { emailConfigured, sendStaffInviteEmail } from "@/lib/email";
 
 export type ManagerInput = {
   id?: string;
@@ -23,7 +24,7 @@ export type ManagerInput = {
   permissions?: PermissionKey[];
 };
 
-export type MgrResult = { ok: true; id: string; invite?: string; phone?: string } | { ok: false; error: string; field?: keyof ManagerInput };
+export type MgrResult = { ok: true; id: string; invite?: string; phone?: string; emailed?: boolean } | { ok: false; error: string; field?: keyof ManagerInput };
 
 export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   const m = await requireMerchant();
@@ -78,13 +79,15 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
     throw e;
   }
 
-  // round 16: no e-mail is pretended any more; a new staff member's login message comes back for the owner to copy or
-  // send on WhatsApp (the password is never in it: the owner tells it in person)
+  // a new staff member's login message comes back for the owner to copy or send on WhatsApp (round 16), and since
+  // round 18 it is also e-mailed to the staff member when e-mail delivery is on. The password is never in either: the
+  // owner tells it in person
   const invite = isNew
     ? `مرحبًا ${name}، أضافك ${m.companyName || "صاحب النشاط"} موظفًا في ماسح صِلة.\nافتح: ${await origin()}/scanner\nالبريد: ${email}\nكلمة المرور: يعطيك إياها صاحب النشاط.`
     : undefined;
+  const emailed = isNew && emailConfigured() ? (await sendStaffInviteEmail({ merchantId: m.id, business: m.companyName, name, email })) === "sent" : false;
   revalidatePath("/dashboard/managers");
-  return { ok: true, id, invite, phone: stored };
+  return { ok: true, id, invite, phone: stored, emailed };
 }
 
 export async function setManagerActive(id: string, active: boolean): Promise<MgrResult> {

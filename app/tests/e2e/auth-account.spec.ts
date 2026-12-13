@@ -106,6 +106,33 @@ test("password reset: generic answer, single-use hashed token, new password, old
   await other.close();
 });
 
+test("round 18: sign-up logs a confirmation e-mail without its link; the link confirms once", async ({ page }) => {
+  const o = await signUp(page.request, "verify");
+  const m = await db.merchant.findUniqueOrThrow({ where: { email: o.email } });
+  expect(m.emailVerifiedAt).toBeNull();
+  // the e-mail is sent after the answer: wait for its OutboxLog row (log-only here: no SENDGRID_API_KEY on test servers)
+  await expect.poll(async () => (await db.outboxLog.findFirst({ where: { merchantId: m.id, source: "auth:verify" } }))?.status ?? "", { timeout: 15_000 }).toBe("logged");
+  const row = await db.outboxLog.findFirstOrThrow({ where: { merchantId: m.id, source: "auth:verify" } });
+  expect(row.channel).toBe("email");
+  expect(row.to).toBe(o.email);
+  expect(row.body).not.toContain("token=");
+  expect(await db.authToken.count({ where: { merchantId: m.id, kind: "verify", usedAt: null } })).toBe(1);
+  // without e-mail delivery nothing asks the merchant to confirm (the link was never sent)
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("confirm-email-strip")).toHaveCount(0);
+  expect((await page.request.post("/api/auth/verify/resend")).status()).toBe(503);
+  // the real link carries a raw token whose hash is stored; the test makes its own the same way
+  const raw = randomBytes(32).toString("base64url");
+  await db.authToken.create({ data: { merchantId: m.id, kind: "verify", tokenHash: createHash("sha256").update(raw).digest("hex"), expiresAt: new Date(Date.now() + 3600e3) } });
+  expect((await page.request.post("/api/auth/verify", { data: { token: "nope" } })).status()).toBe(400);
+  await page.goto(`/verify-email?token=${raw}`);
+  await expect(page.getByTestId("verify-ok")).toBeVisible();
+  expect((await db.merchant.findUniqueOrThrow({ where: { id: m.id } })).emailVerifiedAt).not.toBeNull();
+  // a second click on the same link is not an error for the reader
+  const again = await (await page.request.post("/api/auth/verify", { data: { token: raw } })).json();
+  expect(again.already).toBe(true);
+});
+
 test("security headers and the cross-site Origin check", async ({ request }) => {
   const r = await request.get("/login");
   const h = r.headers();

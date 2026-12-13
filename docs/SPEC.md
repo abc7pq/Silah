@@ -33,6 +33,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 
 ## 2. Sign-up, login, onboarding, shell
 - [x] `/signup`, `/login`, logout; sessions; redirect to /login when signed out
+- [x] Round 18: e-mail confirmation link at sign-up (`/verify-email`), password reset by e-mail, staff invite e-mail, dashboard strip with resend, a card's first activation waits for the confirmation; all only while `SENDGRID_API_KEY` is set (log-only otherwise). /admin can confirm an e-mail by hand
 - [x] Onboarding modal: company name, business type, map with address search (OSM/Leaflet, Nominatim on demand), draggable marker, Skip / Next → creates the first location
 - [x] Header: greeting + account menu, "البطاقة الحالية" switcher (cookie; dashboard stats filter by it), bell popover with recent events, info menu, language (English marked "قريباً"), avatar
 - [x] RTL icon rail + section sub-bar; floating "جولة" (5-step guided tour) + FAQ help panel
