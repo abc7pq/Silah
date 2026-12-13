@@ -22,6 +22,7 @@ import { arCount } from "@/components/dashboard/plural";
 import { CONSENT_KIND_LABEL, CONSENT_SOURCE_LABEL, listConsents } from "@/lib/consent";
 import { customerFootprint } from "./data";
 import { NumberInput } from "@/components/ui/NumberInput";
+import { referralCfg } from "@/components/customer/lib";
 
 const KIND: Record<string, string> = {
   issue: "تثبيت البطاقة",
@@ -112,7 +113,9 @@ export default async function Customer({
   });
   if (!c) notFound();
   const cc = c.cards.find((x) => x.id === sp.card) ?? c.cards[0] ?? null;
-  const [txs, earned, lastStamp, lastRedeemTx, promos, allCards, labels, base, pushes] = await Promise.all([
+  // «من دعا من»: who brought this card's holder (referredById) and whom they brought (cards with referredById = this card)
+  const REF_LIST = 50;
+  const [txs, earned, lastStamp, lastRedeemTx, promos, allCards, labels, base, pushes, referredBy, referrals, referralCount] = await Promise.all([
     cc ? db.transaction.findMany({ where: { customerCardId: cc.id }, orderBy: { createdAt: "desc" }, take: 50, include: { manager: true } }) : [],
     cc ? db.transaction.aggregate({ where: { customerCardId: cc.id, kind: "stamp" }, _sum: { amount: true } }) : null,
     cc ? db.transaction.findFirst({ where: { customerCardId: cc.id, kind: "stamp" }, orderBy: { createdAt: "desc" } }) : null,
@@ -122,6 +125,18 @@ export default async function Customer({
     customFieldLabels(m.id),
     origin(),
     db.pushMessage.findMany({ where: { merchantId: m.id, audience: `customer:${c.id}` }, orderBy: { createdAt: "desc" }, take: 20 }),
+    cc?.referredById
+      ? db.customerCard.findFirst({ where: { id: cc.referredById, card: { merchantId: m.id } }, select: { createdAt: true, customer: { select: { id: true, name: true } } } })
+      : null,
+    cc
+      ? db.customerCard.findMany({
+          where: { referredById: cc.id, card: { merchantId: m.id } },
+          orderBy: { createdAt: "desc" },
+          take: REF_LIST,
+          select: { id: true, createdAt: true, visits: true, customer: { select: { id: true, name: true } } },
+        })
+      : [],
+    cc ? db.customerCard.count({ where: { referredById: cc.id, card: { merchantId: m.id } } }) : 0,
   ]);
   const visits = c.cards.reduce((s, x) => s + x.visits, 0);
   const last = c.cards.map((x) => x.lastVisitAt).filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
@@ -246,6 +261,40 @@ export default async function Customer({
                 <CopyLink label="رابط تثبيت البطاقة" url={`${base}/app/${cc.code}`} />
                 <CopyLink label="رابط الإحالة" url={`${base}/join/${cc.card.slug}${cc.refCode ? `?ref=${cc.refCode}` : ""}`} />
               </div>
+
+              <section className="box mt-3" data-testid="referral-box" aria-labelledby="referral-h">
+                <h2 id="referral-h" className="h2 mb-2">الإحالة</h2>
+                <p className="text-sm" data-testid="referred-by">
+                  <span className="text-mut">جاء عن طريق: </span>
+                  {referredBy ? (
+                    <>
+                      <Link href={`/dashboard/customers/${referredBy.customer.id}`} dir="auto" className="font-semibold text-navy hover:underline">{referredBy.customer.name || "عميل بلا اسم"}</Link>
+                      <span className="text-mut"> · انضم {fmtDate(cc.createdAt)}</span>
+                    </>
+                  ) : (
+                    "انضم مباشرة، لا عن طريق عميل آخر"
+                  )}
+                </p>
+                <p className="mt-3 text-sm text-mut">
+                  دعا {referralCount ? arCount(referralCount, ["عميلًا واحدًا", "عميلين", "عملاء", "عميلًا"]) : "—"}
+                  {referralCount > REF_LIST ? ` (آخر ${REF_LIST} أدناه)` : ""}
+                </p>
+                {referrals.length > 0 ? (
+                  <ul className="mt-1" data-testid="referrals-list">
+                    {referrals.map((r) => (
+                      <li key={r.id} className="flex flex-wrap items-center gap-2 border-b border-line py-2 text-sm last:border-0">
+                        <Link href={`/dashboard/customers/${r.customer.id}`} dir="auto" className="min-w-0 flex-1 truncate text-start hover:underline max-md:min-h-11 max-md:leading-[44px]">{r.customer.name || "عميل بلا اسم"}</Link>
+                        <span className="text-xs text-mut">انضم {fmtDate(r.createdAt)}</span>
+                        {r.visits > 0 ? <span className="bd bd-ok">زار</span> : <span className="bd bd-gr">لم يزر بعد</span>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-xs text-mut">
+                    {referralCfg(configFromRow(cc.card)).enabled ? "لم يدعُ أحدًا بعد. شارك رابط الإحالة أعلاه معه." : "برنامج الإحالة غير مفعّل لهذه البطاقة."}
+                  </p>
+                )}
+              </section>
 
               <h2 className="h2 mb-2 mt-6">آخر العمليات — {cc.card.name}</h2>
               <div className="overflow-x-auto rounded-xl">

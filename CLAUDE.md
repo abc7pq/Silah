@@ -290,8 +290,21 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
    - Twilio key «silah-server»: Restricted, **Verify only** (service Read, verification Create, verification-check
      Create). Twilio answered with the service name «صلة»; a test code went to the owner's phone.
    - **E-mail and SMS are live.** Site restarted, pages 200, 0 warnings. Docs commit 7710599.
+7. **Readiness check + new direction (owner, in Arabic):** full health check of PC, GitHub, VPS, database, backups and
+   every connected service: all working. The owner wants **one plan with every feature, 69.99 SAR/month or 499.99
+   SAR/year, final price, no VAT mentioned anywhere**, manual subscriptions as today (customer contacts us → we contact
+   them → code from `/admin`), and **no «قريبًا» anywhere**. Plan written: `docs/PLAN-2026-12-ONE-PLAN.md` (Arabic,
+   version 2 with the owner's corrections). **Not approved yet, nothing of it built.** The owner said to KEEP the landing
+   "2x" / "30%" stats and the referral and gift sentences.
+8. **Referral and gift verified and deployed:** new e2e `tests/e2e/referral-gift.spec.ts` (referral on first visit and
+   at issue, paid once to both sides; gift balance, «من» and dedication, top-up, spend, no overdraft). Built the
+   «الإحالة» section on the customer page (who brought them, whom they brought, visited or not) so "تتبّع من دعا من" is
+   literally true; the landing gift bullets now read «رصيد مدفوع مسبقًا يُهدى لمن تحب» · «تصل إلى الجوال في ثوانٍ مع
+   رسالة إهداء» · «يُخصم من الرصيد مع كل شراء». Server tests 7/7.
 
 **Next (the owner's call; nothing in progress)**
+- **The one-plan plan (`docs/PLAN-2026-12-ONE-PLAN.md`) waits for the owner's approval** (§6 there lists 7 decisions with
+  recommendations). When approved it becomes round 20; the migration and the deploy each need the owner's yes.
 - The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
   wait for confirmation (the live landing cards are fine). Fix: `/admin/merchants/{id}` → «تأكيده يدويًا» (the owner,
   or Claude with their yes).
