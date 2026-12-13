@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-13.
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-13 (evening, round 20).
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -214,6 +214,11 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 14. **Public pages never name our infrastructure providers** (owner, 2026-12-12): silah.win must not say we use
     Hetzner, Supabase or Telegram. Legal text describes them generically («مزوّدي خدمات استضافة وقواعد بيانات», alerts
     «عبر خدمة رسائل»). Internal docs and `/admin` may name them.
+15. **Product and pricing (owner, 2026-12-13):** ONE plan with every feature (`src/config/plans.ts`, 69.99 SAR a month /
+    499.99 a year). The price is final: never mention tax / VAT anywhere on the site. Never show «قريبًا» / "coming
+    soon" or any promise of something not built: build it or leave it out. Subscriptions stay manual (customer asks →
+    we call → code from `/admin`); no online payments. Keep the landing "2x" / "30%" stats. No plan tiers, upgrade
+    prompts or visible limits.
 
 ## 8. Verify a change
 
@@ -299,22 +304,32 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
    every connected service: all working. The owner wants **one plan with every feature, 69.99 SAR/month or 499.99
    SAR/year, final price, no VAT mentioned anywhere**, manual subscriptions as today (customer contacts us → we contact
    them → code from `/admin`), and **no «قريبًا» anywhere**. Plan written: `docs/PLAN-2026-12-ONE-PLAN.md` (Arabic,
-   version 2 with the owner's corrections). **Not approved yet, nothing of it built.** The owner said to KEEP the landing
-   "2x" / "30%" stats and the referral and gift sentences.
+   version 2 with the owner's corrections; approved, see 9). The owner said to KEEP the landing "2x" / "30%" stats and
+   the referral and gift sentences, and to drop the online-payment and VAT ideas entirely (rule 15).
 8. **Referral and gift verified and deployed:** new e2e `tests/e2e/referral-gift.spec.ts` (referral on first visit and
    at issue, paid once to both sides; gift balance, «من» and dedication, top-up, spend, no overdraft). Built the
    «الإحالة» section on the customer page (who brought them, whom they brought, visited or not) so "تتبّع من دعا من" is
    literally true; the landing gift bullets now read «رصيد مدفوع مسبقًا يُهدى لمن تحب» · «تصل إلى الجوال في ثوانٍ مع
-   رسالة إهداء» · «يُخصم من الرصيد مع كل شراء». Server tests 7/7.
+   رسالة إهداء» · «يُخصم من الرصيد مع كل شراء». Server tests 7/7. Deployed (614f1c3).
+9. **Round 20 approved and DEPLOYED** (owner: "اعتمد الخطة…", then "يالله تم"; d8041f5 + cba1c5a, docs f344838):
+   - one plan «الباقة الكاملة», 69.99 / 499.99 SAR, every feature, no limits shown (fair-use ceiling 1000);
+   - every «قريبًا» removed; «اطلب حذف حسابي» (Telegram alert) + `/admin` «حذف الحساب» (type the e-mail);
+   - terms §5–6 rewritten (policy 2026-12-13c);
+   - 5 unused tables and `Merchant.apiKey` dropped (two migrations, two deploys, no downtime);
+   - server e2e 92/0/2; live checks passed, 0 warnings.
+   - **Incident found while testing:** `unset` did not keep secrets from the :3101 test server (Next reloads
+     `.env.local`). The first round 20 run sent sign-up e-mails to `@silah.test` and owner Telegram alerts; runs
+     since 2026-12-08 likely alerted Telegram too. The procedure now blanks them (`VAR=`), see §9 and DEPLOY.md.
+   - Decision 7 of the plan (show `hello@silah.win` on the site) is still the owner's; not done.
 
 **Next (the owner's call; nothing in progress)**
-- **Round 20 DEPLOYED 2026-12-13** (d8041f5 + cba1c5a; owner: "يالله تم"): one plan, 69.99 / 499.99, every feature, no
-  «قريبًا» (`docs/rounds/CHANGES-ROUND20.md`). Migrations `20261213180000_one_plan` and `20261213181000_drop_api_key`
-  applied; advisors: only the usual RLS INFO notes (25 tables now). Live checks passed, 0 warnings.
 - The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
   wait for confirmation (the live landing cards are fine). Fix: `/admin/merchants/{id}` → «تأكيده يدويًا» (the owner,
   or Claude with their yes).
-- The owner should check the test e-mail reached the Silah Gmail (and its spam folder).
+- The owner should check the test e-mail reached the Silah Gmail (and its spam folder), and can ignore the test Telegram
+  alerts of 2026-12-13 (subscribe requests, a deletion request).
+- Not yet seen by eye on the live dashboard: the new settings › الاشتراك page, the «الإحالة» section and the delete
+  request (the server e2e covers them). Worth a look with the owner's own login.
 - **SendGrid trial ends 2027-02-11.** Before then: a paid plan (from $19.95/month) or another provider (Resend would be
   free at our volume; `src/lib/email.ts` is the only sender). If it lapses, e-mail stops: new merchants cannot confirm,
   so their cards cannot go live. Remind the owner in late January 2027.

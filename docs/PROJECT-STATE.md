@@ -1,6 +1,6 @@
 # Silah: project state and knowledge base
 
-Last updated: **2026-12-13** (e-mail and SMS live). One page that lets a new session (or person) pick up Silah without asking the owner
+Last updated: **2026-12-13** (e-mail and SMS live; round 20 one plan deployed). One page that lets a new session (or person) pick up Silah without asking the owner
 again. Keep it current: when infrastructure, a decision, or an open finding changes, edit this file in the same PR.
 
 > The repository is **public**. This file names where secrets live, never their values.
@@ -140,6 +140,12 @@ token valid 30 days; Prisma 7 upgrade pending.
 ## 7. Decisions
 
 **Made by the owner**
+- **2026-12-13, product direction (round 20, deployed):** one plan with every feature, «الباقة الكاملة», 69.99 SAR a
+  month or 499.99 a year; the price is final and the site never mentions tax / VAT; no «قريبًا» or any unbuilt promise;
+  subscriptions stay manual (no online payments); keep the landing "2x" / "30%" stats and the referral / gift sentences
+  (referral now has a «من دعا من» section on each customer page; gift wording tidied). Plan: `docs/PLAN-2026-12-ONE-PLAN.md`.
+- 2026-12-13: e-mail via Twilio SendGrid and SMS codes via Twilio Verify (restricted keys «silah-server», installed on the
+  server only); `hello@silah.win` forwards to a Silah-only Gmail inbox.
 - «واجهة API» stays on the Business plan marked «قريبًا» until the public API is built (2026-12-08; `soon: true` in
   `config/plans.ts`, shown on the landing pricing, the plan grid and the locked-feature message).
 - Supabase (Frankfurt) as the database; one database shared by PC, GitHub and VPS for now.
