@@ -193,7 +193,7 @@ function LeadModal({ onClose, contact = false }: { onClose: () => void; contact?
           <div className={`grid gap-3 ${contact ? "" : "grid-cols-2"}`}>
             <div>
               <label className="lb" htmlFor="ld-city">المدينة</label>
-              <input id="ld-city" name="city" maxLength={40} className="inp" placeholder="الرياض" />
+              <input id="ld-city" name="city" maxLength={40} className="inp" placeholder="جدة" />
             </div>
             <div hidden={contact}>
               <label className="lb" htmlFor="ld-type">نوع البطاقة</label>

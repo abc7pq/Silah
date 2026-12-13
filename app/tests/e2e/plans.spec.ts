@@ -129,6 +129,8 @@ test("a paid account (even with an old plan id) has every feature: field names, 
   // no lock anywhere
   for (const path of [`/dashboard/cards/${card.id}/edit?step=design`, `/dashboard/cards/${card.id}/edit?step=info`, "/dashboard/messages/auto-push", "/dashboard/messages/custom-push", "/dashboard/managers", "/dashboard/locations"]) {
     await page.goto(path);
+    // the loading skeleton is a second <main> while the page streams in (strict-mode clash, round 21 server run)
+    await expect(page.getByTestId("page-skeleton")).toHaveCount(0);
     await expect(page.locator("[data-testid^='plan-lock-']")).toHaveCount(0);
     expect(await page.locator("main").innerText()).not.toMatch(/ترقية الباقة|باقة النمو|باقة الأعمال|باقة البداية|قريبًا/);
   }
@@ -152,6 +154,7 @@ test("a paid account (even with an old plan id) has every feature: field names, 
 test("«اطلب حذف حسابي» records the request once; the dashboard has no «قريبًا» or language menu", async ({ page }) => {
   const m = await owner(page.request, "plans-delete");
   await page.goto("/dashboard/settings/personal");
+  await expect(page.getByTestId("page-skeleton")).toHaveCount(0);
   expect(await page.locator("main").innerText()).not.toContain("قريبًا");
   await page.getByTestId("delete-account").getByText("أريد حذف حسابي").click();
   await page.getByTestId("delete-request").click();

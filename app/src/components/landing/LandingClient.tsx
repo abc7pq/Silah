@@ -148,14 +148,15 @@ export function LandingFx() {
       }
     };
 
-    // Reveal: .reveal (1s rise) and .lp-sec (0.5s section fade), once, as they come into view.
+    // Reveal: .reveal (1s rise) and .lp-sec (0.5s section fade), once, as they come into view. Round 21: they start a
+    // quarter of a screen BEFORE entering it (was 6% after), so a fast scroll never lands on an empty, still-hidden block.
     const SEL = ".reveal:not(.in), .lp-sec:not(.in)";
     const show = (el: Element) => {
       el.classList.add("in");
       io.unobserve(el);
     };
     const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && show(e.target)), {
-      rootMargin: "0px 0px -6% 0px",
+      rootMargin: "0px 0px 25% 0px",
     });
     document.querySelectorAll(SEL).forEach((el) => io.observe(el));
     // Belt and braces: anything inside or above the viewport is revealed at once (and on scroll/resize), so a
@@ -163,7 +164,7 @@ export function LandingFx() {
     let pending = 0;
     const revealVisible = () => {
       pending = 0;
-      const vh = window.innerHeight * 0.94;
+      const vh = window.innerHeight * 1.25;
       document.querySelectorAll(SEL).forEach((el) => {
         const r = el.getBoundingClientRect();
         if (r.top < vh) show(el);
@@ -277,18 +278,9 @@ export function MobileMenu() {
         createPortal(
           <div className="lp-modal fixed inset-x-0 bottom-0 z-40 overflow-y-auto overscroll-contain bg-navy/50 backdrop-blur-sm md:hidden" style={{ top }} onClick={close}>
             <nav ref={sheet} id="lp-mobile-menu" aria-label="القائمة" className="lp-modal-box rounded-b-[28px] bg-[#F1F5F9] px-4 pb-6 pt-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              <a href="#types" onClick={close} className={MENU_ITEM}>المنتج</a>
+              <a href="#types" onClick={close} className={MENU_ITEM}>البطاقات</a>
+              <a href="#tools" onClick={close} className={MENU_ITEM}>المزايا</a>
               <a href="#pricing" onClick={close} className={MENU_ITEM}>الأسعار</a>
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  openLanding("try", "stamp");
-                }}
-                className={MENU_ITEM}
-              >
-                عرض تجريبي
-              </button>
               <a href="#faq" onClick={close} className={MENU_ITEM}>الأسئلة</a>
               <div className="mt-3 flex gap-3 border-t border-black/10 pt-4 text-[15px]">
                 <AccountLinks
@@ -306,11 +298,15 @@ export function MobileMenu() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Expandable feature card (tools + how-to-start steps)                */
+/* Feature card (the five tools)                                        */
 /* ------------------------------------------------------------------ */
 
-export function ExpandCard({
-  eyebrow,
+/**
+ * One of the five tools (round 21: was ExpandCard, whose text sat behind a «+»). Everything is visible: title, one-line
+ * details, bullets, and the demo. Phones: the demo is scaled to 74% (negative margins give back the space it frees),
+ * so showing the text does not make the section longer than before.
+ */
+export function FeatureCard({
   title,
   details,
   bullets,
@@ -320,7 +316,6 @@ export function ExpandCard({
   bleed = false,
   demoDown = false,
 }: {
-  eyebrow?: string;
   title: React.ReactNode;
   details: string;
   bullets?: string[];
@@ -332,69 +327,34 @@ export function ExpandCard({
   /** The demo comes down into place instead of rising (the reviews demo). */
   demoDown?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const titleId = `${id}-t`;
-  const btn = useRef<HTMLButtonElement>(null);
-  // Esc anywhere inside the card closes the details and puts focus back on the +/× button.
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape" && open) {
-      e.stopPropagation();
-      setOpen(false);
-      btn.current?.focus();
-    }
-  };
   return (
     // section-block fade (0.5s ease); the heading and the demo then rise in on their own (1s expo-out)
     <div className="lp-sec">
-      <article onKeyDown={onKey} className="lp-card grid overflow-hidden rounded-[28px] md:min-h-[400px] md:grid-cols-2" style={{ background: tint }}>
-        <div className={`flex flex-col p-7 pt-2 md:p-10 ${flip ? "md:order-2" : "md:order-1"}`}>
+      <article className="lp-card grid overflow-hidden rounded-[28px] md:min-h-[320px] md:grid-cols-2" style={{ background: tint }}>
+        <div className={`flex flex-col justify-center p-6 pt-1 md:p-10 ${flip ? "md:order-2" : "md:order-1"}`}>
           <div className="reveal">
-            {eyebrow && <span className="text-[13px] font-semibold text-navy/75">{eyebrow}</span>}
-            <h3 id={titleId} className="mt-1 text-[26px] font-bold leading-[1.35] text-navy md:text-[34px]">{title}</h3>
-          </div>
-          <div
-            id={id}
-            inert={!open}
-            className={`lp-details grid transition-all duration-300 ease-in-out motion-reduce:transition-none ${open ? "open mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-          >
-            <div className="overflow-hidden">
-              <p className="text-[15px] leading-8 text-ink/80">{details}</p>
-              {bullets && (
-                <ul className="mt-3 space-y-2">
-                  {bullets.map((b, i) => (
-                    <li key={b} className="flex items-center gap-2.5 text-[14px] text-ink">
-                      <span className="lp-bul grid h-5 w-5 place-items-center rounded-full border-[1.5px] border-navy text-navy" style={{ "--i": i } as React.CSSProperties}>
-                        <Icon name="check" size={11} strokeWidth={2.6} />
-                      </span>
-                      {b}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-          <div className={`mt-auto flex justify-end pt-6 ${flip ? "" : "md:justify-start"}`}>
-            <button
-              ref={btn}
-              type="button"
-              aria-label={open ? "إخفاء التفاصيل" : "عرض التفاصيل"}
-              aria-expanded={open}
-              aria-controls={id}
-              aria-describedby={titleId}
-              onClick={() => setOpen(!open)}
-              className="lp-btn lp-plus grid h-11 w-11 place-items-center rounded-full bg-navy text-white hover:bg-black"
-            >
-              <Icon name="plus" size={20} strokeWidth={2.2} />
-            </button>
+            <h3 className="text-[24px] font-bold leading-[1.45] text-navy md:text-[32px]">{title}</h3>
+            <p className="mt-2 text-[15px] leading-7 text-ink/80">{details}</p>
+            {bullets && (
+              <ul className="mt-3 space-y-2">
+                {bullets.map((b) => (
+                  <li key={b} className="flex items-center gap-2.5 text-[14px] text-ink">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-navy text-navy">
+                      <Icon name="check" size={11} strokeWidth={2.6} />
+                    </span>
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
         <div
-          className={`order-first flex justify-center overflow-hidden px-4 pt-6 ${flip ? "md:order-1" : "md:order-2"} ${
-            bleed ? "items-end [mask-image:linear-gradient(to_bottom,#000_82%,transparent)] md:px-6 md:pb-0 md:pt-10 md:[mask-image:none]" : "items-center pb-6 md:p-6"
+          className={`order-first flex justify-center overflow-hidden px-4 pt-4 md:pt-6 ${flip ? "md:order-1" : "md:order-2"} ${
+            bleed ? "items-end [mask-image:linear-gradient(to_bottom,#000_82%,transparent)] md:px-6 md:pb-0 md:pt-8 md:[mask-image:none]" : "items-center pb-2 md:p-6"
           }`}
         >
-          <div className={`reveal w-full ${demoDown ? "reveal-down" : ""}`}>{illo}</div>
+          <div className={`reveal w-full max-md:-my-[39px] max-md:scale-[.74] ${demoDown ? "reveal-down" : ""}`}>{illo}</div>
         </div>
       </article>
     </div>
@@ -462,7 +422,25 @@ export function Pricing() {
             ))}
           </ul>
         </div>
-        <p className="lp-fg-soft mt-4 text-center text-[13px]">تدير سلسلة كبيرة؟ تواصل معنا ونرتّب معك الإعداد.</p>
+        {/* round 21: what helps the decision, where the decision is made (instead of a separate trust section); all true today */}
+        <ul className="lp-fg mt-6 grid gap-3 text-[14px] font-medium sm:grid-cols-3 sm:gap-4" data-testid="trust-lines">
+          <li className="flex items-start gap-2 leading-6">
+            <span className="mt-0.5 shrink-0"><Icon name="users" size={18} /></span>
+            <span>فريق سعودي يساعدك في الإعداد.</span>
+          </li>
+          <li className="flex items-start gap-2 leading-6">
+            <span className="mt-0.5 shrink-0"><Icon name="gift" size={18} /></span>
+            <span>
+              نجهّز بطاقتك الأولى مجانًا خلال التجربة.{" "}
+              <OpenButton kind="lead" className="font-bold underline underline-offset-4">اطلبها</OpenButton>
+            </span>
+          </li>
+          <li className="flex items-start gap-2 leading-6">
+            <span className="mt-0.5 shrink-0"><Icon name="clock" size={18} /></span>
+            <span>اشتراك شهري أو سنوي، تلغيه متى شئت.</span>
+          </li>
+        </ul>
+        <p className="lp-fg-soft mt-5 text-center text-[13px]">تدير سلسلة كبيرة؟ تواصل معنا ونرتّب معك الإعداد.</p>
       </div>
     </>
   );
@@ -525,44 +503,4 @@ export function LandingModals() {
   const close = useCallback(() => setM(null), []);
   if (!m) return null;
   return <ModalHost m={m} onClose={close} />;
-}
-
-/**
- * Mobile-only floating bar that opens the lead form. Hidden while the wallet demo's device switcher (#wallet-tabs, under
- * the phone; the whole #wallet block as a fallback) is on screen, so it never covers those tabs. On a phone the wallet
- * block already starts inside the first screen, so watching the block itself would hide the bar from the very top.
- * Also hidden while the top promo bar (#promo, the same offer) is visible, so the first screen never shows the offer twice
- * or covers the hero's buttons; it slides in once the visitor scrolls past the promo.
- */
-export function LeadBar() {
-  const [hidden, setHidden] = useState(true);
-  useEffect(() => {
-    const els = [document.getElementById("wallet-tabs") ?? document.getElementById("wallet"), document.getElementById("promo")].filter(
-      (e): e is HTMLElement => !!e,
-    ); // both always exist on the landing page, the only place this bar is mounted
-    const visible = new Map<Element, boolean>();
-    const io = new IntersectionObserver((es) => {
-      for (const e of es) visible.set(e.target, e.isIntersecting);
-      setHidden([...visible.values()].some(Boolean));
-    });
-    for (const el of els) io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div
-      className={`fixed inset-x-3 bottom-3 z-40 transition-[transform,opacity] duration-300 motion-reduce:transition-none md:hidden ${hidden ? "pointer-events-none translate-y-[120%] opacity-0" : ""}`}
-      aria-hidden={hidden || undefined}
-    >
-      <button
-        onClick={() => openLanding("lead")}
-        tabIndex={hidden ? -1 : undefined}
-        className="lp-btn flex w-full items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3.5 text-start text-[14px] font-medium text-white shadow-[0_12px_30px_rgba(14,59,67,.4)] ring-1 ring-white/10"
-      >
-        <span>احصل على بطاقتك الأولى مجهّزة من خبرائنا مجانًا</span>
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber text-navy">
-          <Icon name="chevL" size={16} strokeWidth={2.4} />
-        </span>
-      </button>
-    </div>
-  );
 }

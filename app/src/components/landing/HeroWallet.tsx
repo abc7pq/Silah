@@ -62,7 +62,7 @@ function FakePass({ c }: { c: (typeof FAKE)[number] }) {
       )}
       {c.kind === "air" && (
         <div className="mt-5 flex items-center justify-between">
-          <span><b className="en block text-[24px] leading-none">RUH</b><small className="text-[10px] text-slate-600">الرياض</small></span>
+          <span><b className="en block text-[24px] leading-none">DMM</b><small className="text-[10px] text-slate-600">الدمام</small></span>
           <span className="mx-3 flex-1 border-t border-dashed border-slate-400" />
           <span className="text-end"><b className="en block text-[24px] leading-none">JED</b><small className="text-[10px] text-slate-600">جدة</small></span>
         </div>
@@ -108,7 +108,8 @@ export function HeroWallet() {
     let raf = 0;
     const update = () => {
       raf = 0;
-      if (mq.matches) {
+      // reduced motion, and phones (round 21: no pinned sequence below 768px, see .lp-pin in globals.css): card open
+      if (mq.matches || window.innerWidth < 768) {
         el.style.setProperty("--p", "1");
         return;
       }
@@ -135,8 +136,6 @@ export function HeroWallet() {
   }, []);
 
   return (
-    // id="wallet" / id="wallet-tabs": the phone-only LeadBar hides itself while the device switcher below the phone is on
-    // screen (it sits where the bar does); it watches #wallet-tabs and falls back to this whole block
     <div ref={wrap} id="wallet" data-bg="#E4EFEC" className="lp-pin relative">
       <div ref={stick} className="lp-sticky flex flex-col items-center px-4 pt-3" style={{ "--p": 0 } as React.CSSProperties}>
         <div ref={caps} className="relative flex w-full max-w-6xl justify-center">

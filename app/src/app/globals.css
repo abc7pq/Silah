@@ -288,8 +288,14 @@ body.landing-bg .reveal.reveal-down:not(.in) { transform: translateY(-50px); }
 @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* hero: phone pinned while the wallet stack opens (--p 0..1 set from scroll) */
-.lp-pin { height: 230vh; }
+.lp-pin { height: 140vh; } /* was 230vh (round 21: the same sequence over a shorter scroll) */
 .lp-sticky { position: sticky; top: 64px; height: calc(100svh - 64px); }
+/* phones (round 21): no pinned scroll sequence. HeroWallet sets --p to 1 below 768px, so the phone shows the card
+   open at once, exactly as with reduced motion. */
+@media (max-width: 767px) {
+  .lp-pin { height: auto; }
+  .lp-sticky { position: relative; top: 0; height: auto; padding-bottom: 2.5rem; }
+}
 .wl-card {
   transform-origin: top center;
   transform: translateY(calc(var(--i) * 46px - var(--p) * (320px + var(--i) * 24px))) scale(calc(1 - var(--p) * .08));
@@ -327,117 +333,8 @@ body.landing-bg .wl-cap:not(.in) { opacity: 0; transform: translateY(24px); } /*
 body.landing-bg { transition: background-color 1s linear; }
 .lp-sec { transition: opacity .5s ease; }
 body.landing-bg .lp-sec:not(.in) { opacity: 0; }
-/* tool / step details: the bullets' check icons fade in (1s, slightly staggered) each time the details open */
-.lp-bul { opacity: 0; }
-.lp-details.open .lp-bul { opacity: 1; transition: opacity 1s cubic-bezier(0.19, 1, 0.22, 1) calc(var(--i, 0) * 120ms + 100ms); }
 @media (prefers-reduced-motion: reduce) {
-  body.landing-bg, .lp-sec, .lp-details.open .lp-bul { transition: none; }
-  body.landing-bg .lp-sec:not(.in), .lp-bul { opacity: 1; }
+  body.landing-bg, .lp-sec { transition: none; }
+  body.landing-bg .lp-sec:not(.in) { opacity: 1; }
   body.landing-bg .reveal.reveal-down:not(.in) { transform: none; }
-}
-
-/* ===========================================================================
-   landing trust band (brand v2): deep-teal panel, copy + benefits + CTA, six sample merchant cards
-   (src/app/page.tsx section #trust + TrustCards / TRUST_BENEFITS in src/components/landing/Illustrations.tsx).
-   Cards rise in with .reveal (staggered by inline transition-delay). Every text colour is >= 4.5:1 on its fill.
-   =========================================================================== */
-.tc-band {
-  background: linear-gradient(160deg, #0A2C32 0%, #0E3B43 100%);
-  border: 1px solid rgba(143, 211, 200, .25);
-  color: #fff;
-  overflow: hidden; /* keeps the glow behind the cards inside the panel */
-}
-.tc-benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 768px) { .tc-benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
-.tc-benefits li {
-  display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 12px;
-  background: rgba(255, 255, 255, .04); border: 1px solid rgba(143, 211, 200, .12);
-  font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, .92);
-}
-.tc-benefits li svg { flex: none; margin-top: 1px; color: #E8C27A; }
-.tc-benefits .nw { white-space: nowrap; }
-
-/* two columns x three rows, even 20px gaps, column B 28px lower; tilts mirror each other */
-.tc-cluster {
-  position: relative; isolation: isolate;
-  display: grid; grid-template-columns: repeat(2, 228px); gap: 18px;
-  justify-content: center; padding: 4px 0 30px;
-}
-.tc-cluster::before {
-  content: ""; position: absolute; inset: -4% -10%; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(closest-side, rgba(31, 122, 116, .42), transparent),
-    radial-gradient(34% 28% at 32% 80%, rgba(217, 164, 65, .14), transparent 72%);
-}
-.tc-slot { position: relative; }
-.tc-slot:nth-child(even) { top: 28px; }
-.tc-slot:nth-child(1) .tc-card { --r: -2deg; }
-.tc-slot:nth-child(3) .tc-card { --r: 1.5deg; }
-.tc-slot:nth-child(5) .tc-card { --r: -1.5deg; }
-.tc-slot:nth-child(2) .tc-card { --r: 2deg; }
-.tc-slot:nth-child(4) .tc-card { --r: -1.5deg; }
-.tc-slot:nth-child(6) .tc-card { --r: 1.5deg; }
-
-.tc-card {
-  --fg: #0E3B43; --soft: #3D5155; --mono-bg: #0E3B43; --mono-fg: #E8C27A; --pill-bg: rgba(14, 59, 67, .1); --pill-fg: #0E3B43;
-  --dot-on: #0E3B43; --dot-line: rgba(14, 59, 67, .38); --bar: rgba(14, 59, 67, .14); --bar-on: #0E3B43;
-  position: relative; height: 138px; padding: 11px 14px 11px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  border-radius: 16px; color: var(--fg);
-  transform: rotate(var(--r, 0deg));
-  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .45), 0 4px 10px rgba(0, 0, 0, .18);
-  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease;
-}
-.tc-top { display: flex; align-items: center; gap: 9px; }
-.tc-mono {
-  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--mono-bg); color: var(--mono-fg); font-size: 14px; font-weight: 700; line-height: 1;
-}
-.tc-id { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.tc-id b { font-size: 14px; font-weight: 700; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 1.6: overflow:hidden must not clip the dots under «ي» */
-.tc-id small { font-size: 11px; font-weight: 500; color: var(--soft); }
-.tc-city { flex: none; align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--pill-bg); color: var(--pill-fg); }
-.tc-dots { display: grid; gap: 4px; }
-.tc-dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--dot-line); }
-.tc-dots i.on { background: var(--dot-on); border-color: var(--dot-on); }
-.tc-points { font-size: 12px; font-weight: 600; color: var(--soft); }
-.tc-points b { font-size: 17px; font-weight: 700; color: var(--fg); margin-inline-end: 3px; }
-.tc-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--bar); overflow: hidden; }
-.tc-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--bar-on); }
-.tc-tier { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--mono-bg); color: var(--mono-fg); font-size: 12px; font-weight: 700; }
-.tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; color: var(--soft); }
-.tc-foot > span:first-child { display: flex; align-items: center; gap: 5px; min-width: 0; }
-
-.tc-sand { background: #F7F3EA; }
-.tc-gold { background: linear-gradient(135deg, #E8C27A, #D9A441); --soft: #0E3B43; --pill-bg: rgba(14, 59, 67, .14); --dot-line: rgba(14, 59, 67, .45); }
-.tc-sea { background: #1F7A74; --fg: #fff; --soft: #fff; --mono-bg: #E8C27A; --mono-fg: #0E3B43; --pill-bg: rgba(10, 44, 50, .5); --pill-fg: #fff; --dot-on: #E8C27A; --dot-line: rgba(255, 255, 255, .55); }
-.tc-white { background: #fff; --soft: #4D5F62; --mono-bg: #1F7A74; --mono-fg: #fff; --pill-bg: #E4F1EE; --bar: #E4F1EE; --bar-on: #1F7A74; }
-.tc-deep { background: #0A2C32; border: 1px solid #8FD3C8; --fg: #fff; --soft: #8FD3C8; --mono-bg: rgba(217, 164, 65, .18); --mono-fg: #E8C27A; --pill-bg: rgba(143, 211, 200, .16); --pill-fg: #8FD3C8; --dot-on: #D9A441; --dot-line: rgba(217, 164, 65, .55); }
-.tc-cream { background: linear-gradient(135deg, #FBF3E1, #F1DDB0); --mono-bg: #D9A441; --mono-fg: #0E3B43; }
-.tc-cream .tc-tier { background: #0E3B43; color: #E8C27A; }
-
-.tc-slot:hover { z-index: 2; }
-.tc-card:hover { transform: translateY(-6px) rotate(0deg); box-shadow: 0 0 0 2px #E8C27A, 0 24px 44px -14px rgba(0, 0, 0, .55); }
-
-/* phones: the cards follow the text in a flat 2-column grid (no tilt, no offset) */
-@media (max-width: 767px) {
-  .tc-cluster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; }
-  .tc-cluster::before { inset: -4%; }
-  .tc-slot:nth-child(even) { top: 0; }
-  .tc-slot:nth-child(n) .tc-card { --r: 0deg; }
-  .tc-card { height: auto; min-height: 150px; gap: 10px; padding: 10px 10px 11px; border-radius: 14px; }
-  .tc-top { flex-wrap: wrap; gap: 7px; row-gap: 6px; }
-  .tc-mono { width: 26px; height: 26px; font-size: 12.5px; }
-  .tc-id { flex: 1 0 calc(100% - 33px); }
-  .tc-id b { font-size: 12.5px; }
-  .tc-id small { font-size: 10.5px; }
-  .tc-city { order: 3; font-size: 10.5px; padding: 1px 8px; }
-  .tc-dots { gap: 3px; }
-  .tc-dots i { width: 11px; height: 11px; }
-  .tc-points b { font-size: 15px; }
-  .tc-foot { font-size: 10.5px; }
-  .tc-foot svg { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tc-card { transition: none; } /* the hover lift still shows, instantly */
 }

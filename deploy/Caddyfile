@@ -1,0 +1,18 @@
+# Copy of /etc/caddy/Caddyfile on the VPS (round 21). After editing the live file: `caddy validate --config
+# /etc/caddy/Caddyfile` then `systemctl reload caddy`.
+# Silah. Caddy obtains and renews the Let's Encrypt certificate for the domain itself and forwards
+# X-Forwarded-For / X-Forwarded-Proto; the app trusts one proxy hop (TRUSTED_PROXY_HOPS=1).
+silah.win {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+# www → the apex (one canonical origin for cookies, passes and push)
+www.silah.win {
+	redir https://silah.win{uri} permanent
+}
+
+# the bare IP keeps answering over plain http (no certificate is possible for an IP here)
+http://167.235.253.163 {
+	reverse_proxy 127.0.0.1:3000
+}

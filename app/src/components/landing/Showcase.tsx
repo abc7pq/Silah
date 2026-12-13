@@ -42,17 +42,23 @@ export function CircleCheck({ size = 20 }: { size?: number }) {
   );
 }
 
+/**
+ * The eight card types. Phones (round 21): one row the visitor swipes (CSS scroll-snap, no library; RTL scrolls from
+ * the start side natively), one card and the edge of the next on screen. md: two columns; lg: four (two rows).
+ * The details face stays in the HTML (hidden until «+»): its bullets describe each type to search engines, and the
+ * referral/gift e2e checks the gift wording there. Its name is a <p>, so each card has one heading.
+ */
 export function Showcase() {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="grid gap-5 md:grid-cols-2 md:gap-6">
+    <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:mx-0 md:grid md:snap-none md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 lg:gap-5" data-testid="types-row">
       {ITEMS.map(({ t, cfg, st }) => {
         const isOpen = open === t.id;
         return (
-          <div key={t.id} className="reveal">
+          <div key={t.id} className="reveal w-[82%] max-w-[340px] shrink-0 snap-center md:w-auto md:max-w-none">
             {/* content-visibility: the browser skips styling/painting (and the strip-image fetch) of cards far
                 below the fold; the fixed height keeps the layout identical, so nothing shifts. */}
-            <article className="lp-card relative grid h-[566px] overflow-hidden rounded-[28px] bg-[#FBF8F2] [content-visibility:auto] sm:h-[600px]">
+            <article className="lp-card relative grid h-[590px] overflow-hidden rounded-[28px] bg-[#FBF8F2] [content-visibility:auto] sm:h-[610px]">
               {/* front face */}
               <div className={`lp-face [grid-area:1/1] flex flex-col ${isOpen ? "invisible opacity-0" : "visible opacity-100"}`} aria-hidden={isOpen}>
                 {/* the whole phone, scaled down: complete card down to the barcode and the home bar (no fade, no crop) */}
@@ -67,20 +73,21 @@ export function Showcase() {
                     </div>
                   </div>
                 </div>
-                {/* one row: title (badge under it) at the start, «جرّبها» and the + button side by side at the end */}
-                <div className="mt-auto flex h-[56px] items-center gap-3 px-5 mb-6 sm:px-6">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[21px] font-bold leading-tight text-navy sm:text-[26px]">{t.name}</h3>
-                    <span className={`bd mt-1 ${GROUP_BADGE[t.group].bd}`}>{GROUP_BADGE[t.group].label}</span>
+                {/* title and badge, then «جرّبها» on the row of the + button (which sits at the bottom end); stacked so a
+                    narrow four-column card never truncates a long name such as «الاسترداد النقدي» */}
+                <div className="mt-auto mb-[26px] px-5">
+                  <h3 className="truncate text-[21px] font-bold leading-[1.6] text-navy">{t.name}</h3>
+                  <span className={`bd ${GROUP_BADGE[t.group].bd}`}>{GROUP_BADGE[t.group].label}</span>
+                  <div className="mt-3 flex h-11 items-center">
+                    <button
+                      tabIndex={isOpen ? -1 : 0}
+                      aria-label={`جرّبها: ${t.name}`}
+                      onClick={() => openLanding("try", t.id)}
+                      className="lp-btn h-11 shrink-0 rounded-full bg-black px-6 text-sm font-semibold text-white hover:bg-navy2"
+                    >
+                      جرّبها
+                    </button>
                   </div>
-                  <button
-                    tabIndex={isOpen ? -1 : 0}
-                    aria-label={`جرّبها: ${t.name}`}
-                    onClick={() => openLanding("try", t.id)}
-                    className="lp-btn me-[56px] h-11 shrink-0 rounded-full bg-black px-4 text-sm font-semibold text-white hover:bg-navy2 sm:px-6"
-                  >
-                    جرّبها
-                  </button>
                 </div>
               </div>
 
@@ -92,7 +99,8 @@ export function Showcase() {
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-navy shadow-sm">
                   <Icon name={t.icon} size={24} />
                 </span>
-                <h3 className="mt-4 text-[28px] font-bold text-navy">{t.name}</h3>
+                {/* not a heading: the front face already carries the card's h3 */}
+                <p className="mt-4 text-[26px] font-bold leading-[1.6] text-navy">{t.name}</p>
                 <p className="mt-2 text-[15px] leading-7 text-mut">{t.description}</p>
                 <ul className="mt-5 space-y-3">
                   {TYPE_BULLETS[t.id].map((b) => (
@@ -118,7 +126,7 @@ export function Showcase() {
                 aria-label={isOpen ? `إغلاق تفاصيل ${t.name}` : `عرض تفاصيل ${t.name}`}
                 aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? null : t.id)}
-                className="lp-btn lp-plus absolute bottom-[30px] end-5 z-10 sm:end-6 grid h-11 w-11 place-items-center rounded-full bg-black text-white hover:bg-navy2"
+                className="lp-btn lp-plus absolute bottom-[26px] end-5 z-10 grid h-11 w-11 place-items-center rounded-full bg-black text-white hover:bg-navy2"
               >
                 <Icon name="plus" size={20} strokeWidth={2.2} />
               </button>

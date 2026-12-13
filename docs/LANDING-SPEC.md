@@ -45,3 +45,35 @@ Copy rules unchanged: Silah brand + our own Arabic copy, own designed images, no
 - "+" toggles: face cross-fade 0.3s ease-in-out, icon rotates + → ×.
 - Buttons/links: background-color/color/border-color 0.2s ease-in-out on hover; cards "all 0.3s ease" slight lift/shadow on hover.
 - Respect prefers-reduced-motion.
+
+---
+
+# v3 (round 21, 2026-12-14): a shorter page (supersedes the order above where they differ)
+Plan: `docs/PLAN-2026-12-LANDING.md` (owner approved). Report: `docs/rounds/CHANGES-ROUND21.md`.
+
+## Section order
+1. Promo bar (the free first card) — the main place for that offer.
+2. Header: nav البطاقات / المزايا / الأسعار / الأسئلة (no «عرض تجريبي», no «المنتج»); «دخول» + «ابدأ مجانًا» for visitors,
+   «لوحة التحكم» for a signed-in owner.
+3. Hero: unchanged, the second button reads «جرّبها على جوالك»; headline `text-wrap: balance`.
+4. Wallet stack: desktop pinned over 140vh (was 230vh); **phones: not pinned, the card shown open** (as with reduced motion).
+5. Card types: **phones: one swipeable row** (CSS scroll-snap, one card + the edge of the next, «اسحب لترى الأنواع
+   الثمانية ←»); md: 2 columns; lg: **4 columns**. Card footer: name + badge, then «جرّبها» on the row of the «+». The
+   details face stays in the HTML (hidden until «+»), and its name is not a second heading.
+6. ~~Trust band~~: removed (it repeated the hero and showed invented merchants).
+7. Tools: the five cards with **title, one line, bullets and demo all visible** (no «+»; `FeatureCard`); phones scale the
+   demo to 74%.
+8. How to start: **five numbered lines** (title + one line each), 5 columns on desktop; «شاهد جولة سريعة» keeps the demos.
+9. Pricing: unchanged card + **three trust lines** under it: «فريق سعودي يساعدك في الإعداد.» · «نجهّز بطاقتك الأولى
+   مجانًا خلال التجربة. اطلبها» · «اشتراك شهري أو سنوي، تلغيه متى شئت.»
+10. FAQ: the trial answer explains the real way to subscribe (الإعدادات ← الاشتراك); under it «اترك رقمك ونتصل بك».
+11. Final CTA (shorter), footer: «فريق سعودي.» (no city anywhere on the page).
+- ~~Sticky bottom bar on phones~~: removed (it covered content; the sticky header keeps «ابدأ مجانًا»).
+- Structured data: one `application/ld+json` block, `Organization` (name, url, logo, support e-mail, no address) +
+  `FAQPage` built from the same FAQ array. Google shows FAQ results only for government / health sites since 2023, so
+  this is for understanding the page, not for a visible result.
+
+## Effects (changes)
+- Sections and `.reveal` blocks start a quarter screen **before** entering the viewport (`rootMargin` +25%, was −6%), so
+  a fast scroll never shows an empty, still-hidden block. The motion itself is unchanged.
+- Section padding `py-12 md:py-16` (was `py-20 md:py-28`).

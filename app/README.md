@@ -46,7 +46,7 @@ Demo cards:
 
 | Area | Route |
 | --- | --- |
-| Landing (14 sections, lead modal) | `/` |
+| Landing (11 sections, lead modal; round 21 layout in `docs/LANDING-SPEC.md` v3) | `/` |
 | Legal pages (approved by the owner 2026-12-08) | `/privacy`, `/terms`, `/data-protection` |
 | Auth | `/signup`, `/login` (onboarding modal after the first login), `/forgot-password`, `/reset-password` |
 | Dashboard | `/dashboard` (period chips, hero chart, KPIs, collapsible sections) |

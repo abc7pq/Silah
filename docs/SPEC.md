@@ -18,17 +18,18 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] No real payments: manual subscriptions (round 13): trial → «اطلب الاشتراك» → owner activates (code or `/admin`); 3 grace days, then the account locks
 - [x] `npm run build` passes (see §12)
 
-## 1. Landing page (LANDING-SPEC v1 + v2)
+## 1. Landing page (LANDING-SPEC v1 + v2 + v3)
 - [x] One plan in `src/config/plans.ts` since round 20 (owner 2026-12-13): «الباقة الكاملة», every feature, no limits shown (a fair-use ceiling of 1000 cards / scanner logins / locations), SAR 69.99 a month or 499.99 a year, final price; 14-day trial with everything. Before round 20: Start / Grow / Business (59 / 119 / 229)
-- [x] 14 sections, each with its own body-background colour in sequence
+- [x] 11 sections since round 21 (was 14), each with its own body-background colour in sequence; the page is about half as long (phone 9,362 px, was 18,192)
 - [x] Hero with iPhone mockup + device tabs; scroll-linked wallet stack of **fictional** cards
-- [x] Card-type showcase (8 types) with "جرّبها" links to live demo cards (`/join/demo-<type>`)
+- [x] Card-type showcase (8 types) with "جرّبها" links to live demo cards (`/join/demo-<type>`); a swipeable row on phones, 4 columns on wide screens (round 21)
 - [x] Reveal-on-scroll effects; `prefers-reduced-motion` respected
-- [x] Sticky mobile lead bar + lead modal → `Lead` table (`/api/leads`)
+- [x] Lead modal → `Lead` table (`/api/leads`), opened from the promo bar, the trust lines under the price and «اترك رقمك ونتصل بك»; the sticky mobile lead bar was removed in round 21 (it covered content)
 - [x] Our own photo-style SVG scenes in `public/samples/` (spa, coffee, barber, flowers, restaurant, gym, beauty, bakery) + 110 template strips `tpl-*`
 - [x] Footer legal pages `/privacy`, `/terms`, `/data-protection` (marked as a draft for legal review)
 - [~] "شاهد فيديو" is a slideshow; there is no video asset
-- [x] The trust band shows six fictional mini-cards instead of placeholder claims (round 6, L-series); real customer logos are the owner's call
+- [x] ~~The trust band~~ removed in round 21; three true trust lines sit under the price card instead («فريق سعودي…»). Real customer logos are the owner's call
+- [x] Tools and steps show their text without a «+» (round 21); no city is named on the page; `Organization` + `FAQPage` structured data
 - [x] Payment-method badges were removed from the landing page (round 6, L9)
 
 ## 2. Sign-up, login, onboarding, shell
