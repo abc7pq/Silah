@@ -159,8 +159,13 @@ token valid 30 days; Prisma 7 upgrade pending.
   WhatsApp, Foodics, plans by size or big simplification; no SMS login without a password, no SMS to customers.
 
 **Waiting on the owner**
-- Resend account + DNS access for silah.win (SPF, DKIM, DMARC) for round 18; sender `noreply@silah.win`.
-- Twilio account (upgraded from trial), a Verify service and a registered Saudi sender name for round 19.
+- Round 18: **Twilio SendGrid** (owner chose Twilio for e-mail too, 2026-12-13). Account made and silah.win
+  authenticated 2026-12-13 (domain + link branding Verified; DNS in Cloudflare; trial ends 2027-02-11). Left: API key on
+  the server, branded templates, Verify Email Integration; sender `noreply@silah.win`. `hello@silah.win` receives
+  mail since 2026-12-13 (Cloudflare Email Routing, forwarded to a Silah-only Gmail inbox).
+- Round 19: Twilio Verify service «صلة» created 2026-12-13 in the owner's upgraded Twilio account (Arabic first: locale
+  `ar` by default, "Silah" only in English messages). A branded «Silah» sender header is impossible through Twilio for
+  a Saudi brand; it would need a local Saudi SMS provider (owner's call).
 - A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)
 - Contact details, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`).
 - **Google Maps instead of OpenStreetMap** (owner's choice, 2026-12-07): blocked on billing. A Saudi billing address

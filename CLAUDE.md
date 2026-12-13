@@ -298,13 +298,28 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
      rerun, and tell the owner before deploying.
 
 **Next (waiting for the owner, who said "we will do it later")**
-- **Round 18, real e-mail:** the owner creates a **Resend** account and gives access to silah.win's DNS (SPF, DKIM,
-  DMARC; sender `noreply@silah.win`). Then: confirmation link at sign-up (`Merchant.emailVerifiedAt` already exists,
+- **Round 18, real e-mail:** the owner now wants **Twilio for both e-mail and SMS** (2026-12-13), so e-mail goes through
+  **Twilio SendGrid** instead of Resend (60-day free trial, then from $19.95/month; Resend would be free at our volume,
+  same look for the customer). **Done 2026-12-13:** a SendGrid account (signed in with the owner's Twilio login; free
+  60-day trial, ends **2027-02-11**, then a paid plan is needed) with **silah.win authenticated** (domain `em6634` and
+  link branding `url612` both Verified; 8 records added in Cloudflare, all "DNS only": 6 CNAME + the
+  `_cf-custom-hostname` TXT + `_dmarc` TXT `v=DMARC1; p=none;`). Still to do in the round: a restricted SendGrid API key
+  (goes in on the server only), our branded Arabic templates, and the Verify "Email Integration" (then turn the
+  service's Email channel back on). Sender `noreply@silah.win`. **Receiving:** Cloudflare Email Routing set up
+  2026-12-13: `hello@silah.win` forwards to a Silah-only Gmail inbox the owner made (address kept in Cloudflare and
+  `CLAUDE.local.md` only; never write it in the repo); Cloudflare added 3 MX, its DKIM `cf2024-1._domainkey` and the root SPF
+  `v=spf1 include:_spf.mx.cloudflare.net ~all`; catch-all stays off (other addresses bounce). Whether to show
+  `hello@silah.win` on the site is the owner's call (contact config is still empty). Then: confirmation link at sign-up (`Merchant.emailVerifiedAt` already exists,
   shown on `/admin`), a card goes live only after confirming, password reset by e-mail again (replaces the Telegram
   reset alert), staff invite by e-mail too, and sign-up stops revealing registered e-mails. Keep a log-only mode when no
   key is set (PC and the :3101 test server); tests read the code from the database; no test bypass in production code.
-- **Round 19, Twilio:** the owner creates a **Twilio** account (upgraded from trial), a **Verify** service and a
-  registered Saudi sender name. Then: confirm the merchant's phone by SMS code, optional 2FA (reuse `src/lib/totp.ts`
+- **Round 19, Twilio:** done on 2026-12-13: the owner's existing Twilio account (already upgraded, pay-as-you-go)
+  has a Verify service named **«صلة»** (SID starts `VAea3f8f`; SMS on, Email off until the SendGrid integration exists,
+  Fraud Guard on). **Naming rule (owner): Arabic first.** Send `locale: "ar"` by default, which gives
+  «رمز تعريفك الخاص ب صلة هو 123456»; only an English-language request passes `locale: "en"` with the custom friendly
+  name "Silah". Never mix both names in one message. **Sender name:** Twilio cannot register an alphanumeric sender for
+  a Saudi-based brand, so codes come from Twilio's shared sender; a sender header reading «Silah» would need a local
+  Saudi SMS provider (usually needs a CR). Do not create Twilio subaccounts or new accounts (owner). Then: confirm the merchant's phone by SMS code, optional 2FA (reuse `src/lib/totp.ts`
   from `/admin`; SMS as the alternative), 10 backup codes, «تذكّر هذا الجهاز 30 يومًا», a "reset 2FA" button on
   `/admin`, Saudi numbers only, rate limits; staff scanner logins unchanged. `sessionVersion` already signs a merchant
   out everywhere.
