@@ -14,26 +14,26 @@ export function trialDaysLeft(m: Pick<AccessOwner, "trial" | "trialEndsAt" | "pa
   return a.state === "trial" ? a.daysLeft : null;
 }
 
-/** The plan whose limits and features apply now (lib/access.ts): Business during the trial, the activated plan while
- *  subscribed, nothing once the account is locked (trial / subscription over and the grace days passed). */
+/** The plan whose limits and features apply now (lib/access.ts): the one plan (every feature) during the trial, while
+ *  subscribed and in the grace days; nothing once the account is locked (trial / subscription over, grace passed). */
 export function effectivePlan(m: PlanOwner) {
   return planNow(m);
 }
 
-/** null when one more card may be active, else the Arabic message naming the plan that raises the limit. */
+/** null when one more card may be active, else the Arabic refusal (locked account, or the fair-use ceiling). */
 export async function canActivateCard(m: { id: string } & PlanOwner, excludeId?: string) {
   const plan = effectivePlan(m);
   const active = await db.card.count({ where: { merchantId: m.id, status: "active", ...(excludeId ? { NOT: { id: excludeId } } : {}) } });
   return active < plan.limits.cards ? null : limitMessage("cards", plan);
 }
 
-/** null when `used` is still under the plan's limit, else the Arabic refusal naming the plan to upgrade to. */
+/** null when `used` is still under the limit, else the Arabic refusal (locked account, or the fair-use ceiling). */
 export function checkLimit(m: PlanOwner, kind: LimitKind, used: number): string | null {
   const plan = effectivePlan(m);
   return used < plan.limits[kind] ? null : limitMessage(kind, plan);
 }
 
-/** Whether the merchant's effective plan (Business during the trial) includes a feature. */
+/** Whether a feature works for the merchant now: every feature, unless the account is locked. */
 export function hasFeature(m: PlanOwner, feature: FeatureKey) {
   return effectivePlan(m).features.includes(feature);
 }

@@ -3,16 +3,19 @@ import { Main } from "@/components/dash/ui";
 import { Icon } from "@/components/Icon";
 import { BUSINESS_TYPES } from "@/config/cardTypes";
 import { formatPhone } from "@/lib/phone";
-import { savePersonal, signOutOtherDevices } from "../../actions";
+import { requestAccountDeletion, savePersonal, signOutOtherDevices } from "../../actions";
 import { jsonObject } from "@/lib/jsonObject";
 import { SecuritySection } from "@/components/dashboard/SecuritySection";
 import { isSaudiMobile, smsConfigured } from "@/lib/sms";
 import { backupCodesLeft } from "@/lib/twoFactorCore";
+import { fmtDateRiyadh } from "@/lib/access";
 
-export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; signedOut?: string; backupLeft?: string }> }) {
+export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; signedOut?: string; backupLeft?: string; deleteRequested?: string }> }) {
   const m = await requireMerchant();
   const sp = await searchParams;
-  const p = (jsonObject(m.settings).personal ?? {}) as Record<string, string>;
+  const ms = jsonObject(m.settings);
+  const p = (ms.personal ?? {}) as Record<string, string>;
+  const deleteRequestedAt = typeof ms.deleteRequestedAt === "string" ? ms.deleteRequestedAt : "";
   return (
     <Main>
       <h1 className="h1 mb-3.5">الإعدادات الشخصية</h1>
@@ -22,7 +25,6 @@ export default async function Personal({ searchParams }: { searchParams: Promise
         <div className="box text-center">
           <div className="mx-auto my-2.5 grid h-[180px] w-[180px] place-items-center rounded-full bg-line text-mut"><Icon name="mgr" size={48} /></div>
           <b>{m.name}</b>
-          <p className="text-[11px] text-mut">رفع الصورة الشخصية: قريبًا</p>
           <div className="sub en">{m.email}</div>
         </div>
         <div className="box">
@@ -43,9 +45,8 @@ export default async function Personal({ searchParams }: { searchParams: Promise
             <input name="password" type="password" autoComplete="new-password" placeholder="كلمة المرور الجديدة" aria-label="كلمة المرور الجديدة" className="inp en text-end" />
             <input name="password2" type="password" autoComplete="new-password" placeholder="تأكيد كلمة المرور" aria-label="تأكيد كلمة المرور" className="inp en text-end" />
           </div>
-          <div className="mt-3.5 flex justify-between">
+          <div className="mt-3.5">
             <button className="btn">حفظ</button>
-            <span className="flex items-center gap-2 text-xs text-mut"><span className="bd bd-gr">قريبًا</span>حذف الحساب ذاتيًا غير متاح بعد — تواصل مع الدعم</span>
           </div>
         </div>
       </form>
@@ -62,6 +63,22 @@ export default async function Personal({ searchParams }: { searchParams: Promise
         twoFactor={m.twoFactor === "totp" || m.twoFactor === "sms" ? m.twoFactor : ""}
         backupLeft={backupCodesLeft(m.backupCodes)}
       />
+      <section className="box mt-3.5" aria-labelledby="del-h" data-testid="delete-account">
+        <h2 id="del-h" className="h2">حذف الحساب</h2>
+        {sp.deleteRequested || deleteRequestedAt ? (
+          <p className="mt-1 rounded-lg bg-amber-soft px-3 py-2 text-sm text-navy" role="status" data-testid="delete-requested">
+            وصلنا طلب حذف حسابك{deleteRequestedAt ? ` (${fmtDateRiyadh(new Date(deleteRequestedAt))})` : ""}. سنتواصل معك للتأكد قبل الحذف، فالحذف نهائي ولا يمكن التراجع عنه.
+          </p>
+        ) : (
+          <details className="mt-1">
+            <summary className="cursor-pointer text-sm text-bad max-md:min-h-11 max-md:leading-[44px]">أريد حذف حسابي…</summary>
+            <p className="sub mt-1">يُحذف الحساب وكل بياناته نهائيًا: البطاقات والعملاء والعمليات والموظفون، وتتوقف بطاقات عملائك في محافظهم. صدّر بيانات عملائك أولًا إن احتجتها. نتواصل معك للتأكد قبل الحذف.</p>
+            <form action={requestAccountDeletion} className="mt-2">
+              <button className="btn btn-danger" data-testid="delete-request">اطلب حذف حسابي</button>
+            </form>
+          </details>
+        )}
+      </section>
       <form action={signOutOtherDevices} className="box mt-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="h2">الأجهزة الأخرى</h2>

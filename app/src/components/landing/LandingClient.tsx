@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { PLANS, FEATURE_LIST, SOON_NOTE, CURRENCY, TRIAL_DAYS, TRIAL_PLAN, PRICES_ARE_PLACEHOLDER, PLACEHOLDER_NOTE, getPlan, maxYearlySaving } from "@/config/plans";
+import { PLAN, PLAN_INCLUDES, CURRENCY, TRIAL_DAYS, fmtPrice, yearlyPerMonth, yearlySaving } from "@/config/plans";
 import { LANDING_EVENT, openLanding, type LandingModal } from "./events";
 import { useDialog } from "./useDialog";
 import { AccountLinks } from "./AccountLinks";
@@ -405,83 +405,64 @@ export function ExpandCard({
 /* Pricing                                                              */
 /* ------------------------------------------------------------------ */
 
-function CirclePlus({ on }: { on: boolean }) {
+function Check() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-      <circle cx="12" cy="12" r="9.5" />
-      <path d={on ? "M12 8v8M8 12h8" : "M8 12h8"} />
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 shrink-0">
+      <circle cx="12" cy="12" r="9.5" strokeWidth="1.5" />
+      <path d="M8 12.5l2.6 2.6L16 9.7" />
     </svg>
   );
 }
 
+/** One plan, every feature (round 20): a single card with a monthly / yearly switch. Prices come from config/plans.ts. */
 export function Pricing() {
   const [yearly, setYearly] = useState(true);
-  const save = maxYearlySaving();
-  const trial = getPlan(TRIAL_PLAN);
+  const save = yearlySaving();
+  const p = PLAN;
   return (
     <>
       <div className="reveal flex flex-col items-center text-center">
-        <h2 className="lp-fg text-[34px] font-bold leading-tight md:text-[52px]">أي باقة تناسبك؟</h2>
-        <p className="lp-fg-soft mt-2 max-w-xl text-[16px] md:text-[18px]">اختر الباقة التي تناسب حجم عملك، وإن كبر عملك ننقلك إلى باقة أكبر.</p>
+        <h2 className="lp-fg text-[34px] font-bold leading-[1.6] md:text-[52px]">باقة واحدة. كل شيء.</h2>
+        <p className="lp-fg-soft mt-2 max-w-xl text-[16px] md:text-[18px]">كل المزايا لكل تاجر بلا حدود، بسعر واحد واضح. لا باقات تختار بينها ولا ميزة مقفلة.</p>
         <div className="mt-6 inline-flex rounded-full bg-white p-1 text-[14px] shadow-sm" role="group" aria-label="مدة الاشتراك">
           <button type="button" onClick={() => setYearly(false)} aria-pressed={!yearly} className={`lp-btn rounded-full px-6 py-2 font-semibold ${!yearly ? "bg-navy text-white" : "text-navy"}`}>
             شهري
           </button>
           <button type="button" onClick={() => setYearly(true)} aria-pressed={yearly} className={`lp-btn flex items-center gap-2 rounded-full px-6 py-2 font-semibold ${yearly ? "bg-navy text-white" : "text-navy"}`}>
             سنوي
-            {save > 0 && <span className="rounded-full bg-amber px-2 py-0.5 text-[11px] text-navy">وفّر حتى {save}%</span>}
+            {save > 0 && <span className="rounded-full bg-amber px-2 py-0.5 text-[11px] text-navy">وفّر {save}%</span>}
           </button>
         </div>
-        <p className="lp-fg mt-5 text-[16px] font-bold md:text-[18px]">تجربة مجانية {TRIAL_DAYS} يومًا بلا بطاقة ائتمان</p>
-        <p className="lp-fg-soft mt-1 text-[13px]">على باقة {trial.name} كاملة، ثم اختر الباقة التي تناسبك.</p>
       </div>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {PLANS.map((p, idx) => (
-          <div key={p.id} className="reveal">
-            <div className={`lp-card flex h-full flex-col rounded-[24px] bg-[#F3FAF3] p-6 md:p-7 ${idx === 1 ? "ring-2 ring-navy" : ""}`}>
-              <div className="text-center">
-                {/* no «الأكثر طلبًا» before launch (L9): a fit hint we can stand behind */}
-                {idx === 1 ? (
-                  <span className="bd bg-navy text-white">الأنسب للفروع المتعددة</span>
-                ) : (
-                  <span className="bd invisible" aria-hidden="true">.</span>
-                )}
-                <h3 className="mt-2 text-[22px] font-bold text-navy">{p.name}</h3>
-                <p className="mt-1 min-h-[40px] text-[13px] leading-5 text-slate-600">{p.tagline}</p>
-                <div className="mt-4 flex items-baseline justify-center gap-1.5 text-navy">
-                  <b className="en text-[48px] leading-none">{yearly ? p.priceYearly : p.priceMonthly}</b>
-                  <span className="text-[14px] text-slate-600">
-                    {CURRENCY} شهريًا
-                  </span>
-                </div>
-                {PRICES_ARE_PLACEHOLDER && <span className="bd mt-2 bg-amber-soft text-amber-800">{PLACEHOLDER_NOTE}</span>}
-                <p className="mt-1 text-[12px] text-slate-600">{yearly ? `تُدفع سنويًا (${(p.priceYearly * 12).toLocaleString("en-US")} ${CURRENCY})` : "تُدفع شهريًا"}</p>
-              </div>
-              <Link href={`/signup?plan=${p.id}`} className={`lp-btn mt-5 rounded-full py-3 text-center text-[15px] font-semibold ${idx === 1 ? "bg-navy text-white hover:bg-black" : "border-[1.5px] border-navy text-navy hover:bg-navy hover:text-white"}`}>
-                ابدأ مجانًا
-              </Link>
-              <ul className="mt-5 space-y-2.5 border-t border-navy/10 pt-5 text-[14px]">
-                <li className="font-semibold text-navy">{p.limits.cards === 1 ? "بطاقة نشطة واحدة" : `حتى ${p.limits.cards} ${p.limits.cards <= 10 ? "بطاقات نشطة" : "بطاقة نشطة"}`}</li>
-                <li className="font-semibold text-navy">{p.limits.scanners === 1 ? "حساب واحد للماسح" : `${p.limits.scanners} ${p.limits.scanners <= 10 ? "حسابات للماسح" : "حسابًا للماسح"}`}</li>
-                <li className="font-semibold text-navy">{p.limits.locations === 1 ? "موقع واحد للإشعار الجغرافي" : `${p.limits.locations} ${p.limits.locations <= 10 ? "مواقع" : "موقعًا"} للإشعار الجغرافي`}</li>
-                {FEATURE_LIST.map((f) => {
-                  const has = p.features.includes(f.key);
-                  return (
-                    // ⊕ included / ⊖ not included: every plan lists every feature in FEATURE_LIST order; missing ones are muted, not removed
-                    <li key={f.key} className={`flex items-center gap-2 ${has ? "text-navy" : "text-slate-600"}`}>
-                      <span className={has ? "" : "text-slate-500"}>
-                        <CirclePlus on={has} />
-                      </span>
-                      <span>{f.label}</span>
-                      {f.soon && <span className="rounded-full bg-amber/15 px-2 text-[11px] font-semibold leading-5 text-navy" data-soon>{SOON_NOTE}</span>}
-                      <span className="sr-only">{has ? "(متضمنة)" : "(غير متضمنة)"}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+      <div className="reveal mx-auto mt-8 max-w-xl">
+        <div className="lp-card flex flex-col rounded-[24px] bg-[#F3FAF3] p-6 ring-2 ring-navy md:p-8" data-testid="plan-card">
+          <div className="text-center">
+            <h3 className="text-[24px] font-bold leading-[1.6] text-navy">{p.name}</h3>
+            <p className="mt-1 text-[14px] leading-6 text-slate-600">{p.tagline}</p>
+            <div className="mt-4 flex items-baseline justify-center gap-1.5 text-navy" data-testid="plan-price">
+              <b className="en text-[48px] leading-none">{fmtPrice(yearly ? p.priceYearly : p.priceMonthly)}</b>
+              <span className="text-[15px] text-slate-600">
+                {CURRENCY} {yearly ? "سنويًا" : "شهريًا"}
+              </span>
             </div>
+            <p className="mt-2 text-[13px] text-slate-600">
+              {yearly ? <>أي <bdi className="en">{fmtPrice(yearlyPerMonth())}</bdi> {CURRENCY} في الشهر، تُدفع مرة واحدة في السنة</> : "تُدفع شهريًا، وتوقفها متى شئت"}
+            </p>
           </div>
-        ))}
+          <Link href="/signup" className="lp-btn mt-5 rounded-full bg-navy py-3 text-center text-[15px] font-semibold text-white hover:bg-black">
+            ابدأ تجربتك المجانية
+          </Link>
+          <p className="mt-2 text-center text-[13px] font-semibold text-navy">تجربة مجانية {TRIAL_DAYS} يومًا بكل المزايا، بلا بطاقة ائتمان</p>
+          <ul className="mt-5 grid gap-2.5 border-t border-navy/10 pt-5 text-[14px] text-navy sm:grid-cols-2">
+            {PLAN_INCLUDES.map((f) => (
+              <li key={f} className="flex items-start gap-2 leading-6">
+                <Check />
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="lp-fg-soft mt-4 text-center text-[13px]">تدير سلسلة كبيرة؟ تواصل معنا ونرتّب معك الإعداد.</p>
       </div>
     </>
   );

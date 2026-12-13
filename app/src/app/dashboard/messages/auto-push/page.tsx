@@ -38,10 +38,10 @@ export default async function AutoPush({ searchParams }: { searchParams: Promise
   return (
     <WithPreview>
       <PageHead title="أتمتة الإشعارات" sub="إشعارات تلقائية جاهزة لكل بطاقة: تهنّئ العميل في المناسبات، وتطلب تقييمه، وتدعوه للعودة." />
-      {/* plan gate (Grow+): settings stay visible, switching a push on is refused by the server with the same message */}
+      {/* locked account only (one plan since round 20): settings stay visible, switching a push on is refused by the server */}
       {!hasFeature(m, "auto_push") && (
         <PlanLock feature="auto_push" className="mb-3.5">
-          <p className="text-xs">يمكنك الاطلاع على الإشعارات وإيقافها، لكن تفعيلها يحتاج إلى الترقية.</p>
+          <p className="text-xs">يمكنك الاطلاع على الإشعارات وإيقافها، لكن تفعيلها يحتاج إلى اشتراك ساري.</p>
         </PlanLock>
       )}
       {!card ? (

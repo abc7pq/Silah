@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomInt } from "crypto";
 import { db } from "./db";
 import { CODE_ALPHABET, CODE_LEN, extendPaidUntil, formatCode, monthsText, normalizeCode, REQUEST_MONTHS } from "./access";
-import { getPlan, PLANS, type PlanId } from "@/config/plans";
+import { getPlan, PLAN, PLANS, type PlanId } from "@/config/plans";
 import { saudiMobile } from "@/components/customer/lib";
 
 /**
@@ -77,7 +77,7 @@ export async function redeemCode(merchantId: string, raw: string, now = new Date
   if (claim.count !== 1) return { ok: false as const, error: CODE_REFUSED };
   const code = await db.activationCode.findUniqueOrThrow({ where: { codeHash: hash } });
   try {
-    const plan = isPlanId(code.plan) ? code.plan : "start";
+    const plan = PLAN.id; // codes made before round 20 named start / grow / business: all are the one plan now
     const { paidUntil } = await activate(merchantId, plan, code.months, now.getTime());
     await closeOpenRequests(merchantId, now);
     return { ok: true as const, plan: getPlan(plan), months: code.months, paidUntil, tail: code.tail };
@@ -93,8 +93,8 @@ export type RequestInput = { plan: string; months: number; phone: string; contac
 
 /** Validate the «اطلب الاشتراك» form; the Arabic message names the field to fix. */
 export function checkRequest(i: RequestInput): { ok: true; data: RequestInput } | { ok: false; error: string; field: string } {
-  const plan = String(i.plan ?? "");
-  if (!isPlanId(plan)) return { ok: false, error: "اختر الباقة", field: "plan" };
+  // one plan since round 20: whatever an old form sends, the request is for it
+  const plan: string = PLAN.id;
   const months = Math.floor(Number(i.months));
   if (!(REQUEST_MONTHS as readonly number[]).includes(months)) return { ok: false, error: "اختر مدة الاشتراك", field: "months" };
   const phone = saudiMobile(String(i.phone ?? "").slice(0, 30));
@@ -112,4 +112,4 @@ export async function saveRequest(merchantId: string, d: RequestInput) {
   return { row: await db.subscriptionRequest.create({ data: { merchantId, ...data } }), updated: false };
 }
 
-export const requestSummary = (r: { plan: string; months: number }) => `باقة ${getPlan(r.plan).name} · ${monthsText(r.months)}`;
+export const requestSummary = (r: { plan: string; months: number }) => `${getPlan(r.plan).name} · ${monthsText(r.months)}`;

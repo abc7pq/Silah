@@ -1,62 +1,71 @@
-// Round 5: plan structure (Start / Grow / Business) — the plan page and the feature gates (server + UI).
-// Throw-away owners (@silah.test), switched to Start / Grow through Prisma, deleted afterwards.
+// Round 20: one plan with every feature (owner 2026-12-13). The settings page shows it with a monthly / yearly switch,
+// nothing is locked or limited on an active account, the landing page and the terms carry the same prices, a locked
+// account still loses everything until a code reactivates it, and «اطلب حذف حسابي» reaches the platform owner.
+// Throw-away owners (@silah.test), deleted afterwards.
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import { createHash } from "node:crypto";
 import { db, deleteCreated, PASSWORD, signUp, stampCardWithCustomer, uniqueEmail } from "./scanner-helpers";
-import { FEATURE_LIST, PLACEHOLDER_NOTE, PLANS, PRICES_ARE_PLACEHOLDER, lockedMessage, limitMessage, getPlan } from "../../src/config/plans";
+import { PLAN, PLAN_INCLUDES, fmtPrice, yearlyPerMonth, yearlySaving } from "../../src/config/plans";
 
 test.describe.configure({ mode: "serial" });
 test.afterAll(async () => {
   expect(await deleteCreated()).toBe(0);
 });
 
-async function owner(req: APIRequestContext, tag: string, plan?: "start" | "grow" | "business") {
+async function owner(req: APIRequestContext, tag: string, paid = false) {
   const o = await signUp(req, tag);
   const m = await db.merchant.findUniqueOrThrow({ where: { email: o.email } });
-  // skip the onboarding modal; leave the trial on unless a plan is given
-  await db.merchant.update({ where: { id: m.id }, data: { onboarded: true, ...(plan ? { plan, trial: false } : {}) } });
+  // skip the onboarding modal; a paid account has the old plan id on purpose: every stored id is the one plan
+  await db.merchant.update({ where: { id: m.id }, data: { onboarded: true, ...(paid ? { plan: "start", trial: false, paidUntil: new Date(Date.now() + 30 * 864e5) } : {}) } });
   return m;
 }
 
-test("plan page: three plans, monthly / yearly prices with the placeholder note, limits and ⊕/⊖ lists, trial note", async ({ page }) => {
+test("prices: 69.99 a month / 499.99 a year, 40% saving, the same on the landing page, settings and terms", async ({ page }) => {
+  expect([PLAN.priceMonthly, PLAN.priceYearly, yearlySaving(), yearlyPerMonth()]).toEqual([69.99, 499.99, 40, 41.67]);
+  expect(fmtPrice(PLAN.priceMonthly)).toBe("69.99");
+  // landing: one plan card, yearly first, monthly on the switch, no «قريبًا» anywhere
+  await page.goto("/");
+  const card = page.getByTestId("plan-card");
+  await expect(card).toHaveCount(1);
+  await expect(page.getByTestId("plan-price")).toContainText("499.99");
+  await page.getByRole("group", { name: "مدة الاشتراك" }).getByRole("button", { name: "شهري" }).click();
+  await expect(page.getByTestId("plan-price")).toContainText("69.99");
+  for (const f of PLAN_INCLUDES) await expect(card).toContainText(f);
+  expect(await page.locator("body").innerText()).not.toContain("قريبًا");
+  // terms: the price, final, nothing about tax
+  const terms = await (await page.request.get("/terms")).text();
+  expect(terms).toContain("69.99");
+  expect(terms).toContain("499.99");
+  expect(terms).not.toContain("ضريبة");
+});
+
+test("settings: the one plan, monthly / yearly, trial note; «اطلب الاشتراك» records a request and changes nothing", async ({ page }) => {
   await owner(page.request, "plans-page");
   await page.goto("/dashboard/settings");
   await expect(page.getByTestId("trial-note")).toBeVisible();
-  // during the trial the effective plan is Business
-  await expect(page.getByTestId("current-plan")).toContainText("الأعمال");
-  await expect(page.getByTestId("plan-business").getByTestId("plan-current")).toHaveText("خلال التجربة");
-  // prices are final since 2026-12-08: no «سعر مبدئي» badge
-  await expect(page.getByTestId("price-note")).toHaveCount(PRICES_ARE_PLACEHOLDER ? 3 : 0);
-  if (PRICES_ARE_PLACEHOLDER) await expect(page.getByTestId("price-note").first()).toHaveText(PLACEHOLDER_NOTE);
-  for (const p of PLANS) {
-    const card = page.getByTestId(`plan-${p.id}`);
-    await expect(card.getByTestId(`price-${p.id}`)).toHaveText(String(p.priceMonthly));
-    // ⊕ / ⊖ in FEATURE_LIST order, matching the plan's features
-    const items = card.locator("[data-feature]");
-    await expect(items).toHaveCount(FEATURE_LIST.length);
-    expect(await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-feature")))).toEqual(FEATURE_LIST.map((f) => f.key));
-    expect(await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-included")))).toEqual(FEATURE_LIST.map((f) => (p.features.includes(f.key) ? "yes" : "no")));
-  }
-  await expect(page.getByTestId("plan-start").getByTestId("limit-cards")).toHaveText("بطاقة نشطة واحدة");
-  await expect(page.getByTestId("plan-grow").getByTestId("limit-scanners")).toHaveText("10 حسابات للماسح");
-  await expect(page.getByTestId("plan-business").getByTestId("limit-scanners")).toHaveText("50 حسابًا للماسح");
+  await expect(page.getByTestId("current-plan")).toContainText(PLAN.name);
+  await expect(page.getByTestId("plan-full").getByTestId("plan-current")).toHaveText("خلال التجربة");
+  await expect(page.getByTestId("price-full")).toHaveText("69.99");
   await page.getByTestId("period-yearly").click();
-  for (const p of PLANS) await expect(page.getByTestId(`price-${p.id}`)).toHaveText(String(p.priceYearly));
-  // round 13: no self-service plan switch. «اطلب هذه الباقة» fills the request form (yearly → 12 months); sending it
-  // records a request for the platform owner and changes nothing on the account
-  await page.getByTestId("choose-grow").click();
-  await expect(page.locator("#sub-plan")).toHaveValue("grow");
+  await expect(page.getByTestId("price-full")).toHaveText("499.99");
+  await expect(page.locator("#sub-plan")).toHaveCount(0); // no plan to choose
+  await page.getByTestId("choose-full").click();
   await expect(page.locator("#sub-months")).toHaveValue("12");
+  await expect(page.getByTestId("sub-total")).toContainText("499.99");
   await page.locator("#sub-phone").fill("0551234567");
   await page.getByTestId("sub-send").click();
   await expect(page.getByTestId("sub-done")).toBeVisible();
   const m = await db.merchant.findFirstOrThrow({ where: { email: { contains: "plans-page" } }, orderBy: { createdAt: "desc" }, include: { subRequests: true } });
   expect(m.trial).toBe(true);
-  expect(m.subRequests.map((r) => [r.plan, r.months, r.phone, r.status])).toEqual([["grow", 12, "+966551234567", "new"]]);
+  expect(m.subRequests.map((r) => [r.plan, r.months, r.phone, r.status])).toEqual([["full", 12, "+966551234567", "new"]]);
   await page.reload();
-  await expect(page.getByTestId("sub-pending")).toBeVisible();
-  await expect(page.getByTestId("current-plan")).toContainText("الأعمال");
+  await expect(page.getByTestId("sub-pending")).toContainText("سنة");
+  // the monthly request costs 69.99
+  await page.getByTestId("period-monthly").click();
+  await page.getByTestId("choose-full").click();
+  await expect(page.locator("#sub-months")).toHaveValue("1");
+  await expect(page.getByTestId("sub-total")).toContainText("69.99");
 });
 
 /** sha256 like lib/subscriptions codeHash (that module is server-only) */
@@ -83,18 +92,18 @@ test("trial over: grace strip, then locked → /billing; scanner and join refuse
   const join = await page.request.post(`/api/issue/${card.slug}`, { data: { phone: `05${Math.floor(10000000 + Math.random() * 89999999)}`, name: "عميل جديد", dial: "+966", privacy: true } });
   expect(join.status()).toBe(403);
   // a code bound to ANOTHER account is refused with the same message as a wrong one
-  await db.activationCode.create({ data: { codeHash: codeHash("XXXX2345"), tail: "2345", plan: "grow", months: 3, merchantId: "someone-else", expiresAt: new Date(Date.now() + 864e5) } });
+  await db.activationCode.create({ data: { codeHash: codeHash("XXXX2345"), tail: "2345", plan: "full", months: 3, merchantId: "someone-else", expiresAt: new Date(Date.now() + 864e5) } });
   await page.locator("#act-code").fill("SLH-XXXX-2345");
   await page.getByTestId("code-send").click();
   await expect(page.getByTestId("code-form").getByRole("alert")).toContainText("الرمز غير صحيح");
-  // its own code (typed in lower case without the prefix) activates Grow for 3 months and opens the dashboard
-  await db.activationCode.create({ data: { codeHash: codeHash("ABCD2345"), tail: "2345", plan: "grow", months: 3, merchantId: m.id, expiresAt: new Date(Date.now() + 864e5) } });
+  // its own code (typed in lower case without the prefix) activates the plan for 3 months and opens the dashboard
+  await db.activationCode.create({ data: { codeHash: codeHash("ABCD2345"), tail: "2345", plan: "full", months: 3, merchantId: m.id, expiresAt: new Date(Date.now() + 864e5) } });
   await page.locator("#act-code").fill("abcd 2345");
   await page.getByTestId("code-send").click();
   // the action revalidates /billing, which now redirects: the dashboard opens at once
   await expect(page).toHaveURL(/\/dashboard$/);
   const after = await db.merchant.findUniqueOrThrow({ where: { id: m.id } });
-  expect([after.trial, after.plan]).toEqual([false, "grow"]);
+  expect([after.trial, after.plan]).toEqual([false, "full"]);
   expect(after.paidUntil!.getTime()).toBeGreaterThan(Date.now() + 85 * 864e5);
   // used once only
   await page.goto("/dashboard/settings");
@@ -104,8 +113,8 @@ test("trial over: grace strip, then locked → /billing; scanner and join refuse
   await db.activationCode.deleteMany({ where: { codeHash: { in: [codeHash("XXXX2345"), codeHash("ABCD2345")] } } });
 });
 
-test("Start plan: custom field names and referral are kept on save, builder shows the locks", async ({ page }) => {
-  const m = await owner(page.request, "plans-start", "start");
+test("a paid account (even with an old plan id) has every feature: field names, referral, automatic and custom pushes, staff roles, no limits", async ({ page }) => {
+  const m = await owner(page.request, "plans-all", true);
   const { card } = await stampCardWithCustomer(page.request);
   const row0 = await db.card.findUniqueOrThrow({ where: { id: card.id } });
   const d0 = JSON.parse(row0.design);
@@ -113,40 +122,26 @@ test("Start plan: custom field names and referral are kept on save, builder show
     data: { name: "بطاقة أختام", type: "stamp", design: { ...d0, labelLeft: "اسم جديد", labelRight: "آخر" }, info: { ...JSON.parse(row0.info), referral: { enabled: true, referrer: 2, newcomer: 2, trigger: "first_visit" } }, settings: JSON.parse(row0.settings), formFields: JSON.parse(row0.formFields) },
   });
   expect(r.ok()).toBeTruthy();
-  expect((await r.json()).locked).toEqual(expect.arrayContaining(["custom_fields", "referral"]));
+  expect((await r.json()).locked).toBeUndefined();
   const row = await db.card.findUniqueOrThrow({ where: { id: card.id } });
-  expect(JSON.parse(row.design).labelLeft).toBe(d0.labelLeft);
-  expect(JSON.parse(row.design).labelRight).toBe(d0.labelRight);
-  expect(JSON.parse(row.info).referral?.enabled ?? false).toBe(false);
-
-  await page.goto(`/dashboard/cards/${card.id}/edit?step=design`);
-  await expect(page.getByTestId("plan-lock-custom_fields")).toContainText(lockedMessage("custom_fields"));
-  await expect(page.getByTestId("field-names-locked")).toContainText(d0.labelLeft);
-  await expect(page.getByTestId("plan-lock-custom_fields").getByRole("link", { name: "ترقية الباقة" })).toHaveAttribute("href", "/dashboard/settings");
-  await page.goto(`/dashboard/cards/${card.id}/edit?step=info`);
-  await expect(page.getByTestId("plan-lock-referral")).toBeVisible();
-
-  // Grow unlocks both
-  await db.merchant.update({ where: { id: m.id }, data: { plan: "grow" } });
-  const r2 = await page.request.put(`/api/cards/${card.id}`, { data: { name: "بطاقة أختام", type: "stamp", design: { ...d0, labelLeft: "اسم جديد" }, info: JSON.parse(row.info), settings: JSON.parse(row.settings), formFields: JSON.parse(row.formFields) } });
-  expect((await r2.json()).locked).toBeUndefined();
-  expect(JSON.parse((await db.card.findUniqueOrThrow({ where: { id: card.id } })).design).labelLeft).toBe("اسم جديد");
-});
-
-test("Start plan: automatic pushes and the custom push builder are locked", async ({ page }) => {
-  const m = await owner(page.request, "plans-auto", "start");
-  await stampCardWithCustomer(page.request);
-  // the 4 automatic pushes: lock shown, switching one on is refused with the same message
+  expect(JSON.parse(row.design).labelLeft).toBe("اسم جديد");
+  expect(JSON.parse(row.info).referral?.enabled).toBe(true);
+  // no lock anywhere
+  for (const path of [`/dashboard/cards/${card.id}/edit?step=design`, `/dashboard/cards/${card.id}/edit?step=info`, "/dashboard/messages/auto-push", "/dashboard/messages/custom-push", "/dashboard/managers", "/dashboard/locations"]) {
+    await page.goto(path);
+    await expect(page.locator("[data-testid^='plan-lock-']")).toHaveCount(0);
+    expect(await page.locator("main").innerText()).not.toMatch(/ترقية الباقة|باقة النمو|باقة الأعمال|باقة البداية|قريبًا/);
+  }
+  // an automatic push switches on
   await page.goto("/dashboard/messages/auto-push");
-  await expect(page.getByTestId("plan-lock-auto_push")).toContainText(lockedMessage("auto_push"));
   const block = page.locator("[data-testid^='preset-']").first();
   await block.getByRole("switch").first().click();
-  await expect(block).toContainText(lockedMessage("auto_push"));
-  expect(await db.autoPushRule.count({ where: { merchantId: m.id, enabled: true } })).toBe(0);
-
-  await page.goto("/dashboard/messages/custom-push");
-  await expect(page.getByTestId("plan-lock-custom_push")).toBeVisible();
-
+  await expect.poll(async () => db.autoPushRule.count({ where: { merchantId: m.id, enabled: true } })).toBeGreaterThan(0);
+  // more scanner logins than the old Start plan allowed (1)
+  for (const n of [1, 2]) await db.manager.create({ data: { merchantId: m.id, name: `موظف ${n}`, email: uniqueEmail(`mgr${n}`), phone: `050000000${n}`, passwordHash: await bcrypt.hash(PASSWORD, 10) } });
+  await page.goto("/dashboard/managers");
+  await page.getByRole("button", { name: "إضافة موظف" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   // round 16: the automation editor and the API-key page are gone; their old addresses land on real pages
   await page.goto("/dashboard/automations");
   await expect(page).toHaveURL(/\/dashboard\/messages\/auto-push/);
@@ -154,11 +149,15 @@ test("Start plan: automatic pushes and the custom push builder are locked", asyn
   await expect(page).toHaveURL(/\/dashboard\/settings$/);
 });
 
-test("Start plan: the scanner-login limit names the plan to upgrade to", async ({ page }) => {
-  const m = await owner(page.request, "plans-limit", "start");
-  await db.manager.create({ data: { merchantId: m.id, name: "موظف", email: uniqueEmail("mgr"), phone: "0500000001", passwordHash: await bcrypt.hash(PASSWORD, 10) } });
-  await page.goto("/dashboard/managers");
-  await page.getByRole("button", { name: "إضافة موظف" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "حسابات الماسح" })).toHaveText(limitMessage("scanners", getPlan("start")));
-  expect(limitMessage("scanners", getPlan("start"))).toContain("باقة النمو");
+test("«اطلب حذف حسابي» records the request once; the dashboard has no «قريبًا» or language menu", async ({ page }) => {
+  const m = await owner(page.request, "plans-delete");
+  await page.goto("/dashboard/settings/personal");
+  expect(await page.locator("main").innerText()).not.toContain("قريبًا");
+  await page.getByTestId("delete-account").getByText("أريد حذف حسابي").click();
+  await page.getByTestId("delete-request").click();
+  await expect(page.getByTestId("delete-requested")).toBeVisible();
+  const s = JSON.parse((await db.merchant.findUniqueOrThrow({ where: { id: m.id } })).settings);
+  expect(typeof s.deleteRequestedAt).toBe("string");
+  await page.goto("/dashboard");
+  await expect(page.getByRole("button", { name: /اللغة/ })).toHaveCount(0);
 });

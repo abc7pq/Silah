@@ -61,7 +61,7 @@ export default async function BillingPage() {
           </div>
         </div>
         <div className="mt-5 grid gap-4">
-          <SubscribeForm plan={pending?.plan ?? m.plan} months={pending?.months ?? 12} phone={m.phone} pending={pending ? { ...pending, createdAt: pending.createdAt.toISOString() } : null} />
+          <SubscribeForm months={pending?.months ?? 12} phone={m.phone} pending={pending ? { ...pending, createdAt: pending.createdAt.toISOString() } : null} />
           <CodeForm after="dashboard" />
         </div>
       </main>

@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { EmptyState } from "@/components/ui/States";
 import { saveManager, setManagerActive, deleteManager, type ManagerInput } from "@/app/dashboard/managers/actions";
 import { PlanLock } from "@/components/dash/PlanLock";
-import { limitMessage, PLANS } from "@/config/plans";
+import { limitMessage, PLAN } from "@/config/plans";
 import { arCount } from "@/components/dashboard/plural";
 import { ALL_PERMISSIONS, PERMISSIONS, type PermissionKey } from "@/lib/permissions";
 import { useConfirm } from "@/components/ui/Dialog";
@@ -112,7 +112,7 @@ function PermissionsField({ value, onChange, enabled }: { value: PermissionKey[]
   return (
     <fieldset className="mt-4 rounded-xl border border-line px-3 pb-3 pt-1" data-testid="mgr-permissions" disabled={!enabled}>
       <legend className="px-1 text-sm font-semibold text-ink">الصلاحيات</legend>
-      <p className="mb-2 text-[11px] text-mut">{enabled ? "ما يستطيع هذا الموظف فعله في تطبيق الماسح." : "في باقتك يملك كل موظف كل الصلاحيات."}</p>
+      <p className="mb-2 text-[11px] text-mut">{enabled ? "ما يستطيع هذا الموظف فعله في تطبيق الماسح." : "الصلاحيات غير متاحة والحساب متوقف."}</p>
       <div className="grid gap-x-3 gap-y-1.5 sm:grid-cols-2">
         {PERMISSIONS.map((p) => (
           <label key={p.key} className={`flex min-h-11 items-start gap-2.5 rounded-lg px-1 py-1.5 text-sm ${enabled ? "cursor-pointer hover:bg-canvas" : "cursor-not-allowed opacity-60"}`}>
@@ -270,14 +270,14 @@ export function ManagersClient({ rows, locations, limit, staffRoles = false }: {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="h1">الموظفون</h1>
-          <p className="sub">حسابات الماسح: {rows.length} من {limit}</p>
+          <p className="sub">حسابات الماسح: {rows.length}. أضف حسابًا لكل موظف، بلا حدود.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/scanner" target="_blank" prefetch={false} className="flex min-h-11 items-center gap-1.5 px-1 text-sm underline"><Icon name="phone" size={16} /> تطبيق الماسح<span className="sr-only"> (يفتح في نافذة جديدة)</span></Link>
           <button type="button" onClick={() => setReport(true)} className="btn btn-gh" data-testid="report-open"><Icon name="download" size={15} />تنزيل التقرير</button>
           <button
             onClick={() => {
-              if (full) return setMsg({ ok: false, text: limitMessage("scanners", PLANS.find((p) => p.limits.scanners === limit) ?? PLANS[0]) });
+              if (full) return setMsg({ ok: false, text: limitMessage("scanners", { ...PLAN, limits: { ...PLAN.limits, scanners: limit } }) });
               setMsg(null);
               setModal({ ...BLANK });
             }}

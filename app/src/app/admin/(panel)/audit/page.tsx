@@ -23,6 +23,7 @@ const ACTIONS: Record<string, string> = {
   signout_all: "إنهاء كل الجلسات",
   email_verified: "تأكيد البريد يدويًا",
   "2fa_reset": "إيقاف التحقق بخطوتين",
+  delete: "حذف حساب",
 };
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

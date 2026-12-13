@@ -19,7 +19,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] `npm run build` passes (see §12)
 
 ## 1. Landing page (LANDING-SPEC v1 + v2)
-- [x] Plans in one config file `src/config/plans.ts` (Start / Grow / Business, SAR 59 / 119 / 229 monthly, 49 / 99 / 189 yearly; 1/3/10 cards, 1/10/50 scanners, 1/3/10 locations); 14-day trial flag
+- [x] One plan in `src/config/plans.ts` since round 20 (owner 2026-12-13): «الباقة الكاملة», every feature, no limits shown (a fair-use ceiling of 1000 cards / scanner logins / locations), SAR 69.99 a month or 499.99 a year, final price; 14-day trial with everything. Before round 20: Start / Grow / Business (59 / 119 / 229)
 - [x] 14 sections, each with its own body-background colour in sequence
 - [x] Hero with iPhone mockup + device tabs; scroll-linked wallet stack of **fictional** cards
 - [x] Card-type showcase (8 types) with "جرّبها" links to live demo cards (`/join/demo-<type>`)
@@ -82,7 +82,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
   - numbered terms + T&C link; issuer details
   - emoji picker
 - [x] Finish: toast "تم تحديث البطاقة" + preview modal with big QR to `/c/{slug}?utm_source=qr`, short link + copy, PDF poster (A4 print page), marketing kit (`/kit`: QR PNG/SVG, story, post, sticker, captions), activate, close
-- [x] Activation enforces plan limits; up to 10 test cards before activation, with an explicit message
+- [x] Activation refuses only on a locked account (or past the fair-use ceiling); up to 10 test cards before activation, with an explicit message
 - [x] `applyScan()` enforces daily limit, purchase / comment required, happy hours, spend / visit modes, multi-rewards, auto-redeem; `initialState()` handles stamps on issue + UTM override
 - [x] PDF417 / Code128 are real, scannable barcodes (bwip-js, loaded on demand; round 2); QR is the default
 - [x] Stamp life, number / date formats and promotion start/end pushes are enforced (rounds 2–3; the scheduler queues the promotion pushes)
@@ -153,12 +153,12 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Waits really park the run (`waiting` + `resumeAt`, parallel paths each keep their own time) and the scheduler resumes them; scheduled / birthday triggers run once per customer per Riyadh day. Test runs fast-forward waits unless «انتظار حقيقي» is chosen; «تقديم الوقت ⏩» exists per run and for all
 
 ## 10. Locations, managers, settings
-- [x] Locations: geo-push badge, plan quota, add form (active, name, address search, lat/lng, Leaflet map with draggable pin + radius 50–1000 m, card chips, message), edit / delete / toggle, lock-screen preview "على iPhone فقط"
+- [x] Locations: geo-push badge, no quota (a pass carries the first 10, the wallets' limit), add form (active, name, address search, lat/lng, Leaflet map with draggable pin + radius 50–1000 m, card chips, message), edit / delete / toggle, lock-screen preview "على iPhone فقط"
 - [x] Geo-push on iPhone through the Apple pass (`locations` + `relevantText` from the card's assigned locations); not available on Google Wallet or the web card
 - [x] Managers: scanner-app link, CSV report, add / edit modal (phone, password eye, repeat, location, notes, log-only access email), status toggle, delete, search, sort, pager
-- [x] Settings: plan and subscription (status, subscribe request, activation code; no self-service plan switch since round 13), personal, wallets, RFM. Round 16 removed integrations (API key with no API), services (test connect), webhooks (events never sent) and notifications (nothing read them), plus the ignored personal fields (country, language, time zone, currency, date format)
-- [~] Payments: none online; manual activation by the owner (round 13); account self-delete, avatar upload and the integrations apps table are marked "قريباً"
-- [~] Public REST API: not built; «واجهة API» is marked «قريبًا» on the Business plan (the API-key page was removed in round 16 and sign-up stopped making keys in the 2026-12-12 review)
+- [x] Settings: subscription (status, the one plan with a monthly / yearly switch, subscribe request for a month or a year, activation code), personal (with «اطلب حذف حسابي» since round 20; the owner deletes from `/admin`), wallets, RFM. Round 16 removed integrations (API key with no API), services (test connect), webhooks (events never sent) and notifications (nothing read them), plus the ignored personal fields (country, language, time zone, currency, date format)
+- [x] Payments: none online by design; manual activation by the owner (round 13). Round 20 removed every «قريبًا» (API, English, avatar upload, self-delete: now a real request)
+- [removed, round 20] Public REST API: never built; the «قريبًا» promise and `Merchant.apiKey` are gone
 
 ## 11. Seed data
 - [x] Demo merchant + scanner manager (logins in `app/README.md`), active stamp card `alrukn-stamps`, inactive cashback card `alrukn-cashback`

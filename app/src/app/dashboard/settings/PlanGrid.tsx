@@ -1,40 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { CURRENCY, FEATURE_LIST, SOON_NOTE, limitText, maxYearlySaving, PLACEHOLDER_NOTE, PLANS, PRICES_ARE_PLACEHOLDER, type PlanId } from "@/config/plans";
+import { CURRENCY, PLAN, PLAN_INCLUDES, fmtPrice, yearlyPerMonth, yearlySaving, type PlanId } from "@/config/plans";
 import { SubscribeForm, type PendingRequest } from "@/components/billing/SubscribeForm";
 import { CodeForm } from "@/components/billing/CodeForm";
 
 export type Period = "monthly" | "yearly";
 
-/** ⊕ / ⊖ marks drawn as SVG (the circled-operator glyphs are missing from some iOS fonts). */
-function Mark({ on }: { on: boolean }) {
+function Tick() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true" className={`mt-0.5 shrink-0 ${on ? "text-ok" : "text-mut"}`}>
-      <circle cx="8" cy="8" r="6.6" />
-      <path d="M5 8h6" />
-      {on && <path d="M8 5v6" />}
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 shrink-0 text-ok">
+      <circle cx="8" cy="8" r="6.6" strokeWidth="1.3" />
+      <path d="M5.3 8.3l1.8 1.8 3.7-3.9" />
     </svg>
   );
 }
 
-const money = (n: number) => new Intl.NumberFormat("en-US").format(n);
-
 /**
- * The three plans with a monthly / yearly switch (same structure as the reference): price (SAR), the
- * three limits, then ⊕ included / ⊖ not included in FEATURE_LIST order. `current` is the plan in force now (Business
- * during the trial). There is no online payment: «اطلب هذه الباقة» fills the subscribe request form below it, the
- * platform owner calls back, and the account is activated with a code (the form next to it) or from /admin.
+ * The one plan (round 20) with a monthly / yearly switch: the price, what it includes, and «اطلب الاشتراك». There is no
+ * online payment: the request form below it reaches the platform owner, who calls back and activates the account with
+ * a code (the form next to it) or from /admin. `current` stays in the signature for the settings page (always "full").
  */
 export function PlanGrid({ current, trialActive, period: initial, phone, pending }: { current: PlanId; trialActive: boolean; period: Period; phone: string; pending: PendingRequest }) {
+  void current;
   const [period, setPeriod] = useState<Period>(initial);
-  const [pick, setPick] = useState<{ plan: string; months: number; key: number }>({ plan: pending?.plan ?? current, months: pending?.months ?? (initial === "yearly" ? 12 : 3), key: 0 });
+  const [pick, setPick] = useState<{ months: number; key: number }>({ months: pending?.months ?? (initial === "yearly" ? 12 : 1), key: 0 });
   const yearly = period === "yearly";
-  const saving = maxYearlySaving();
+  const saving = yearlySaving();
+  const p = PLAN;
   return (
     <section aria-labelledby="plans-title" className="mt-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="plans-title" className="h2">الباقات</h2>
+        <h2 id="plans-title" className="h2">الاشتراك</h2>
         <div className="inline-flex rounded-full border border-line bg-white p-1 text-sm" role="radiogroup" aria-label="مدة الدفع">
           {(
             [
@@ -52,78 +49,50 @@ export function PlanGrid({ current, trialActive, period: initial, phone, pending
               data-testid={`period-${k}`}
             >
               {l}
-              {k === "yearly" && <span className={`ms-1.5 text-[11px] ${period === k ? "text-amber" : "text-ok"}`}>وفّر حتى <bdi className="en" dir="ltr">{saving}%</bdi></span>}
+              {k === "yearly" && <span className={`ms-1.5 text-[11px] ${period === k ? "text-amber" : "text-ok"}`}>وفّر <bdi className="en" dir="ltr">{saving}%</bdi></span>}
             </button>
           ))}
         </div>
       </div>
       {trialActive && (
-        <p className="mb-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink" data-testid="trial-note">
-          أنت في التجربة المجانية: كل مزايا باقة الأعمال متاحة لك الآن. لتستمر بعد انتهائها اطلب الباقة التي تناسبك، وسنتواصل معك. إن اشتركت قبل نهاية التجربة تُضاف أيامها المتبقية إلى اشتراكك.
+        <p className="mb-3 rounded-lg bg-canvas px-3 py-2 text-[13px] leading-relaxed text-ink" data-testid="trial-note">
+          أنت في التجربة المجانية وكل المزايا متاحة لك. لتستمر بعد انتهائها اطلب الاشتراك الشهري أو السنوي، وسنتواصل معك. إن اشتركت قبل نهاية التجربة تُضاف أيامها المتبقية إلى اشتراكك.
         </p>
       )}
-      <div className="grid gap-3.5 md:grid-cols-3">
-        {PLANS.map((p) => {
-          const isCurrent = p.id === current;
-          const price = yearly ? p.priceYearly : p.priceMonthly;
-          return (
-            <div key={p.id} className={`box flex flex-col ${isCurrent ? "border-navy ring-2 ring-navy/15" : ""}`} data-testid={`plan-${p.id}`} aria-current={isCurrent ? "true" : undefined}>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="h2 text-lg">{p.name}</h3>
-                {isCurrent && <span className="bd bd-am" data-testid="plan-current">{trialActive ? "خلال التجربة" : "باقتك الحالية"}</span>}
-              </div>
-              <p className="sub">{p.tagline}</p>
-              <div className="my-3">
-                <div className="flex flex-wrap items-baseline gap-x-1.5">
-                  <span className="kv en" data-testid={`price-${p.id}`}>{money(price)}</span>
-                  <span className="text-sm text-ink">{CURRENCY} شهريًا</span>
-                  {PRICES_ARE_PLACEHOLDER && <span className="bd bd-gr ms-1 text-[11px]" data-testid="price-note">{PLACEHOLDER_NOTE}</span>}
-                </div>
-                <div className="kl mt-0.5">
-                  {yearly ? (
-                    <>يُدفع سنويًا: <bdi className="en">{money(price * 12)}</bdi> {CURRENCY} في السنة</>
-                  ) : (
-                    <>بالدفع السنوي: <bdi className="en">{money(p.priceYearly)}</bdi> {CURRENCY} شهريًا</>
-                  )}
-                </div>
-              </div>
-              <ul className="mb-3 space-y-1.5 border-t border-line pt-3 text-[13px] font-semibold text-ink">
-                <li data-testid="limit-cards">{limitText("cards", p.limits.cards)}</li>
-                <li data-testid="limit-scanners">{limitText("scanners", p.limits.scanners)}</li>
-                <li data-testid="limit-locations">{limitText("locations", p.limits.locations)} للإشعار الجغرافي</li>
-              </ul>
-              <ul className="mb-4 space-y-1.5 text-[13px]" aria-label={`مزايا باقة ${p.name}`}>
-                {FEATURE_LIST.map((f) => {
-                  const has = p.features.includes(f.key);
-                  return (
-                    <li key={f.key} className={`flex items-start gap-2 ${has ? "text-ink" : "text-mut"}`} data-feature={f.key} data-included={has ? "yes" : "no"}>
-                      <Mark on={has} />
-                      <span>
-                        {f.label}
-                        {f.soon && <span className="ms-1.5 rounded-full bg-amber/15 px-2 text-[11px] font-semibold leading-5" data-soon>{SOON_NOTE}</span>}
-                        <span className="sr-only">{has ? " (مشمولة)" : " (غير مشمولة)"}</span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <button
-                type="button"
-                className={`btn mt-auto w-full ${isCurrent && !trialActive ? "" : "btn-am"}`}
-                onClick={() => setPick((x) => ({ plan: p.id, months: yearly ? 12 : 3, key: x.key + 1 }))}
-                data-testid={`choose-${p.id}`}
-              >
-                {isCurrent && !trialActive ? "تجديد هذه الباقة" : "اطلب هذه الباقة"}
-              </button>
-            </div>
-          );
-        })}
+      <div className="box flex flex-col border-navy ring-2 ring-navy/15" data-testid="plan-full">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="h2 text-lg leading-[1.6]">{p.name}</h3>
+          <span className="bd bd-am" data-testid="plan-current">{trialActive ? "خلال التجربة" : "باقتك"}</span>
+        </div>
+        <p className="sub">{p.tagline}</p>
+        <div className="my-3">
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="kv en" data-testid="price-full">{fmtPrice(yearly ? p.priceYearly : p.priceMonthly)}</span>
+            <span className="text-sm text-ink">{CURRENCY} {yearly ? "سنويًا" : "شهريًا"}</span>
+          </div>
+          <div className="kl mt-0.5">
+            {yearly ? (
+              <>أي <bdi className="en">{fmtPrice(yearlyPerMonth())}</bdi> {CURRENCY} في الشهر، تُدفع مرة واحدة في السنة</>
+            ) : (
+              <>أو <bdi className="en">{fmtPrice(p.priceYearly)}</bdi> {CURRENCY} سنويًا (وفّر <bdi className="en">{saving}%</bdi>)</>
+            )}
+          </div>
+        </div>
+        <ul className="mb-4 grid gap-1.5 border-t border-line pt-3 text-[13px] text-ink sm:grid-cols-2" aria-label="ما تشمله الباقة">
+          {PLAN_INCLUDES.map((f) => (
+            <li key={f} className="flex items-start gap-2">
+              <Tick />
+              <span>{f}</span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="btn btn-am w-full sm:w-auto sm:self-start" onClick={() => setPick((x) => ({ months: yearly ? 12 : 1, key: x.key + 1 }))} data-testid="choose-full">
+          {yearly ? "اطلب الاشتراك السنوي" : "اطلب الاشتراك الشهري"}
+        </button>
       </div>
-      <p className="sub mt-3">
-        الأسعار بالريال السعودي{PRICES_ARE_PLACEHOLDER ? ` ومبدئية (عليها علامة «${PLACEHOLDER_NOTE}») حتى تُعتمد الأسعار النهائية` : ""}. لا يوجد دفع داخل صِلة: أرسل طلب الاشتراك وسنتواصل معك لإكماله.
-      </p>
+      <p className="sub mt-3">السعر نهائي بالريال السعودي. لا يوجد دفع داخل صِلة: أرسل طلب الاشتراك وسنتواصل معك لإكماله.</p>
       <div className="mt-4 grid items-start gap-3.5 lg:grid-cols-[3fr_2fr]">
-        <SubscribeForm key={pick.key} plan={pick.plan} months={pick.months} phone={phone} pending={pending} focusKey={pick.key} />
+        <SubscribeForm key={pick.key} months={pick.months} phone={phone} pending={pending} focusKey={pick.key} />
         <CodeForm />
       </div>
     </section>

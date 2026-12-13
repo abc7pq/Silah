@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { getPlan } from "@/config/plans";
 import { dOnly, merchantStatus, num, one, paging } from "@/components/admin/fmt";
 import { AdminPager, Notice } from "@/components/admin/Pager";
 
@@ -71,7 +70,7 @@ export default async function Merchants({ searchParams }: { searchParams: Promis
   return (
     <>
       <h1 className="h1">التجار</h1>
-      <p className="sub">ابحث بالبريد أو الاسم أو اسم النشاط أو الجوال، ثم افتح التاجر لتغيير الباقة أو التجربة أو إيقاف الحساب.</p>
+      <p className="sub">ابحث بالبريد أو الاسم أو اسم النشاط أو الجوال، ثم افتح التاجر لتفعيل اشتراكه أو تمديد التجربة أو إيقاف الحساب.</p>
       <div className="mt-4"><Notice done={one(sp.done)} /></div>
       <form className="mb-3 flex flex-wrap items-end gap-2" role="search">
         <div className="min-w-60 flex-1">
@@ -89,7 +88,7 @@ export default async function Merchants({ searchParams }: { searchParams: Promis
       <div className="overflow-x-auto">
         <table className="tbl">
           <thead>
-            <tr><th>النشاط</th><th>البريد / الجوال</th><th>الباقة</th><th>الحالة</th><th>البطاقات</th><th>العملاء</th><th>التسجيل</th></tr>
+            <tr><th>النشاط</th><th>البريد / الجوال</th><th>الحالة</th><th>البطاقات</th><th>العملاء</th><th>التسجيل</th></tr>
           </thead>
           <tbody>
             {rows.map((m) => {
@@ -104,7 +103,6 @@ export default async function Merchants({ searchParams }: { searchParams: Promis
                     <div className="en text-[12.5px]">{m.email}</div>
                     {m.phone && <div className="en text-[11.5px] text-mut">{m.phone}</div>}
                   </td>
-                  <td>{getPlan(m.plan).name}</td>
                   <td><span className={`bd ${st.tone}`}>{st.label}</span></td>
                   <td className="en">{num(m._count.cards)}</td>
                   <td className="en">{num(m._count.customers)}</td>

@@ -54,5 +54,5 @@ export async function redeemActivationCode(code: string): Promise<RedeemResult> 
   after(() => notifyOwner(`✅ تم تفعيل اشتراك بالرمز …${r.tail}\n${m.companyName || m.name} (${m.email})\n${requestSummary({ plan: r.plan.id, months: r.months })} · حتى ${fmtDateRiyadh(r.paidUntil)}`));
   revalidatePath("/dashboard", "layout");
   revalidatePath("/billing");
-  return { ok: true, message: `تم تفعيل اشتراكك في باقة ${r.plan.name} حتى ${fmtDateRiyadh(r.paidUntil)}. شكرًا لك!` };
+  return { ok: true, message: `تم تفعيل اشتراكك في ${r.plan.name} حتى ${fmtDateRiyadh(r.paidUntil)}. شكرًا لك!` };
 }

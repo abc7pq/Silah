@@ -9,7 +9,7 @@
 //  (d) fans due scheduled manual pushes (PushMessage status "scheduled") out into one push_send job per recipient;
 //  (g) once an hour per stamp card with a stamp life, re-syncs wallet passes whose stamps expired since their last sync
 //      (100 holders per card per tick, continued on the next tick);
-//  (h) once a day prunes finished jobs / old outbox rows / finished runs (RETENTION).
+//  (h) once a day prunes finished jobs / old outbox rows (RETENTION).
 // Each step runs on its own: a step that throws is recorded in TickResult.stepErrors and the next step still runs.
 // Because (a) runs first, a job queued by (c)–(f) on this tick runs on the NEXT tick (≤ 60 s later), and a slow
 // enqueue step can no longer hold back the pushes that are already due.
@@ -68,7 +68,7 @@ type TickResult = {
   /** wallet passes re-synced because stamps expired (g) */
   stampRefresh: number;
   /** (h) rows removed by the daily retention pass (only on the tick that ran it) */
-  pruned?: { jobs: number; outbox: number; runs: number };
+  pruned?: { jobs: number; outbox: number };
   /** steps that threw on this tick (the others still ran) */
   stepErrors: { step: string; error: string }[];
   ms: number;
@@ -109,15 +109,14 @@ type State = {
 };
 
 /**
- * (h) Retention. Jobs, outbox rows and automation runs were only ever deleted with their customer; a mass push adds one
+ * (h) Retention. Jobs and outbox rows were only ever deleted with their customer; a mass push adds one
  * job and one outbox row per recipient, so the tables grew without bound and every purge (LIKE scans under the write
  * lock) slowed with them. Finished jobs are plumbing (kept a month for the dashboard's recent lists); the outbox is the
- * merchant's «سجل الإرسال», kept OUTBOX_KEEP_DAYS (env, default 180); finished runs keep their log for 90 days.
+ * merchant's «سجل الإرسال», kept OUTBOX_KEEP_DAYS (env, default 180). (Automation runs went with their table, round 20.)
  */
 export const RETENTION = {
   jobsDays: 30,
   outboxDays: Math.max(30, Number(process.env.OUTBOX_KEEP_DAYS) || 180),
-  runsDays: 90,
 } as const;
 const PRUNE_EVERY_MS = 24 * 36e5;
 
@@ -126,10 +125,9 @@ export async function pruneOldRows(now: Date, merchantId?: string) {
   const mWhere = merchantId ? { merchantId } : {};
   const jobs = await db.scheduledJob.deleteMany({ where: { ...mWhere, status: { in: ["done", "failed", "cancelled"] }, OR: [{ doneAt: { lt: before(RETENTION.jobsDays) } }, { doneAt: null, createdAt: { lt: before(RETENTION.jobsDays) } }] } });
   const outbox = await db.outboxLog.deleteMany({ where: { ...mWhere, createdAt: { lt: before(RETENTION.outboxDays) } } });
-  const runs = await db.automationRun.deleteMany({ where: { ...mWhere, status: { in: ["done", "failed", "cancelled"] }, updatedAt: { lt: before(RETENTION.runsDays) } } });
   // voided Apple passes of deleted cards (round 17C): kept VOIDED_PASS_KEEP_DAYS for iPhones that ask late (global only)
   if (!merchantId) await db.voidedPass.deleteMany({ where: { voidedAt: { lt: before(VOIDED_PASS_KEEP_DAYS) } } });
-  return { jobs: jobs.count, outbox: outbox.count, runs: runs.count };
+  return { jobs: jobs.count, outbox: outbox.count };
 }
 const G = globalThis as unknown as { __silahScheduler?: State };
 const state = (): State => {

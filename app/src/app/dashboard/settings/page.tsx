@@ -1,7 +1,7 @@
 import { requireMerchant } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Main, PageHead } from "@/components/dash/ui";
-import { CURRENCY, getPlan, PLACEHOLDER_NOTE, PRICES_ARE_PLACEHOLDER } from "@/config/plans";
+import { CURRENCY, fmtPrice, getPlan } from "@/config/plans";
 import { accessOf, daysText, fmtDateRiyadh, GRACE_DAYS } from "@/lib/access";
 import { effectivePlan } from "@/lib/limits";
 import { PlanGrid, type Period } from "./PlanGrid";
@@ -21,7 +21,6 @@ export default async function PlanPage() {
   const chosen = getPlan(m.plan);
   const trialActive = a.state === "trial";
   const pending = await db.subscriptionRequest.findFirst({ where: { merchantId: m.id, status: { in: ["new", "contacted"] } }, orderBy: { createdAt: "desc" }, select: { plan: true, months: true, phone: true, createdAt: true, status: true } });
-  const note = PRICES_ARE_PLACEHOLDER ? ` (${PLACEHOLDER_NOTE})` : "";
 
   const status =
     a.state === "trial"
@@ -39,7 +38,7 @@ export default async function PlanPage() {
 
   return (
     <Main>
-      <PageHead title="الباقة والاشتراك" />
+      <PageHead title="الاشتراك" />
       <div className="grid gap-3.5 md:grid-cols-2">
         <div className="box" data-testid="access-box">
           <div className="-mx-6 -mt-5 mb-4 border-b border-line px-6 py-3.5 text-sm font-medium text-ink">حالة الحساب</div>
@@ -47,12 +46,12 @@ export default async function PlanPage() {
           <div className={`kl mt-1 leading-relaxed ${status.tone}`}>{status.sub}</div>
         </div>
         <div className="box">
-          <div className="-mx-6 -mt-5 mb-4 flex justify-between border-b border-line px-6 py-3.5 text-sm font-medium text-ink"><span>المتبقي</span><span>سعر الباقة</span></div>
+          <div className="-mx-6 -mt-5 mb-4 flex justify-between border-b border-line px-6 py-3.5 text-sm font-medium text-ink"><span>المتبقي</span><span>السعر</span></div>
           <div className="flex justify-between gap-3">
             <div><div className={`kv ${status.tone}`} data-testid="days-left">{status.left}</div><div className="kl">{a.state === "grace" ? "مهلة" : "الأيام"}</div></div>
             <div className="text-end">
-              <div className="kv">{trialActive ? "مجانًا" : <><bdi className="en">{chosen.priceMonthly}</bdi> {CURRENCY}</>}</div>
-              <div className="kl">{trialActive ? "خلال التجربة" : `شهريًا${note}`}</div>
+              <div className="kv">{trialActive ? "مجانًا" : <><bdi className="en">{fmtPrice(chosen.priceMonthly)}</bdi> {CURRENCY}</>}</div>
+              <div className="kl">{trialActive ? "خلال التجربة" : `شهريًا، أو ${fmtPrice(chosen.priceYearly)} سنويًا`}</div>
             </div>
           </div>
         </div>

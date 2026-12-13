@@ -1,7 +1,7 @@
 /**
  * Account access (round 13, manual subscriptions). Pure: no database, safe in client components and tests.
  *
- *   trial  — the free trial (`trial` = true) until `trialEndsAt`: every Business feature.
+ *   trial  — the free trial (`trial` = true) until `trialEndsAt`: every feature (there is one plan since round 20).
  *   paid   — activated by the platform owner (`trial` = false) until `paidUntil`; `paidUntil` null = no end date.
  *   grace  — the trial or subscription ended less than GRACE_DAYS ago: everything still works, with a warning.
  *   locked — after the grace days: the dashboard shows only the subscribe page (/billing), the scanner refuses, no
@@ -47,10 +47,10 @@ export const isLocked = (m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUnt
 export const JOIN_LOCKED = "لا يمكن إصدار بطاقات جديدة من هذا النشاط حاليًا. إن كانت لديك بطاقة منه فهي ما زالت في محفظتك.";
 
 /** What a locked account gets: nothing (no features, no active cards / scanner logins / geo-push addresses). */
-export const LOCKED_PLAN: Plan = { ...getPlan("start"), name: "منتهٍ", nameEn: "Expired", limits: { cards: 0, scanners: 0, locations: 0 }, features: [] };
+export const LOCKED_PLAN: Plan = { ...getPlan(), name: "منتهٍ", nameEn: "Expired", limits: { cards: 0, scanners: 0, locations: 0 }, features: [] };
 
-/** The plan whose limits and features apply now: Business during the trial (and its grace days), the activated plan
- *  while paid (and its grace days), nothing once locked. */
+/** The plan whose limits and features apply now: the one plan during the trial, while paid and in the grace days;
+ *  nothing once locked. */
 export function planNow(m: AccessOwner, now = Date.now()): Plan {
   const a = accessOf(m, now);
   if (a.state === "locked") return LOCKED_PLAN;
@@ -69,13 +69,14 @@ export function fmtDateRiyadh(d: Date | null | undefined) {
   return `${p(r.getUTCDate())}/${p(r.getUTCMonth() + 1)}/${r.getUTCFullYear()}`;
 }
 
-/** Subscription lengths a merchant can ask for (the owner can activate any length on /admin). */
-export const REQUEST_MONTHS = [3, 6, 12] as const;
+/** Subscription lengths a merchant can ask for: a month or a year (the owner can activate any length on /admin). */
+export const REQUEST_MONTHS = [1, 12] as const;
 export const monthsText = (n: number) => (n === 12 ? "سنة" : n === 1 ? "شهر واحد" : n === 2 ? "شهران" : n <= 10 ? `${n} أشهر` : `${n} شهرًا`);
 
-/** Indicative price of a plan for a length: the yearly rate for 12 months or more, the monthly rate otherwise. */
+/** Price for a length: the yearly price per whole year (12 months or more), the monthly price otherwise. Two decimals. */
 export function priceFor(plan: Plan, months: number) {
-  return months >= 12 ? plan.priceYearly * months : plan.priceMonthly * months;
+  const sar = months >= 12 ? (plan.priceYearly * months) / 12 : plan.priceMonthly * months;
+  return Math.round(sar * 100) / 100;
 }
 
 /**

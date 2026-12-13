@@ -44,12 +44,14 @@ const NOTICES: Record<string, string> = {
   suspended_open: "الحساب موقوف: أعد تفعيله أولًا لفتح لوحته.",
   bad: "قيمة غير صحيحة، لم يتغير شيء.",
   missing: "العنصر غير موجود.",
+  deleted: "تم حذف الحساب وكل بياناته.",
+  delete_confirm: "البريد المكتوب لا يطابق بريد التاجر، لم يُحذف شيء.",
 };
 
 export function Notice({ done }: { done: string }) {
   const text = NOTICES[done];
   if (!text) return null;
-  const bad = ["bad", "missing", "pw_short", "pw_weak", "bad_email", "email_taken", "suspended_open"].includes(done);
+  const bad = ["bad", "delete_confirm", "missing", "pw_short", "pw_weak", "bad_email", "email_taken", "suspended_open"].includes(done);
   return (
     <p role="status" className={`mb-4 rounded-lg px-3 py-2 text-sm ${bad ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}>
       {text}

@@ -151,10 +151,9 @@ test("deleting a card pauses its promotions, drops its rules and scheduled pushe
   expect(JSON.parse((await db.location.findUniqueOrThrow({ where: { id: loc.id } })).cardIds)).toEqual(["other"]);
 });
 
-test("the retention pass removes old finished jobs, outbox rows and runs, and keeps recent ones", async ({ page }) => {
+test("the retention pass removes old finished jobs and outbox rows, and keeps recent ones", async ({ page }) => {
   const m = await owner(page.request, "r6d-prune");
   const old = (days: number) => new Date(Date.now() - days * 864e5);
-  const auto = await db.automation.create({ data: { merchantId: m.id, name: "a", graph: "{}" } });
   await db.scheduledJob.createMany({
     data: [
       { merchantId: m.id, kind: "push_send", runAt: old(40), status: "done", doneAt: old(40), createdAt: old(41) },
@@ -163,21 +162,14 @@ test("the retention pass removes old finished jobs, outbox rows and runs, and ke
     ],
   });
   await db.outboxLog.createMany({ data: [{ merchantId: m.id, channel: "push", createdAt: old(200) }, { merchantId: m.id, channel: "push", createdAt: old(10) }] });
-  await db.automationRun.createMany({
-    data: [
-      { merchantId: m.id, automationId: auto.id, status: "done", createdAt: old(100), updatedAt: old(100) },
-      { merchantId: m.id, automationId: auto.id, status: "waiting", createdAt: old(100), updatedAt: old(100) }, // waiting is never pruned
-    ],
-  });
   const r = await page.request.post("/api/scheduler/tick", { data: {} });
-  const j = (await r.json()) as { result?: { pruned?: { jobs: number; outbox: number; runs: number } } };
+  const j = (await r.json()) as { result?: { pruned?: { jobs: number; outbox: number } } };
   expect(r.ok(), JSON.stringify(j)).toBeTruthy();
-  expect(j.result?.pruned).toEqual({ jobs: 1, outbox: 1, runs: 1 });
+  expect(j.result?.pruned).toEqual({ jobs: 1, outbox: 1 });
   expect(await db.scheduledJob.count({ where: { merchantId: m.id } })).toBe(2);
   // the 200-day row is gone, the 10-day row stays (the tick itself may log other rows for the merchant)
   expect(await db.outboxLog.count({ where: { merchantId: m.id, channel: "push", createdAt: { lt: old(100) } } })).toBe(0);
   expect(await db.outboxLog.count({ where: { merchantId: m.id, channel: "push", createdAt: { lt: old(5), gt: old(15) } } })).toBe(1);
-  expect(await db.automationRun.count({ where: { merchantId: m.id } })).toBe(1);
 });
 
 test("public pass routes answer 429 past their per-address limit when a client address is known", async ({ page }) => {

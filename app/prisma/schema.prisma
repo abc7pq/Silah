@@ -19,14 +19,13 @@ model Merchant {
   businessType    String    @default("")
   phone           String    @default("")
   onboarded       Boolean   @default(false)
-  plan            String    @default("business")
+  plan            String    @default("full") // one plan since round 20 (config/plans.ts)
   trial           Boolean   @default(true)
   trialEndsAt     DateTime?
   /// end of the paid subscription (trial = false). null = activated by the owner with no end date (showcase,
   /// partners). Set only by the platform owner: a redeemed activation code or «تفعيل» on /admin (lib/access.ts).
   paidUntil       DateTime?
   settings        String    @default("{}")
-  apiKey          String    @default("")
   country         String    @default("SA")
   address         String    @default("")
   lat             Float?
@@ -62,14 +61,9 @@ model Merchant {
   promotions     Promotion[]
   pushes         PushMessage[]
   autoRules      AutoPushRule[]
-  automations    Automation[]
   feedbacks      Feedback[]
-  webhooks       Webhook[]
-  campaigns      Campaign[]
   savedFilters   SavedFilter[]
   outbox         OutboxLog[]
-  inbox          InboxMessage[]
-  automationRuns AutomationRun[]
   jobs           ScheduledJob[]
   authTokens     AuthToken[]
   subRequests    SubscriptionRequest[]
@@ -362,34 +356,6 @@ model AutoPushRule {
   @@index([merchantId])
 }
 
-model Automation {
-  id         String   @id @default(cuid())
-  merchantId String
-  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  name       String
-  triggers   Int      @default(0)
-  status     String   @default("needs_config")
-  graph      String   @default("{}") // {nodes, edges} JSON
-  enabled    Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
-
-  @@index([merchantId])
-}
-
-model Campaign {
-  id         String   @id @default(cuid())
-  merchantId String
-  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  name       String
-  channel    String   @default("sms")
-  recipients Int      @default(0)
-  status     String   @default("draft")
-  createdAt  DateTime @default(now())
-
-  @@index([merchantId])
-}
-
 /// PDPL consent log: one row per consent given or withdrawn (privacy policy, terms, marketing), with the text version
 /// and where it happened. Rows are never edited; a withdrawal is a new row with granted = false.
 model ConsentRecord {
@@ -420,18 +386,6 @@ model Feedback {
 
   @@index([merchantId, createdAt])
   @@index([customerId])
-}
-
-model Webhook {
-  id         String   @id @default(cuid())
-  merchantId String
-  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  url        String
-  status     String   @default("active")
-  events     Int      @default(0)
-  createdAt  DateTime @default(now())
-
-  @@index([merchantId])
 }
 
 model Lead {
@@ -489,43 +443,6 @@ model OutboxLog {
 
   @@index([merchantId, createdAt])
   @@index([createdAt]) // global retention prune (round 8)
-}
-
-/// Two-pane inbox messages
-model InboxMessage {
-  id         String   @id @default(cuid())
-  merchantId String
-  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  customerId String?
-  direction  String   @default("in") // in | out
-  subject    String   @default("")
-  body       String
-  read       Boolean  @default(false)
-  starred    Boolean  @default(false)
-  replied    Boolean  @default(false)
-  opened     Boolean  @default(false)
-  createdAt  DateTime @default(now())
-
-  @@index([merchantId, createdAt])
-}
-
-model AutomationRun {
-  id           String    @id @default(cuid())
-  merchantId   String
-  merchant     Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  automationId String
-  customerId   String?
-  status       String    @default("done") // running | waiting | done | failed | cancelled
-  log          String    @default("[]")
-  cursor       String    @default("") // node id to continue from when status = waiting
-  resumeAt     DateTime?
-  context      String    @default("{}") // trigger context (cardId, origin, ...)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @default(now()) @updatedAt
-
-  @@index([status, resumeAt])
-  @@index([merchantId])
-  @@index([automationId])
 }
 
 /// Background jobs processed by the in-process scheduler (src/lib/scheduler.ts, started from instrumentation.ts)

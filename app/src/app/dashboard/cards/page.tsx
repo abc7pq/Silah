@@ -8,7 +8,6 @@ import { PhoneFrame, WalletPass } from "@/components/WalletPass";
 import { configFromRow, EMPTY_STATE, initialState, validateConfig } from "@/lib/cardModel";
 import { CardActions } from "@/components/dash/CardActions";
 import { arCount } from "@/components/dashboard/plural";
-import { effectivePlan } from "@/lib/limits";
 import { EmptyState } from "@/components/ui/States";
 import { devProbe } from "@/lib/devProbe";
 
@@ -27,7 +26,6 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
   if (sp.templates) redirect("/dashboard/cards/templates");
   const cards = await db.card.findMany({ where: { merchantId: m.id }, orderBy: { createdAt: "asc" }, include: { _count: { select: { customerCards: true } } } });
   const testTx = await Promise.all(cards.map((c) => db.transaction.count({ where: { test: true, customerCard: { cardId: c.id } } })));
-  const plan = effectivePlan(m);
   const active = cards.filter((c) => c.status === "active").length;
 
   return (
@@ -35,7 +33,7 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="h1">البطاقات</h1>
-          <p className="sub">بطاقات نشطة: {active} من {plan.limits.cards} المسموح بها في باقة {plan.name}.</p>
+          <p className="sub">بطاقات نشطة: {active}. أنشئ ما تحتاج من البطاقات، بلا حدود.</p>
         </div>
         <div className="flex gap-2">
           <Link href="/dashboard/cards/templates" className="btn btn-gh min-h-11 md:min-h-9">القوالب</Link>

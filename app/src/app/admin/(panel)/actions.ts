@@ -10,10 +10,11 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from "@/lib/admin";
 import { clearLoginGuard, createResetToken, hashPassword, RESET_TTL_MS } from "@/lib/auth";
-import { getPlan } from "@/config/plans";
+import { PLAN } from "@/config/plans";
 import { fmtDateRiyadh, monthsText } from "@/lib/access";
-import { activate, closeOpenRequests, createCode, isPlanId } from "@/lib/subscriptions";
+import { activate, closeOpenRequests, createCode } from "@/lib/subscriptions";
 import { publicUrl } from "@/lib/publicUrl";
+import { voidWalletPasses } from "@/lib/wallet/sync";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
 const DAY = 864e5;
@@ -43,30 +44,35 @@ function monthsField(fd: FormData, allowOpen: boolean) {
 export async function activateMerchant(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
-  const plan = str(fd, "plan");
   const months = monthsField(fd, true);
   const from = str(fd, "from") === "subs" ? "subs" : "merchant";
   const fail = (): never => (from === "subs" ? subsBack("bad") : back(id, "bad"));
-  if (!isPlanId(plan) || Number.isNaN(months)) fail();
+  if (Number.isNaN(months)) fail();
   await merchantOr404(id);
-  const { paidUntil, before } = await activate(id, plan as Parameters<typeof activate>[1], months || null);
+  const { paidUntil, before } = await activate(id, PLAN.id, months || null);
   await closeOpenRequests(id);
-  await adminAudit("activate", id, `${getPlan(plan).nameEn} · ${months ? monthsText(months) : "no end"} → ${fmtDateRiyadh(paidUntil)} (was ${before.trial ? "trial" : "paid"} until ${fmtDateRiyadh(before.trial ? before.trialEndsAt : before.paidUntil)})`);
+  await adminAudit("activate", id, `${months ? monthsText(months) : "no end"} → ${fmtDateRiyadh(paidUntil)} (was ${before.trial ? "trial" : "paid"} until ${fmtDateRiyadh(before.trial ? before.trialEndsAt : before.paidUntil)})`);
   if (from === "subs") subsBack("activated");
   back(id, "activated");
 }
 
-/** Change the plan of a subscriber, keeping its end date (an upgrade or downgrade agreed with the merchant). */
-export async function setPlan(fd: FormData) {
+/**
+ * Delete a merchant and everything it owns (round 20: the merchant's «اطلب حذف حسابي», confirmed by phone). The owner
+ * types the merchant's e-mail to confirm. Wallet passes are voided first (Apple keeps a void pass, Google objects are
+ * expired), like deleting a card; then the row goes and the database cascades to cards, customers, transactions, staff.
+ */
+export async function deleteMerchant(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
-  const plan = str(fd, "plan");
-  if (!isPlanId(plan)) back(id, "bad");
   const m = await merchantOr404(id);
-  if (m.trial) back(id, "bad"); // a trial has every feature; activate a subscription instead
-  await db.merchant.update({ where: { id }, data: { plan } });
-  await adminAudit("plan", id, `${m.plan} → ${plan} (${getPlan(plan).nameEn}), end date kept`);
-  back(id, "plan");
+  if (str(fd, "confirm").toLowerCase() !== m.email.toLowerCase()) back(id, "delete_confirm");
+  const cards = await db.card.findMany({ where: { merchantId: id }, select: { id: true } });
+  let voided = 0;
+  for (const c of cards) voided += await voidWalletPasses({ cardId: c.id }).catch(() => 0);
+  await db.merchant.delete({ where: { id } });
+  await adminAudit("delete", id, `${m.email} · ${cards.length} cards · ${voided} wallet passes voided`);
+  revalidatePath("/admin", "layout");
+  redirect("/admin/merchants?done=deleted");
 }
 
 /** End the subscription now (refund, cancellation): the usual grace days follow, then the account locks. */
@@ -108,16 +114,16 @@ export async function setRequestStatus(fd: FormData) {
  * A one-time activation code, shown once to the admin (only its hash is stored). Bound to a merchant when made from
  * their request or page, so it works on that account only; unbound codes work on any account.
  */
-export async function createActivationCode(input: { plan: string; months: number; merchantId?: string; requestId?: string; note?: string }): Promise<{ code: string; expiresAt: string; summary: string } | { error: string }> {
+export async function createActivationCode(input: { plan?: string; months: number; merchantId?: string; requestId?: string; note?: string }): Promise<{ code: string; expiresAt: string; summary: string } | { error: string }> {
   await requireAdmin();
   const months = Math.floor(Number(input.months));
-  if (!isPlanId(String(input.plan)) || !(months >= 1 && months <= 36)) return { error: "اختر الباقة والمدة (1–36 شهرًا)" };
+  if (!(months >= 1 && months <= 36)) return { error: "اختر المدة (1–36 شهرًا)" };
   const merchantId = String(input.merchantId || "") || null;
   if (merchantId && !(await db.merchant.findUnique({ where: { id: merchantId }, select: { id: true } }))) return { error: "التاجر غير موجود" };
-  const c = await createCode({ plan: input.plan as Parameters<typeof createCode>[0]["plan"], months, merchantId, requestId: String(input.requestId || "") || null, note: String(input.note || "") });
-  await adminAudit("code", merchantId ?? "", `created …${c.code.slice(-4)} · ${getPlan(input.plan).nameEn} · ${months} mo${merchantId ? "" : " · any account"}`);
+  const c = await createCode({ plan: PLAN.id, months, merchantId, requestId: String(input.requestId || "") || null, note: String(input.note || "") });
+  await adminAudit("code", merchantId ?? "", `created …${c.code.slice(-4)} · ${months} mo${merchantId ? "" : " · any account"}`);
   revalidatePath("/admin/subscriptions");
-  return { code: c.code, expiresAt: fmtDateRiyadh(c.expiresAt), summary: `باقة ${getPlan(input.plan).name} · ${monthsText(months)}` };
+  return { code: c.code, expiresAt: fmtDateRiyadh(c.expiresAt), summary: `${PLAN.name} · ${monthsText(months)}` };
 }
 
 export async function revokeCode(fd: FormData) {

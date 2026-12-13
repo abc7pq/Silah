@@ -27,10 +27,10 @@ export default async function CustomPush() {
   return (
     <WithPreview>
       <PageHead title="إشعارات مخصصة" sub="أنشئ قواعدك الخاصة: اختر الحدث، وحدد متى يُرسل الإشعار بعده أو قبله، واكتب الرسالة." />
-      {/* plan gate (Business): existing rules stay visible and can be switched off; creating / editing / switching on is refused by the server */}
+      {/* locked account only (one plan since round 20): rules stay visible and can be switched off; the rest is refused by the server */}
       {!hasFeature(m, "custom_push") && (
         <PlanLock feature="custom_push" className="mb-3.5">
-          <p className="text-xs">يمكنك الاطلاع على القواعد الحالية وإيقافها، لكن إنشاء قاعدة أو تعديلها يحتاج إلى الترقية.</p>
+          <p className="text-xs">يمكنك الاطلاع على القواعد الحالية وإيقافها، لكن إنشاء قاعدة أو تعديلها يحتاج إلى اشتراك ساري.</p>
         </PlanLock>
       )}
       {cards.length === 0 ? (

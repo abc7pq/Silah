@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { PLANS } from "@/config/plans";
 import { createActivationCode } from "@/app/admin/(panel)/actions";
 
 type Res = { code: string; expiresAt: string; summary: string } | { error: string } | null;
@@ -10,7 +9,7 @@ type Res = { code: string; expiresAt: string; summary: string } | { error: strin
  * Make a one-time activation code and show it ONCE (only its hash is stored), with a ready message to paste into
  * WhatsApp. With `merchantId` the code works only on that account.
  */
-export function CodeMaker({ merchantId, requestId, plan = "start", months = 12, compact = false }: { merchantId?: string; requestId?: string; plan?: string; months?: number; compact?: boolean }) {
+export function CodeMaker({ merchantId, requestId, months = 12, compact = false }: { merchantId?: string; requestId?: string; months?: number; compact?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Res>(null);
   const [copied, setCopied] = useState("");
@@ -22,24 +21,18 @@ export function CodeMaker({ merchantId, requestId, plan = "start", months = 12, 
     setBusy(true);
     setCopied("");
     try {
-      setRes(await createActivationCode({ plan: String(fd.get("plan")), months: Number(fd.get("months")), merchantId, requestId, note: String(fd.get("note") ?? "") }));
+      setRes(await createActivationCode({ months: Number(fd.get("months")), merchantId, requestId, note: String(fd.get("note") ?? "") }));
     } catch {
       setRes({ error: "تعذّر إنشاء الرمز" });
     }
     setBusy(false);
   }
-  const message = res && "code" in res ? `رمز تفعيل اشتراكك في صِلة (${res.summary}):\n${res.code}\n\nأدخله في لوحة التحكم: الإعدادات ← الباقة والاشتراك ← «لديك رمز تفعيل؟». الرمز صالح حتى ${res.expiresAt} ويُستخدم مرة واحدة.` : "";
+  const message = res && "code" in res ? `رمز تفعيل اشتراكك في صِلة (${res.summary}):\n${res.code}\n\nأدخله في لوحة التحكم: الإعدادات ← الاشتراك ← «لديك رمز تفعيل؟». الرمز صالح حتى ${res.expiresAt} ويُستخدم مرة واحدة.` : "";
   const copy = (what: string, text: string) => navigator.clipboard?.writeText(text).then(() => setCopied(what), () => {});
 
   return (
     <div>
       <form method="post" onSubmit={go} className="flex flex-wrap items-end gap-2">
-        <div>
-          <label className="lb" htmlFor={`cm-plan-${uid}`}>الباقة</label>
-          <select id={`cm-plan-${uid}`} name="plan" defaultValue={plan} className="inp">
-            {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </div>
         <div>
           <label className="lb" htmlFor={`cm-months-${uid}`}>المدة (أشهر)</label>
           <input id={`cm-months-${uid}`} name="months" type="number" min={1} max={36} defaultValue={months} className="inp en w-24" />

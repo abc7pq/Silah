@@ -1,7 +1,6 @@
 /**
- * Messages area demo data: preset push rules for the stamp card, 3 custom rules, push history (sent + scheduled),
- * 2 campaigns, inbox conversations and a few OutboxLog rows.
- * Replaces ALL AutoPushRule / PushMessage / Campaign / InboxMessage / OutboxLog rows of the demo merchant (incl. the core seed's legacy ones).
+ * Messages area demo data: preset push rules for the stamp card, 3 custom rules, push history (sent + scheduled)
+ * and a few OutboxLog rows. Replaces ALL AutoPushRule / PushMessage / OutboxLog rows of the demo merchant.
  */
 import type { AreaSeed } from "./types";
 import { ALL_PRESETS, describeDelay, type RuleConfig } from "../../src/lib/pushRules";
@@ -13,8 +12,6 @@ const seed: AreaSeed = async ({ db, now, merchantId, stampCardId, cashCardId, cu
   const mid = { merchantId };
   await db.autoPushRule.deleteMany({ where: mid });
   await db.pushMessage.deleteMany({ where: mid });
-  await db.campaign.deleteMany({ where: mid });
-  await db.inboxMessage.deleteMany({ where: mid });
   await db.outboxLog.deleteMany({ where: mid });
 
   const ago = (ms: number) => new Date(now.getTime() - ms);
@@ -84,33 +81,6 @@ const seed: AreaSeed = async ({ db, now, merchantId, stampCardId, cashCardId, cu
     },
   });
 
-  /* ---------- campaigns ---------- */
-  await db.campaign.create({ data: { merchantId, name: "عرض اليوم الوطني", channel: "sms", recipients: Math.max(1, ordered.length - 2), status: "sent", createdAt: ago(20 * D) } });
-  await db.campaign.create({ data: { merchantId, name: "نشرة ديسمبر", channel: "email", recipients: 0, status: "draft", createdAt: ago(1 * D) } });
-
-  /* ---------- inbox ---------- */
-  const c = (i: number) => ordered[i % Math.max(1, ordered.length)];
-  type In = { i: number; dir: "in" | "out"; subject: string; body: string; at: number; read?: boolean; starred?: boolean; replied?: boolean; opened?: boolean };
-  const inbox: In[] = [
-    { i: 0, dir: "in", subject: "ختم لم يُضف", body: "مرحبًا، زرتكم أمس الساعة 7 مساءً واشتريت قهوتين لكن ما انضاف إلا ختم واحد في البطاقة. ممكن تراجعون؟", at: 26 * H, read: true, replied: true, opened: true },
-    { i: 0, dir: "out", subject: "رد: ختم لم يُضف", body: `أهلا ${first(c(0)?.name ?? "")}، راجعنا العملية وأضفنا الختم الناقص لبطاقتك. شكرًا لتنبيهنا ونعتذر عن الإزعاج ☕`, at: 24 * H, opened: true },
-    { i: 1, dir: "in", subject: "سؤال عن المكافأة", body: "السلام عليكم، هل أقدر أستخدم مكافأة القهوة المجانية على مشروب مثلج أو بس القهوة الساخنة؟", at: 5 * H, starred: true },
-    { i: 2, dir: "in", subject: "شكر", body: "حبيت أشكر الباريستا في فرع العليا، تعامل راقي جدًا والقهوة كانت ممتازة 👌", at: 2 * D, read: true, starred: true, opened: true },
-    { i: 3, dir: "in", subject: "البطاقة لا تظهر في الجوال", body: "حملت البطاقة من الرابط لكن ما ظهرت في المحفظة. جوالي أندرويد، وش الحل؟", at: 50 * 60e3 },
-    { i: 4, dir: "in", subject: "اقتراح", body: "ياليت تضيفون خيار حليب الشوفان، وكذلك لو فيه ساعات سعيدة الصباح بيكون رائع.", at: 4 * D, read: true, opened: true, replied: true },
-    { i: 4, dir: "out", subject: "رد: اقتراح", body: "شكرًا على اقتراحك الجميل! حليب الشوفان متوفر من الأسبوع القادم إن شاء الله، وسنعلن عن عروض الصباح قريبًا.", at: 4 * D - 3 * H },
-    { i: 5, dir: "in", subject: "حجز طاولة لمجموعة", body: "هل يمكن حجز طاولة لـ 8 أشخاص يوم الخميس الساعة 9 مساءً؟", at: 9 * H },
-  ];
-  for (const x of inbox) {
-    const cu = c(x.i);
-    await db.inboxMessage.create({
-      data: {
-        merchantId, customerId: cu?.id ?? null, direction: x.dir, subject: x.subject, body: x.body, createdAt: ago(x.at),
-        read: x.dir === "out" ? true : !!x.read, starred: !!x.starred, replied: !!x.replied, opened: !!x.opened,
-      },
-    });
-  }
-
   /* ---------- outbox log (what the sends above would have delivered) ---------- */
   const logs: { channel: string; to: string; subject: string; body: string; source: string; at: number }[] = [];
   for (const cu of ordered.slice(0, 3)) {
@@ -119,8 +89,6 @@ const seed: AreaSeed = async ({ db, now, merchantId, stampCardId, cashCardId, cu
   for (const cu of ordered.slice(0, 2)) {
     logs.push({ channel: "push", to: `${cu.name} · ${cu.phone}`, subject: "إشعار يدوي", body: `شكرًا لأنك من روّادنا الدائمين يا ${first(cu.name)} 🌟 ختم إضافي بانتظارك هذا الأسبوع.`, source: `push:${p2.id}`, at: 2 * D });
   }
-  if (c(0)) logs.push({ channel: "email", to: c(0).email || c(0).phone, subject: "رد: ختم لم يُضف", body: inbox[1].body, source: "inbox:seed", at: 24 * H });
-  if (c(1)) logs.push({ channel: "sms", to: c(1).phone, subject: "حملة: عرض اليوم الوطني", body: "عيد وطني سعيد 🇸🇦 خصم 25% على كل المشروبات حتى نهاية الأسبوع في الرُّكن.", source: "campaign:seed", at: 20 * D });
   for (const l of logs) {
     await db.outboxLog.create({ data: { merchantId, channel: l.channel, to: l.to, subject: l.subject, body: l.body, source: l.source, status: "logged", createdAt: ago(l.at) } });
   }

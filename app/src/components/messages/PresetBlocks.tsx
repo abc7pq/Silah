@@ -78,7 +78,7 @@ function Block({ def, init, cardId, warn, locked = false }: { def: PresetDef; in
           aria-checked={enabled}
           aria-label={`تفعيل ${def.title}`}
           disabled={pending}
-          title={locked && !enabled ? "التفعيل يحتاج إلى ترقية الباقة" : undefined}
+          title={locked && !enabled ? "التفعيل يحتاج إلى اشتراك ساري" : undefined}
           onClick={() => {
             setEnabled(!enabled);
             save(!enabled);
@@ -104,7 +104,7 @@ function Block({ def, init, cardId, warn, locked = false }: { def: PresetDef; in
         <span className="flex-1" />
         {dirty && <span className="pb-2.5 text-[11px] text-amber-800">تغييرات غير محفوظة</span>}
         <button type="button" className="btn" disabled={pending} onClick={() => save(enabled)}>
-          {pending ? "جاري الحفظ…" : locked ? "حفظ النص · يعمل بعد الترقية" : "حفظ"}
+          {pending ? "جاري الحفظ…" : locked ? "حفظ النص · يعمل بعد الاشتراك" : "حفظ"}
         </button>
       </div>
       <Notice res={res} onClose={() => setRes(null)} />

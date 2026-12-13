@@ -4,7 +4,6 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import { db, deleteCreated, PASSWORD, signUp, stampCardWithCustomer, uniqueEmail } from "./scanner-helpers";
 import { deniedMessage, PERMISSIONS } from "../../src/lib/permissions";
-import { lockedMessage } from "../../src/config/plans";
 
 test.describe.configure({ mode: "serial" });
 test.afterAll(async () => {
@@ -60,24 +59,23 @@ test("Business: the manager modal saves four permissions and the list shows the 
   expect((await db.manager.findUniqueOrThrow({ where: { email } })).permissions).toBe("");
 });
 
-test("Start plan: permissions are shown locked and every manager keeps every permission", async ({ page }) => {
-  const m = await owner(page.request, "perm-start");
-  await db.merchant.update({ where: { id: m.id }, data: { plan: "start", trial: false } });
+test("one plan (round 20): a paid account with an old plan id sets permissions per staff member, nothing is locked", async ({ page }) => {
+  const m = await owner(page.request, "perm-paid");
+  await db.merchant.update({ where: { id: m.id }, data: { plan: "start", trial: false, paidUntil: new Date(Date.now() + 30 * 864e5) } });
   const email = uniqueEmail("mgr");
   await db.manager.create({ data: { merchantId: m.id, name: "خالد", email, phone: "0500000000", passwordHash: await bcrypt.hash(PASSWORD, 10), permissions: JSON.stringify(["earn"]) } });
   await page.goto("/dashboard/managers");
-  await expect(page.getByTestId("mgr-perms-summary").first()).toHaveText("كل الصلاحيات");
+  await expect(page.getByTestId("mgr-perms-summary").first()).not.toHaveText("كل الصلاحيات");
   await page.getByRole("button", { name: "تعديل خالد" }).click();
   const box = page.getByRole("dialog").getByTestId("mgr-permissions");
-  await expect(box.getByTestId("plan-lock-staff_roles")).toContainText(lockedMessage("staff_roles"));
-  await expect(box.locator('[data-perm="redeem"]')).toBeDisabled();
-  await expect(box.locator('[data-perm="redeem"]')).toBeChecked();
-  // the scanner ignores the stored list on this plan: name search works for the manager
-  const c = await customer(page.request);
+  await expect(box.locator("[data-testid^='plan-lock-']")).toHaveCount(0);
+  await expect(box.locator('[data-perm="redeem"]')).toBeEnabled();
+  await expect(box.locator('[data-perm="redeem"]')).not.toBeChecked();
+  // the scanner applies the stored list: no name search without «customers»
+  await customer(page.request);
   expect((await page.request.post("/api/scanner/login", { data: { email, password: PASSWORD } })).ok()).toBeTruthy();
   const l = await (await page.request.post("/api/scanner/lookup", { data: { q: "سارة" } })).json();
-  expect(l.cards.map((x: { id: string }) => x.id)).toContain(c.ccId);
-  expect(l.cards[0].phone).not.toContain("•");
+  expect(l.cards).toHaveLength(0);
 });
 
 test("Business: a manager with «earn» only — scanner API enforcement", async ({ page }) => {

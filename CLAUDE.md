@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 19**, phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 20**, one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, built 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -136,6 +136,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
     reset from `/admin/merchants/{id}`. Staff scanner logins are unchanged; an owner with 2FA cannot use the scanner
     login with a password alone.
 - **Real vs stub:**
+  - **Plan:** one plan since round 20, «الباقة الكاملة», every feature, 69.99 SAR a month or 499.99 a year, final price
+    (`src/config/plans.ts`). Nothing on the site mentions tax (owner).
   - Real: push, scheduler, wallets; since 2026-12-13 also account e-mail (SendGrid: confirmation link, password reset,
     staff invite) and SMS codes (Twilio Verify: phone confirmation, two-step sign-in). Nothing is e-mailed or texted to
     customers.
@@ -261,6 +263,9 @@ After a deploy, check:
   `console.twilio.com/us1/develop/verify/services`. SendGrid now calls restricted keys "Custom Access".
 - A new API secret is shown once. Create it in the browser, leave that page open, and let the owner paste it into the
   key script; never read it into chat. Both providers' sign-ins expire; the owner signs in, Claude never types passwords.
+- **Blank secrets with `VAR=` (empty), never `unset`,** on the :3101 test server: Next loads `.env.local` at start and
+  fills in every undefined variable, so an unset key comes back. On 2026-12-13 a round 20 test run with `unset` used
+  the real SendGrid key (sign-up e-mails to `@silah.test`, which cannot be delivered) and the owner's Telegram bot.
 - Testing a web-card join in the user's real Chrome raises a real notification prompt. Issue the card with a `fetch`
   to `/api/issue/{slug}` instead, or test the join in the local browser pane (it refuses permission by itself).
 
@@ -303,8 +308,11 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
    رسالة إهداء» · «يُخصم من الرصيد مع كل شراء». Server tests 7/7.
 
 **Next (the owner's call; nothing in progress)**
-- **The one-plan plan (`docs/PLAN-2026-12-ONE-PLAN.md`) waits for the owner's approval** (§6 there lists 7 decisions with
-  recommendations). When approved it becomes round 20; the migration and the deploy each need the owner's yes.
+- **Round 20 (one plan, 69.99 / 499.99, every feature, no «قريبًا») is BUILT and tested (e2e 92/0/2), not deployed yet**
+  (`docs/rounds/CHANGES-ROUND20.md`). The owner approved the plan; the deploy needs their word. `deploy.sh` applies
+  migration `20261213180000_one_plan` (plan ids → `full`, drops 5 empty tables). Right after, a second deploy with
+  `20261213181000_drop_api_key` (`ALTER TABLE "Merchant" DROP COLUMN "apiKey";`) removes the empty column (two steps
+  so the running build never misses a column). Then run the Supabase advisors and the after-deploy checks.
 - The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
   wait for confirmation (the live landing cards are fine). Fix: `/admin/merchants/{id}` → «تأكيده يدويًا» (the owner,
   or Claude with their yes).

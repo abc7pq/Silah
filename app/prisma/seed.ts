@@ -30,10 +30,9 @@ async function main() {
       businessType: "مقهى",
       phone: "+966500000000",
       onboarded: true,
-      plan: "business",
+      plan: "full",
       trial: true,
       trialEndsAt: new Date(now.getTime() + TRIAL_DAYS * 864e5),
-      apiKey: "sk_" + randomBytes(12).toString("hex"),
     },
   });
 
@@ -192,7 +191,7 @@ async function main() {
       name: "Showcase",
       companyName: "صِلة — عرض تجريبي",
       onboarded: true,
-      plan: "business",
+      plan: "full",
       trial: false,
     },
   });

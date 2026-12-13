@@ -2,15 +2,17 @@
 
 /**
  * Server actions shared by the cards › promotions page and the settings pages.
- * Every other area has its own actions module next to its page (customers/, managers/, locations/, messages/,
- * settings/actions.ts for webhooks). Keep this file to what those pages import: an exported "use server"
+ * Every other area has its own actions module next to its page (customers/, managers/, locations/, messages/). Keep this file to what those pages import: an exported "use server"
  * function is a callable endpoint even when no page uses it, so unused actions are removed, not kept.
  */
 import { revalidatePath } from "next/cache";
 import { passwordProblem } from "@/lib/passwordPolicy";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { after } from "next/server";
 import { requireMerchant, hashPassword, verifyPassword, refreshMerchantSession } from "@/lib/auth";
+import { notifyOwner } from "@/lib/notifyOwner";
+import { jsonObject } from "@/lib/jsonObject";
 import { storedPhone } from "@/lib/phone";
 import { cleanBusinessType } from "@/config/cardTypes";
 
@@ -64,6 +66,21 @@ export async function signOutOtherDevices() {
   const u = await db.merchant.update({ where: { id: m.id }, data: { sessionVersion: { increment: 1 }, twoFactorVersion: { increment: 1 } }, select: { sessionVersion: true } });
   await refreshMerchantSession(m.id, u.sessionVersion);
   redirect("/dashboard/settings/personal?signedOut=1");
+}
+
+/**
+ * «اطلب حذف حسابي» (round 20, replaces the «قريبًا» note): records the request on the merchant (settings.deleteRequestedAt)
+ * and alerts the platform owner, who confirms with the merchant and deletes the account from /admin. Once a day at most.
+ */
+export async function requestAccountDeletion() {
+  const m = await requireMerchant();
+  const settings = jsonObject(m.settings);
+  const last = Date.parse(String(settings.deleteRequestedAt ?? ""));
+  if (!(Number.isFinite(last) && Date.now() - last < 864e5)) {
+    await db.merchant.update({ where: { id: m.id }, data: { settings: JSON.stringify({ ...settings, deleteRequestedAt: new Date().toISOString() }) } });
+    after(() => notifyOwner(`🗑️ طلب حذف حساب\n${m.companyName || m.name} (${m.email})\nتواصل معه للتأكد، ثم احذف الحساب من /admin/merchants/${m.id}`));
+  }
+  redirect("/dashboard/settings/personal?deleteRequested=1");
 }
 
 export async function savePersonal(fd: FormData) {

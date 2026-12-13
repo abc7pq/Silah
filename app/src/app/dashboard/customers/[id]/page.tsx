@@ -36,7 +36,7 @@ const KIND: Record<string, string> = {
   adjust: "تعديل يدوي",
   referral: "مكافأة إحالة",
 };
-const DEVICE: Record<string, string> = { scanner: "الماسح", kiosk: "الكشك", dashboard: "لوحة التحكم", api: "API", customer: "العميل" };
+const DEVICE: Record<string, string> = { scanner: "الماسح", kiosk: "الكشك", dashboard: "لوحة التحكم", customer: "العميل" };
 const VIA: Record<string, string> = { apple: "Apple Wallet", google: "Google Wallet", pwa: "تطبيق ويب" };
 const TABS = [
   ["profile", "الملف"],

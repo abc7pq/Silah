@@ -7,9 +7,10 @@ import { queueWalletSync, syncWallets } from "./wallet/sync";
  * Outbox: every customer-facing send is written to OutboxLog (visible in the dashboard) and echoed to the console.
  * - push: REALLY delivered via Web Push (VAPID) to the devices that opted in on /app/{serial}/push; the log row records
  *   the outcome: "sent" | "no_subscription" | "failed" | "scheduled" (a scheduled manual push, sent later by the scheduler).
- * - email / SMS / HTTP / Meta: log-only (status "logged"), never delivered.
+ * - email / SMS: real account e-mail and SMS codes go through lib/email.ts and lib/sms.ts (rounds 18–19), which log
+ *   their own rows; a row written here for these channels is log-only (status "logged"), never delivered.
  */
-export type OutboxChannel = "email" | "sms" | "http" | "push" | "meta";
+export type OutboxChannel = "email" | "sms" | "push";
 export type PushStatus = "sent" | "no_subscription" | "failed" | "scheduled" | "logged";
 
 const SERIAL_RE = /\b(\d{6}-\d{3}-\d{3})\b/g;

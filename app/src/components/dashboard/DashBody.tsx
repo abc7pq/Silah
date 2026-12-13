@@ -121,11 +121,11 @@ export async function DashBody({
     const k = v % 100;
     return v === 2 ? "ريالين" : k >= 3 && k <= 10 ? "ريالات" : k >= 11 ? "ريالا" : "ريال";
   })();
-  const investLabel = f.onTrial ? "الاستثمار المتوقع بعد التجربة" : `الاستثمار (باقة ${f.planName})`;
+  const investLabel = f.onTrial ? "الاستثمار المتوقع بعد التجربة" : "الاستثمار (الاشتراك)";
   const investHint = f.onTrial
-    ? `أنت في التجربة المجانية${f.trialEndsAt ? ` حتى ${dmy(f.trialEndsAt)}` : ""} ولا تدفع شيئًا الآن. نحسب العائد على سعر باقة ${f.planName} (${fmtSar(f.planPrice)} ر.س شهريًا) لطول الفترة، لتعرف ما ستجنيه بعد التجربة.`
-    : `${fmtSar(f.planPrice)} ر.س شهريًا (باقة ${f.planName}) محسوبة على طول الفترة`;
-  const roiHint = `إيرادات الولاء (العملاء العائدون + الإحالات) ÷ ${f.onTrial ? "سعر الباقة المتوقع بعد التجربة" : "تكلفة الاشتراك"} للفترة نفسها`;
+    ? `أنت في التجربة المجانية${f.trialEndsAt ? ` حتى ${dmy(f.trialEndsAt)}` : ""} ولا تدفع شيئًا الآن. نحسب العائد على سعر الاشتراك الشهري (${fmtSar(f.planPrice)} ر.س) لطول الفترة، لتعرف ما ستجنيه بعد التجربة.`
+    : `${fmtSar(f.planPrice)} ر.س شهريًا (الاشتراك الشهري) محسوبة على طول الفترة`;
+  const roiHint = `إيرادات الولاء (العملاء العائدون + الإحالات) ÷ ${f.onTrial ? "سعر الاشتراك المتوقع بعد التجربة" : "تكلفة الاشتراك"} للفترة نفسها`;
   const labels = s.chart.map((c) => c.label);
   const tips = s.chart.map((c) => c.full);
 
@@ -155,8 +155,8 @@ export async function DashBody({
           {f.loyalty > 0 ? (
             f.onTrial ? (
               <>
-                بحسب نتائج هذه الفترة، كل ريال ستدفعه في باقة {f.planName} بعد التجربة يعود عليك بـ <bdi className="en font-semibold">{roiNum}</bdi> {riyal} من العملاء العائدين والإحالات.
-                <span className="block text-xs text-ok">أنت الآن في التجربة المجانية{f.trialEndsAt ? ` حتى ${dmy(f.trialEndsAt)}` : ""} ولا تدفع شيئًا؛ نحسب العائد على سعر الباقة ({fmtSar(f.planPrice)} ر.س شهريًا).</span>
+                بحسب نتائج هذه الفترة، كل ريال ستدفعه في الاشتراك بعد التجربة يعود عليك بـ <bdi className="en font-semibold">{roiNum}</bdi> {riyal} من العملاء العائدين والإحالات.
+                <span className="block text-xs text-ok">أنت الآن في التجربة المجانية{f.trialEndsAt ? ` حتى ${dmy(f.trialEndsAt)}` : ""} ولا تدفع شيئًا؛ نحسب العائد على سعر الاشتراك ({fmtSar(f.planPrice)} ر.س شهريًا).</span>
               </>
             ) : (
               <>كل ريال تستثمره في صِلة يعود عليك بـ <bdi className="en font-semibold">{roiNum}</bdi> {riyal} من العملاء العائدين والإحالات خلال هذه الفترة.</>

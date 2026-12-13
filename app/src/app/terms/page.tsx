@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDoc } from "../privacy/LegalDoc";
 import { POLICY_VERSION } from "@/lib/consent";
-import { CURRENCY, PRICES_ARE_PLACEHOLDER, TRIAL_DAYS, TRIAL_PLAN, getPlan } from "@/config/plans";
+import { CURRENCY, PLAN, TRIAL_DAYS, fmtPrice } from "@/config/plans";
+import { GRACE_DAYS, daysText } from "@/lib/access";
 
 export const metadata: Metadata = { title: "شروط الاستخدام", alternates: { canonical: "/terms" } };
 
 /*
- * Approved by the owner 2026-12-08 (version 2026-12-08). Written for the Saudi context (PDPL, e-commerce and
+ * Approved by the owner 2026-12-08 (version 2026-12-08); §5–§6 rewritten for the one plan (round 20, owner 2026-12-13:
+ * one final price, nothing added on top, manual subscriptions, fair use). Written for the Saudi context (PDPL, e-commerce and
  * consumer-protection rules, Saudi courts). It names no legal entity, CR number or address yet: those come from
  * src/config/contact.ts once the owner has them.
  * The version shown is POLICY_VERSION, the same value sign-up stores in Merchant.termsVersion.
@@ -15,7 +17,7 @@ export const metadata: Metadata = { title: "شروط الاستخدام", altern
 const contact = <Link href="/#contact" className="text-info underline">صفحة التواصل</Link>;
 
 export default function Terms() {
-  const trialPlan = getPlan(TRIAL_PLAN).name;
+  const grace = daysText(GRACE_DAYS);
   return (
     <LegalDoc
       title="شروط الاستخدام"
@@ -57,19 +59,19 @@ export default function Terms() {
         {
           h: "5. التجربة المجانية",
           list: [
-            `تبدأ الحسابات الجديدة بتجربة مجانية مدتها ${TRIAL_DAYS} يومًا على باقة ${trialPlan}، بدون بطاقة ائتمان.`,
-            "للاشتراك ترسل طلبًا من لوحة التحكم (الإعدادات ← الباقة والاشتراك)، فنتواصل معك لإكماله. لا يُخصم أي مبلغ دون موافقتك الصريحة.",
-            "إذا انتهت التجربة دون اشتراك يبقى الحساب يعمل 3 أيام مهلة، ثم تتوقف لوحة التحكم والماسح والإشعارات إلى أن تشترك. تبقى البطاقات التي لدى عملائك في محافظهم، وتبقى بياناتك محفوظة وفق البند 11.",
+            `تبدأ الحسابات الجديدة بتجربة مجانية مدتها ${TRIAL_DAYS} يومًا بكل المزايا، بدون بطاقة ائتمان.`,
+            "للاشتراك ترسل طلبًا من لوحة التحكم (الإعدادات ← الاشتراك)، فنتواصل معك لإكماله. لا يُخصم أي مبلغ دون موافقتك الصريحة.",
+            `إذا انتهت التجربة دون اشتراك يبقى الحساب يعمل ${grace} مهلة، ثم تتوقف لوحة التحكم والماسح والإشعارات إلى أن تشترك. تبقى البطاقات التي لدى عملائك في محافظهم، وتبقى بياناتك محفوظة وفق البند 11.`,
           ],
         },
         {
-          h: "6. الباقات والأسعار والدفع",
+          h: "6. الاشتراك والسعر والدفع",
           list: [
-            `الأسعار بالريال السعودي (${CURRENCY}) كما تظهر في صفحة الأسعار وقت الاشتراك، وتُضاف إليها ضريبة القيمة المضافة حسب النظام.`,
-            ...(PRICES_ARE_PLACEHOLDER ? ["الأسعار المعروضة حاليًا مبدئية، وتُعتمد الأسعار النهائية قبل أول فاتورة، ونبلغك بها مسبقًا."] : []),
-            "يُدفع الاشتراك مقدمًا عن المدة المتفق عليها، ويُفعَّل الحساب بعد الدفع. لا يتجدد الاشتراك تلقائيًا: ننبهك قبل نهايته لتجدده، وتنطبق مهلة الأيام الثلاثة نفسها بعد نهايته.",
-            "تصلك فاتورة ضريبية إلكترونية عن كل دفعة.",
-            "إذا تغيّر سعر باقتك أبلغناك قبل 30 يومًا على الأقل من سريانه، ولك أن تلغي قبل ذلك.",
+            `لصِلة باقة واحدة تشمل كل المزايا: ${fmtPrice(PLAN.priceMonthly)} ${CURRENCY} للشهر، أو ${fmtPrice(PLAN.priceYearly)} ${CURRENCY} للسنة. السعر المعلن نهائي ولا يُضاف إليه شيء.`,
+            `يُدفع الاشتراك مقدمًا عن المدة المتفق عليها، ويُفعَّل الحساب بعد الدفع. لا يتجدد الاشتراك تلقائيًا: ننبهك قبل نهايته لتجدده، وتنطبق مهلة ${grace} نفسها بعد نهايته.`,
+            "«بلا حدود» تعني الاستخدام المعتاد لنشاط تجاري. للسلاسل الكبيرة أو الاستخدام غير المعتاد نتفق معك مباشرة.",
+            "تصلك فاتورة عن كل دفعة.",
+            "إذا تغيّر السعر أبلغناك قبل 30 يومًا على الأقل من سريانه، ولك أن تلغي قبل ذلك.",
           ],
         },
         {
@@ -95,7 +97,7 @@ export default function Terms() {
             "إرسال رسائل تسويقية إلى عميل لم يوافق عليها، أو الاستمرار بعد أن يوقفها.",
             "محتوى مخالف للأنظمة أو للآداب العامة، أو مضلل، أو ينتحل صفة جهة أخرى أو علامتها التجارية.",
             "جمع بيانات لا يحتاجها برنامج الولاء، أو استخدام بيانات العملاء لغرض لم يوافقوا عليه.",
-            "محاولة الوصول إلى حسابات أو بيانات تجار آخرين، أو تجاوز حدود الباقة أو أنظمة الحماية، أو تعطيل الخدمة.",
+            "محاولة الوصول إلى حسابات أو بيانات تجار آخرين، أو تجاوز أنظمة الحماية أو حدود الاستخدام العادل، أو تعطيل الخدمة.",
             "نسخ المنصة أو إعادة بيعها أو استخراج شيفرتها المصدرية.",
           ],
         },

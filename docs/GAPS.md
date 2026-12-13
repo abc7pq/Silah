@@ -98,7 +98,7 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 ## 08 Settings (`08-settings-plan.jpg`, `08-settings-rfm.jpg`, `08-settings-services.jpg`)
 | Gap | Plan | Status |
 | --- | --- | --- |
-| Payments / Buy | 🟡 No online payments by design (round 13): subscribe request → owner activates with a code or on `/admin` | 🟡 |
+| Payments / Buy | 🟡 No online payments by design (round 13): subscribe request (a month or a year, one plan since round 20) → owner activates with a code or on `/admin` | 🟡 |
 | Services connect cards | Removed in round 16 (only flipped a flag) | ➖ |
 | RFM 9 segments editor | Already in v1 | ✅ |
 

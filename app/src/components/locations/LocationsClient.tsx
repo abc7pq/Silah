@@ -167,7 +167,7 @@ function GeoPreview({ brand, text }: { brand: string; text: string }) {
   );
 }
 
-export function LocationsClient({ rows, cards, limit, limitMsg, planName, brand }: { rows: LocRow[]; cards: CardOpt[]; limit: number; limitMsg: string; planName: string; brand: string }) {
+export function LocationsClient({ rows, cards, limit, limitMsg, brand }: { rows: LocRow[]; cards: CardOpt[]; limit: number; limitMsg: string; brand: string }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -206,7 +206,7 @@ export function LocationsClient({ rows, cards, limit, limitMsg, planName, brand 
         {confirmNode}
         <h1 className="h1 flex flex-wrap items-center gap-2">المواقع <span className="bd bd-bl">إشعار جغرافي حسب نطاق كل موقع</span></h1>
         <p className="sub text-sm">
-          باقتك ({planName}) تتيح <b>{limit === 1 ? "موقعًا واحدًا" : `${limit} ${limit <= 10 ? "مواقع" : "موقعًا"}`}</b>، والمستخدم منها: {rows.length}. ضمن نطاق الموقع يرى العميل رسالتك على شاشة القفل.
+          أضف ما تحتاج من المواقع، بلا حدود (المستخدم: {rows.length}). ضمن نطاق الموقع يرى العميل رسالتك على شاشة القفل، وتحمل كل بطاقة في المحفظة أول 10 مواقع.
         </p>
         <hr className="my-4 border-line" />
         {err && <p className="mb-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{err}</p>}
@@ -225,7 +225,7 @@ export function LocationsClient({ rows, cards, limit, limitMsg, planName, brand 
             >
               <Icon name="plus" size={16} /> إضافة موقع
             </button>
-            {full && <p className="mt-1.5 text-center text-xs text-mut">وصلت إلى الحد الأقصى للمواقع في باقتك.</p>}
+            {full && <p className="mt-1.5 text-center text-xs text-mut">{limitMsg}</p>}
           </>
         )}
         {adding && <LocationForm initial={EMPTY} cards={cards} brand={brand} onDone={done} onCancel={() => setAdding(false)} onPreview={setPreview} />}

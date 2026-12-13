@@ -12,8 +12,8 @@ export function LockGlyph({ size = 16, className = "" }: { size?: number; classN
 }
 
 /**
- * Locked state for a feature the merchant's plan does not include: lock, the Arabic upgrade prompt naming the plan
- * that unlocks it, and «ترقية الباقة» to the plan page. Pure: usable from server and client components.
+ * Locked state of a feature (since round 20 only a locked account meets it: the one plan includes everything): lock,
+ * the Arabic message and «اشترك الآن» to the subscription page. Pure: usable from server and client components.
  */
 export function PlanLock({ feature, className = "", children, message }: { feature: FeatureKey; className?: string; children?: React.ReactNode; message?: string }) {
   return (
@@ -25,7 +25,7 @@ export function PlanLock({ feature, className = "", children, message }: { featu
         <p>{message ?? lockedMessage(feature)}</p>
         {children}
         <Link href="/dashboard/settings" className="mt-1 inline-flex min-h-9 items-center gap-1 font-semibold text-navy underline underline-offset-2 max-md:min-h-11">
-          ترقية الباقة
+          اشترك الآن
         </Link>
       </div>
     </div>

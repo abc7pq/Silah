@@ -35,7 +35,7 @@ const SECTIONS: { prefix: string; icon: string; tabs: [string, string][]; help?:
     prefix: "/dashboard/settings",
     icon: "gear",
     tabs: [
-      ["الباقة", "/dashboard/settings"],
+      ["الاشتراك", "/dashboard/settings"],
       ["الإعدادات الشخصية", "/dashboard/settings/personal"],
       ["المحافظ الرقمية", "/dashboard/settings/wallets"],
       ["شرائح العملاء", "/dashboard/settings/rfm"],
@@ -232,7 +232,7 @@ export function SubBar() {
 export type TopCard = { id: string; name: string; status: string };
 export type TopEvent = { id: string; kind: "customer" | "redeem" | "feedback"; text: string; sub: string; at: string; href: string };
 
-type Menu = null | "account" | "cards" | "bell" | "info" | "lang" | "profile";
+type Menu = null | "account" | "cards" | "bell" | "info" | "profile";
 
 /* "last seen" timestamp for the bell badge, kept in localStorage and read through an external store
    so the server render (nothing unread) and the client agree without a setState-in-effect. */
@@ -345,7 +345,7 @@ export function TopBar({
                 <span className="en block text-xs text-mut">{email}</span>
                 <span className="bd bd-am mt-1.5">{planName}{trialDays !== null ? ` · المتبقي من التجربة: ${daysLeft(trialDays)}` : ""}</span>
               </div>
-              <Link href="/dashboard/settings" className="block px-4 py-2.5 hover:bg-canvas">الإعدادات والباقة</Link>
+              <Link href="/dashboard/settings" className="block px-4 py-2.5 hover:bg-canvas">الإعدادات والاشتراك</Link>
               <Link href="/dashboard/settings/personal" className="block px-4 py-2.5 hover:bg-canvas">بيانات الشركة</Link>
               <Link href="/dashboard/locations" className="block px-4 py-2.5 hover:bg-canvas">المواقع والفروع</Link>
             </div>
@@ -441,12 +441,6 @@ export function TopBar({
           )}
         </div>
 
-        {/* language */}
-        <div className="relative hidden sm:block">
-          <button onClick={() => toggle("lang")} className={`${circle} text-[11px] font-semibold`} aria-label="اللغة: AR (العربية)" aria-expanded={menu === "lang"}><span className={ring}><span className="en">AR</span></span></button>
-          {menu === "lang" && <LangMenu className={`${pop} end-0 w-52`} />}
-        </div>
-
         {/* profile */}
         <div className="relative">
           <button onClick={() => toggle("profile")} className={circle} aria-label="الحساب" aria-expanded={menu === "profile"} title={initials}>
@@ -476,7 +470,6 @@ export function TopBar({
                 <div className="border-t border-line bg-canvas px-4 py-1.5 text-[11px] font-semibold text-mut">المساعدة</div>
                 <button onClick={() => { setMenu(null); window.dispatchEvent(new Event(TOUR_EVENT)); }} className="block w-full px-4 py-2.5 text-start hover:bg-canvas">الجولة التعريفية</button>
                 <a href="/#faq" target="_blank" className="block px-4 py-2.5 hover:bg-canvas">الأسئلة الشائعة</a>
-                <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-xs"><span>اللغة: العربية</span><span className="text-mut">English قريبًا</span></div>
               </div>
               <form action="/api/auth/logout" method="post" className="border-t border-line">
                 <button className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-bad hover:bg-canvas"><Icon name="logout" size={15} />تسجيل الخروج</button>
@@ -486,19 +479,6 @@ export function TopBar({
         </div>
       </div>
     </header>
-  );
-}
-
-function LangMenu({ className }: { className: string }) {
-  return (
-    <div className={className}>
-      <div className="flex items-center justify-between px-4 py-2.5 font-semibold text-navy">العربية <Icon name="check" size={15} /></div>
-      <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-mut" aria-disabled="true">
-        <span className="en">English</span>
-        <span className="bd bd-gr">قريبًا</span>
-      </div>
-      <p className="border-t border-line bg-canvas px-4 py-2 text-[11px] text-mut">الواجهة الإنجليزية قيد الترجمة وستتوفر قريبًا.</p>
-    </div>
   );
 }
 

@@ -67,7 +67,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
       />
       {strip && (
         <Link href="/dashboard/settings" className={`block px-4 py-2 text-center text-[13px] font-semibold leading-relaxed ${strip.bad ? "bg-bad text-white" : "bg-amber text-navy"}`} data-testid="access-strip">
-          {strip.text} <span className="underline">الباقة والاشتراك</span>
+          {strip.text} <span className="underline">الاشتراك</span>
         </Link>
       )}
       {mustConfirmEmail(m) && <ConfirmEmailStrip email={m.email} />}

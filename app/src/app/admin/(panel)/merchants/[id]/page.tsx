@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { PLANS, getPlan } from "@/config/plans";
 import { effectivePlan } from "@/lib/limits";
 import { dt, merchantStatus, num, one } from "@/components/admin/fmt";
 import { Notice } from "@/components/admin/Pager";
 import { ResetLink } from "@/components/admin/ResetLink";
-import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, markEmailVerified, openAsMerchant, resetTwoFactor, setManagerPassword, setMerchantPassword, setPlan, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
+import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, markEmailVerified, openAsMerchant, resetTwoFactor, setManagerPassword, setMerchantPassword, deleteMerchant, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
 import { accessOf, fmtDateRiyadh, monthsText } from "@/lib/access";
 import { CodeMaker } from "@/components/admin/CodeMaker";
+import { jsonObject } from "@/lib/jsonObject";
 
 export const metadata: Metadata = { title: "تاجر" };
 
@@ -137,8 +137,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
       <section className="box mt-4" data-testid="admin-subscription">
         <h2 className="h2">الاشتراك</h2>
         <p className="sub">
-          {accText} · الباقة المطبَّقة الآن: {eff.name}
-          {!m.trial ? ` · باقة الاشتراك: ${getPlan(m.plan).name}` : ""}
+          {accText} · {eff.features.length ? "كل المزايا تعمل" : "الحساب متوقف"}
         </p>
         <div className="mt-3 grid gap-5 lg:grid-cols-2">
           <div>
@@ -146,12 +145,6 @@ export default async function MerchantPage({ params, searchParams }: { params: P
             <p className="sub !mt-0.5">تُضاف المدة إلى ما تبقى للتاجر (من التجربة أو الاشتراك الحالي). «بلا انتهاء» للحسابات الخاصة فقط.</p>
             <form action={activateMerchant} className="mt-2 flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={m.id} />
-              <div>
-                <label className="lb" htmlFor="ac-plan">الباقة</label>
-                <select id="ac-plan" name="plan" defaultValue={requests[0]?.plan ?? m.plan} className="inp">
-                  {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.nameEn})</option>)}
-                </select>
-              </div>
               <div>
                 <label className="lb" htmlFor="ac-months">المدة</label>
                 <select id="ac-months" name="months" defaultValue={String(requests[0]?.months ?? 12)} className="inp">
@@ -164,8 +157,8 @@ export default async function MerchantPage({ params, searchParams }: { params: P
           </div>
           <div>
             <h3 className="text-sm font-semibold text-navy">أو أرسل له رمز تفعيل</h3>
-            <p className="sub !mt-0.5">يُدخله التاجر في الإعدادات ← الباقة والاشتراك. يعمل على هذا الحساب فقط.</p>
-            <div className="mt-2"><CodeMaker merchantId={m.id} plan={requests[0]?.plan ?? m.plan} months={requests[0]?.months ?? 12} compact /></div>
+            <p className="sub !mt-0.5">يُدخله التاجر في الإعدادات ← الاشتراك. يعمل على هذا الحساب فقط.</p>
+            <div className="mt-2"><CodeMaker merchantId={m.id} months={requests[0]?.months ?? 12} compact /></div>
           </div>
         </div>
         <div className="mt-5 grid gap-4 border-t border-line pt-4 md:grid-cols-2">
@@ -188,16 +181,6 @@ export default async function MerchantPage({ params, searchParams }: { params: P
             </div>
           ) : (
             <>
-              <form action={setPlan} className="flex flex-wrap items-end gap-2">
-                <input type="hidden" name="id" value={m.id} />
-                <div>
-                  <label className="lb" htmlFor="pl">تغيير الباقة (يبقى تاريخ الانتهاء)</label>
-                  <select id="pl" name="plan" defaultValue={m.plan} className="inp">
-                    {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.nameEn})</option>)}
-                  </select>
-                </div>
-                <button className="btn btn-white">حفظ الباقة</button>
-              </form>
               {(acc.state === "paid" || acc.state === "grace") && (
                 <details>
                   <summary className="cursor-pointer text-sm text-bad">إنهاء الاشتراك الآن…</summary>
@@ -217,7 +200,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
             <ul className="mt-1 space-y-1 text-[13px]">
               {requests.map((r) => (
                 <li key={r.id}>
-                  <bdi className="en text-mut">{dt(r.createdAt)}</bdi> · باقة {getPlan(r.plan).name} · {monthsText(r.months)} · <span className="font-semibold">{REQ[r.status] ?? r.status}</span>
+                  <bdi className="en text-mut">{dt(r.createdAt)}</bdi> · {monthsText(r.months)} · <span className="font-semibold">{REQ[r.status] ?? r.status}</span>
                   {r.adminNote ? <span className="text-mut"> · {r.adminNote}</span> : null}
                 </li>
               ))}
@@ -266,6 +249,25 @@ export default async function MerchantPage({ params, searchParams }: { params: P
             </form>
           </details>
         )}
+      </section>
+
+      <section className="box mt-4" data-testid="admin-delete">
+        <h2 className="h2">حذف الحساب</h2>
+        {typeof jsonObject(m.settings).deleteRequestedAt === "string" && (
+          <p className="mt-1 rounded-lg bg-amber-soft px-3 py-2 text-sm text-navy">طلب التاجر حذف حسابه في {fmtDateRiyadh(new Date(String(jsonObject(m.settings).deleteRequestedAt)))}. تواصل معه للتأكد قبل الحذف.</p>
+        )}
+        <details className="mt-2">
+          <summary className="cursor-pointer text-sm text-bad">حذف هذا الحساب نهائيًا…</summary>
+          <p className="sub">يُحذف التاجر وكل ما يملكه: البطاقات والعملاء والعمليات والموظفون والمواقع، وتتوقف بطاقات عملائه في المحافظ. لا يمكن التراجع.</p>
+          <form action={deleteMerchant} className="mt-2 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="id" value={m.id} />
+            <div className="min-w-60 flex-1">
+              <label className="lb" htmlFor="del-confirm">اكتب بريد التاجر للتأكيد</label>
+              <input id="del-confirm" name="confirm" dir="ltr" autoComplete="off" required className="inp en" placeholder={m.email} />
+            </div>
+            <button className="btn btn-danger">احذف نهائيًا</button>
+          </form>
+        </details>
       </section>
 
       <section className="mt-6">

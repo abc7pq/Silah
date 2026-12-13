@@ -9,8 +9,8 @@ import type { Prisma } from "@prisma/client";
  * PDPL helpers for one customer's data: everything Silah holds about them (export = right of access) and the full
  * removal (right of erasure). Rows linked by a relation cascade from Customer in the database (cards → transactions,
  * Web Push subscriptions, Apple Wallet registrations, wallet sync logs; feedback; consent records). Rows that only
- * point at the customer by value (outbox log addressed to their phone / e-mail / card serial, inbox messages,
- * automation runs, per-customer push messages) are found here and removed with them.
+ * point at the customer by value (outbox log addressed to their phone / e-mail / card serial, per-customer push
+ * messages) are found here and removed with them.
  */
 
 type Who = { id: string; phone: string; email: string; cards: { code: string }[] };
@@ -64,10 +64,9 @@ export async function collectCustomerData(merchantId: string, customerId: string
     },
   });
   if (!c) return null;
-  const [consents, outbox, inbox, pushes] = await Promise.all([
+  const [consents, outbox, pushes] = await Promise.all([
     listConsents(merchantId, c.id),
     db.outboxLog.findMany({ where: outboxWhere(merchantId, [c]), orderBy: { createdAt: "asc" } }),
-    db.inboxMessage.findMany({ where: { merchantId, customerId: c.id }, orderBy: { createdAt: "asc" } }),
     db.pushMessage.findMany({ where: { merchantId, audience: `customer:${c.id}` }, orderBy: { createdAt: "asc" } }),
   ]);
   const [utmSource = "", utmMedium = "", utmCampaign = ""] = (c.utm || "").split("|");
@@ -147,7 +146,6 @@ export async function collectCustomerData(merchantId: string, customerId: string
     messages: {
       notifications: pushes.map((p) => ({ at: iso(p.createdAt), message: p.message, status: p.status, scheduledAt: iso(p.scheduledAt) })),
       sent: outbox.map((o) => ({ at: iso(o.createdAt), channel: o.channel, to: o.to, subject: o.subject, body: o.body, status: o.status })),
-      inbox: inbox.map((i) => ({ at: iso(i.createdAt), direction: i.direction, subject: i.subject, body: i.body })),
     },
   };
 }
@@ -183,20 +181,19 @@ export async function customerFootprint(merchantId: string, ids: string[]) {
   const list = await db.customer.findMany({ where: { merchantId, id: { in: ids } }, select: { id: true, phone: true, email: true, cards: { select: { id: true, code: true } } } });
   const ccIds = list.flatMap((c) => c.cards.map((x) => x.id));
   const cids = list.map((c) => c.id);
-  const [transactions, feedback, subscriptions, walletDevices, outbox, inbox, pushes, consents] = await Promise.all([
+  const [transactions, feedback, subscriptions, walletDevices, outbox, pushes, consents] = await Promise.all([
     db.transaction.count({ where: { customerCardId: { in: ccIds } } }),
     db.feedback.count({ where: { customerId: { in: cids } } }),
     db.pushSubscription.count({ where: { customerCardId: { in: ccIds } } }),
     db.appleDeviceRegistration.count({ where: { customerCardId: { in: ccIds } } }),
     list.length ? db.outboxLog.count({ where: outboxWhere(merchantId, list) }) : 0,
-    db.inboxMessage.count({ where: { merchantId, customerId: { in: cids } } }),
     db.pushMessage.count({ where: { merchantId, audience: { in: cids.map((id) => `customer:${id}`) } } }),
     // (wrapped: a dev server still running a Prisma client generated before the ConsentRecord model has no delegate)
     Promise.resolve()
       .then(() => db.consentRecord.count({ where: { merchantId, customerId: { in: cids } } }))
       .catch(() => 0),
   ]);
-  return { list, counts: { customers: list.length, cards: ccIds.length, transactions, feedback, consents, subscriptions, walletDevices, messages: outbox + inbox + pushes } };
+  return { list, counts: { customers: list.length, cards: ccIds.length, transactions, feedback, consents, subscriptions, walletDevices, messages: outbox + pushes } };
 }
 
 /**
@@ -217,8 +214,6 @@ export async function purgeCustomers(merchantId: string, ids: string[], via: str
     await db.$transaction([
       db.scheduledJob.deleteMany({ where: scheduledJobsOf(merchantId, cids, ccIds) }),
       db.outboxLog.deleteMany({ where: outboxWhere(merchantId, list) }),
-      db.inboxMessage.deleteMany({ where: { merchantId, customerId: { in: cids } } }),
-      db.automationRun.deleteMany({ where: { merchantId, customerId: { in: cids } } }),
       db.pushMessage.deleteMany({ where: { merchantId, audience: { in: cids.map((id) => `customer:${id}`) } } }),
       // cascades: cards → transactions, push subscriptions, Apple registrations, wallet logs; feedback; consent records
       db.customer.deleteMany({ where: { merchantId, id: { in: cids } } }),

@@ -79,7 +79,7 @@ export default async function Signups({ searchParams }: { searchParams: Promise<
   return (
     <>
       <h1 className="h1">التسجيلات والتجارب</h1>
-      <p className="sub">التجربة المجانية تمنح باقة الأعمال كاملة. «تنتهي خلال 3 أيام» مرتبة بالأقرب انتهاءً: وقت مناسب للاتصال.</p>
+      <p className="sub">التجربة المجانية تمنح كل المزايا. «تنتهي خلال 3 أيام» مرتبة بالأقرب انتهاءً: وقت مناسب للاتصال.</p>
 
       <section className="box mt-4">
         <div className="flex items-baseline justify-between">

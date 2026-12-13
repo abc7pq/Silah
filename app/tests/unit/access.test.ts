@@ -3,8 +3,8 @@
  *
  *   npx tsx --conditions=react-server tests/unit/access.test.ts
  */
-import { accessOf, addRiyadhMonths, extendPaidUntil, fmtDateRiyadh, formatCode, GRACE_DAYS, isLocked, LOCKED_PLAN, normalizeCode, planNow, priceFor } from "../../src/lib/access";
-import { getPlan } from "../../src/config/plans";
+import { accessOf, addRiyadhMonths, extendPaidUntil, fmtDateRiyadh, formatCode, GRACE_DAYS, isLocked, LOCKED_PLAN, normalizeCode, planNow, priceFor, REQUEST_MONTHS } from "../../src/lib/access";
+import { PLAN } from "../../src/config/plans";
 import { checkRequest } from "../../src/lib/subscriptions";
 
 let failed = 0;
@@ -38,11 +38,13 @@ check("subscription ended long ago → locked", isLocked(m({ trial: false, paidU
 check("paidUntil is ignored during a trial", accessOf(m({ trial: true, trialEndsAt: N + DAY, paidUntil: N - 99 * DAY }), N).state === "trial");
 
 // ---- plan in force ----
-check("trial → Business", planNow(m({ trial: true, trialEndsAt: N + DAY, plan: "start" }), N).id === "business");
-check("trial grace → still Business", planNow(m({ trial: true, trialEndsAt: N - DAY, plan: "start" }), N).id === "business");
-check("paid → the activated plan", planNow(m({ trial: false, paidUntil: N + DAY, plan: "grow" }), N).id === "grow");
-check("paid grace → the activated plan", planNow(m({ trial: false, paidUntil: N - DAY, plan: "grow" }), N).id === "grow");
+check("trial → the one plan (every feature)", planNow(m({ trial: true, trialEndsAt: N + DAY, plan: "start" }), N).id === "full" && planNow(m({ trial: true, trialEndsAt: N + DAY }), N).features.length === 8);
+check("trial grace → still every feature", planNow(m({ trial: true, trialEndsAt: N - DAY, plan: "start" }), N).id === "full");
+check("paid with an old plan id → the one plan", planNow(m({ trial: false, paidUntil: N + DAY, plan: "grow" }), N).id === "full");
+check("paid grace → the one plan", planNow(m({ trial: false, paidUntil: N - DAY, plan: "grow" }), N).id === "full");
 check("locked → no features, no limits", planNow(m({ trial: false, paidUntil: N - 9 * DAY, plan: "business" }), N) === LOCKED_PLAN && LOCKED_PLAN.features.length === 0 && LOCKED_PLAN.limits.cards === 0);
+check("price for a month / a year / two years", priceFor(PLAN, 1) === 69.99 && priceFor(PLAN, 12) === 499.99 && priceFor(PLAN, 24) === 999.98);
+check("a merchant asks for a month or a year", JSON.stringify(REQUEST_MONTHS) === "[1,12]");
 
 // ---- extending ----
 const ymd = (d: Date) => fmtDateRiyadh(d);
@@ -64,21 +66,15 @@ check("normalize: wrong length refused", normalizeCode("SLH-ABCD-EFG") === "" &&
 check("format", formatCode("ABCDEFGH") === "SLH-ABCD-EFGH");
 check("round trip", normalizeCode(formatCode("XY23ZW45")) === "XY23ZW45");
 
-// ---- request form ----
-const ok = checkRequest({ plan: "grow", months: 6, phone: "0551234567", contactTime: "مساءً (4–9)", note: "  فرعان  " });
-check("request: valid", ok.ok && ok.data.phone === "+966551234567" && ok.data.note === "فرعان", JSON.stringify(ok));
-const badPhone = checkRequest({ plan: "grow", months: 6, phone: "12345", contactTime: "", note: "" });
+// ---- request form (one plan since round 20: a month or a year) ----
+const ok = checkRequest({ plan: "grow", months: 12, phone: "0551234567", contactTime: "مساءً (4–9)", note: "  فرعان  " });
+check("request: valid, any plan id becomes the one plan", ok.ok && ok.data.plan === "full" && ok.data.phone === "+966551234567" && ok.data.note === "فرعان", JSON.stringify(ok));
+const badPhone = checkRequest({ plan: "full", months: 1, phone: "12345", contactTime: "", note: "" });
 check("request: bad phone names the field", !badPhone.ok && badPhone.field === "phone");
-const badMonths = checkRequest({ plan: "grow", months: 2, phone: "0551234567", contactTime: "", note: "" });
-check("request: only 3 / 6 / 12 months", !badMonths.ok && badMonths.field === "months");
-const badPlan = checkRequest({ plan: "gold", months: 3, phone: "0551234567", contactTime: "", note: "" });
-check("request: unknown plan", !badPlan.ok && badPlan.field === "plan");
-const oddTime = checkRequest({ plan: "start", months: 3, phone: "0551234567", contactTime: "<script>", note: "" });
+const badMonths = checkRequest({ plan: "full", months: 3, phone: "0551234567", contactTime: "", note: "" });
+check("request: only 1 or 12 months", !badMonths.ok && badMonths.field === "months");
+const oddTime = checkRequest({ plan: "full", months: 1, phone: "0551234567", contactTime: "<script>", note: "" });
 check("request: unknown contact time falls back", oddTime.ok && oddTime.data.contactTime === "أي وقت");
-
-// ---- prices ----
-check("price: 3 months at the monthly rate", priceFor(getPlan("start"), 3) === getPlan("start").priceMonthly * 3);
-check("price: 12 months at the yearly rate", priceFor(getPlan("grow"), 12) === getPlan("grow").priceYearly * 12);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

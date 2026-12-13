@@ -22,5 +22,5 @@ export default async function Locations() {
   ]);
   const plan = effectivePlan(m);
   const data: LocRow[] = rows.map((r) => ({ id: r.id, name: r.name, address: r.address, lat: r.lat, lng: r.lng, radius: r.radius, active: r.active, cardIds: parseIds(r.cardIds), message: r.message }));
-  return <LocationsClient rows={data} cards={cards} limit={plan.limits.locations} limitMsg={limitMessage("locations", plan)} planName={plan.name} brand={m.companyName} />;
+  return <LocationsClient rows={data} cards={cards} limit={plan.limits.locations} limitMsg={limitMessage("locations", plan)} brand={m.companyName} />;
 }

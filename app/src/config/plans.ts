@@ -1,145 +1,92 @@
-// Every plan price and limit lives here, in one place. SAR per month; prices final since 2026-12-08 (owner).
-// Change them here and the landing page, settings page, subscribe form and limit checks all follow.
+// Silah's price and plan, in one place (round 20, owner 2026-12-13): ONE plan with every feature, no limits shown,
+// 69.99 SAR a month or 499.99 SAR a year. The price is final (nothing is added on top). Change it here and the landing
+// page, the settings page, the subscribe form, /admin and the terms all follow.
 
-export type PlanId = "start" | "grow" | "business";
+export type PlanId = "full";
 
 export type Plan = {
   id: PlanId;
   name: string; // Arabic display name
   nameEn: string;
   tagline: string;
-  priceMonthly: number; // SAR / month, billed monthly
-  priceYearly: number; // SAR / month, billed yearly
+  priceMonthly: number; // SAR for one month
+  priceYearly: number; // SAR for one year (paid at once)
   limits: { cards: number; scanners: number; locations: number };
-  features: FeatureKey[]; // keys from FEATURE_LIST that are included
+  features: FeatureKey[];
 };
 
 export const CURRENCY = "ر.س";
-/** true shows the «سعر مبدئي» note next to every price (and a line in the terms). false since 2026-12-08: prices final. */
-export const PRICES_ARE_PLACEHOLDER = false;
-export const PLACEHOLDER_NOTE = "سعر مبدئي";
 export const TRIAL_DAYS = 14;
-/** Plan used during the free trial, so the merchant can try everything. */
-export const TRIAL_PLAN: PlanId = "business";
-
-export type FeatureKey = "unlimited_customers" | "unlimited_push" | "reviews" | "custom_fields" | "referral" | "auto_push" | "custom_push" | "api" | "staff_roles";
-
-/** Same order and split as the reference's ⊕/⊖ lists (Start → Grow → Business). */
-/** Shown beside a listed feature that is not ready yet (`soon: true`), so no plan promises what does not exist. */
-export const SOON_NOTE = "قريبًا";
-
-export const FEATURE_LIST: { key: FeatureKey; label: string; soon?: boolean }[] = [
-  { key: "unlimited_customers", label: "عملاء بلا حدود" },
-  { key: "unlimited_push", label: "إشعارات مجانية بلا حدود" },
-  { key: "reviews", label: "جمع التقييمات" },
-  { key: "custom_fields", label: "أسماء حقول مخصصة على البطاقة" },
-  { key: "referral", label: "برنامج الإحالة" },
-  { key: "auto_push", label: "4 إشعارات تلقائية جاهزة" },
-  { key: "custom_push", label: "منشئ الإشعارات التلقائية المخصصة" },
-  // the public API is not built yet (owner 2026-12-08: list it as «قريبًا» rather than drop it)
-  { key: "api", label: "واجهة API", soon: true },
-  { key: "staff_roles", label: "صلاحيات مخصصة لكل موظف" },
-];
-
-export const PLANS: Plan[] = [
-  {
-    id: "start",
-    name: "البداية",
-    nameEn: "Start",
-    tagline: "للمشاريع الصغيرة التي تخطط للنمو",
-    priceMonthly: 59,
-    priceYearly: 49,
-    limits: { cards: 1, scanners: 1, locations: 1 },
-    features: ["unlimited_customers", "unlimited_push", "reviews"],
-  },
-  {
-    id: "grow",
-    name: "النمو",
-    nameEn: "Grow",
-    tagline: "للمشاريع التي لديها أكثر من نقطة بيع",
-    priceMonthly: 119,
-    priceYearly: 99,
-    limits: { cards: 3, scanners: 10, locations: 3 },
-    features: ["unlimited_customers", "unlimited_push", "reviews", "custom_fields", "referral", "auto_push"],
-  },
-  {
-    id: "business",
-    name: "الأعمال",
-    nameEn: "Business",
-    tagline: "للمشاريع التي تريد الريادة في سوقها",
-    priceMonthly: 229,
-    priceYearly: 189,
-    limits: { cards: 10, scanners: 50, locations: 10 },
-    features: FEATURE_LIST.map((f) => f.key),
-  },
-];
-
-/** The largest yearly saving across plans, rounded DOWN so «وفّر حتى N%» never promises more than any plan saves (189 vs 229 = 17.47% → 17%). */
-export function maxYearlySaving(): number {
-  return Math.floor(Math.max(...PLANS.map((p) => (1 - p.priceYearly / p.priceMonthly) * 100)));
-}
-
-export function getPlan(id: string | null | undefined): Plan {
-  return PLANS.find((p) => p.id === id) ?? PLANS[PLANS.length - 1];
-}
-
-/** The cheapest plan that includes a feature (for the «متاحة في باقة …» upgrade prompt). */
-export function minPlanFor(feature: FeatureKey): Plan {
-  return PLANS.find((p) => p.features.includes(feature)) ?? PLANS[PLANS.length - 1];
-}
-
-export function featureLabel(feature: FeatureKey): string {
-  const f = FEATURE_LIST.find((x) => x.key === feature);
-  return f ? (f.soon ? `${f.label} (${SOON_NOTE})` : f.label) : feature;
-}
 
 /**
- * Arabic upgrade prompt naming the plan that unlocks a feature:
- * «ميزة «برنامج الإحالة» متاحة في باقة النمو وما فوقها. اطلبها من الإعدادات ← الباقة والاشتراك.»
- * Pure: safe in client components.
+ * Fair use, not a product limit: the plan is «بلا حدود» and no screen shows a number. These only stop runaway use
+ * (a script creating cards in a loop); a real business never meets them. Apple Wallet itself shows at most 10
+ * locations on one pass (lib/wallet/locations.ts), whatever this number is.
  */
-export function lockedMessage(feature: FeatureKey) {
-  const p = minPlanFor(feature);
-  const top = p.id === PLANS[PLANS.length - 1].id;
-  return `ميزة «${featureLabel(feature)}» متاحة في باقة ${p.name}${top ? "" : " وما فوقها"}. اطلبها من الإعدادات ← الباقة والاشتراك.`;
+export const FAIR_USE = 1000;
+
+/** Still read by the gates (lib/limits.ts): every key is included; a locked account has none (lib/access.ts). */
+export type FeatureKey = "unlimited_customers" | "unlimited_push" | "reviews" | "custom_fields" | "referral" | "auto_push" | "custom_push" | "staff_roles";
+export const FEATURE_KEYS: FeatureKey[] = ["unlimited_customers", "unlimited_push", "reviews", "custom_fields", "referral", "auto_push", "custom_push", "staff_roles"];
+
+/** What the plan includes, as the landing page and the settings page list it. Only things that work today. */
+export const PLAN_INCLUDES: string[] = [
+  "بطاقات ولاء بلا حدود (8 أنواع و118 قالبًا)",
+  "Apple Wallet وGoogle Wallet وبطاقة ويب",
+  "عملاء بلا حدود",
+  "إشعارات مجانية بلا حدود",
+  "فروع ومواقع بلا حدود",
+  "حسابات الماسح للموظفين بلا حدود، بصلاحيات لكل موظف",
+  "رسائل تلقائية جاهزة ومنشئ رسائل تلقائية مخصص",
+  "برنامج الإحالة وبطاقات الهدية",
+  "جمع التقييمات وأعياد الميلاد والمناسبات",
+  "التقارير وتصدير العملاء واستيرادهم",
+];
+
+export const PLAN: Plan = {
+  id: "full",
+  name: "الباقة الكاملة",
+  nameEn: "Full",
+  tagline: "كل المزايا بلا حدود، بسعر واحد",
+  priceMonthly: 69.99,
+  priceYearly: 499.99,
+  limits: { cards: FAIR_USE, scanners: FAIR_USE, locations: FAIR_USE },
+  features: [...FEATURE_KEYS],
+};
+export const PLANS: Plan[] = [PLAN];
+/** The trial runs on the same plan: every feature. */
+export const TRIAL_PLAN: PlanId = "full";
+
+/** Every stored plan id (old rows said start / grow / business) is the one plan. */
+export function getPlan(id?: string | null): Plan {
+  void id;
+  return PLAN;
 }
 
-/* ---------- plan limits (active cards / scanner logins / geo-push addresses) ---------- */
+/** «69.99» (always two decimals, Latin digits). */
+export const fmtPrice = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** The yearly price per month, two decimals: 499.99 / 12 = 41.67. */
+export const yearlyPerMonth = (p: Plan = PLAN) => Math.round((p.priceYearly / 12) * 100) / 100;
+/** What a year costs paid monthly. */
+export const monthlyForYear = (p: Plan = PLAN) => Math.round(p.priceMonthly * 12 * 100) / 100;
+/** The yearly saving, rounded DOWN so «وفّر N%» never promises more than it saves (499.99 vs 839.88 → 40%). */
+export function yearlySaving(p: Plan = PLAN): number {
+  return Math.floor((1 - p.priceYearly / monthlyForYear(p)) * 100);
+}
+
+/** The message a locked account sees where a feature or a limit refuses (an active account never meets one). */
+export const LOCKED_MESSAGE = "حسابك متوقف حاليًا. اشترك من الإعدادات ← الاشتراك لتعود كل المزايا.";
+
+export function lockedMessage(feature?: FeatureKey) {
+  void feature;
+  return LOCKED_MESSAGE;
+}
+
 export type LimitKind = keyof Plan["limits"];
 
-const LIMIT_NOUN: Record<LimitKind, [string, string, string, string]> = {
-  cards: ["بطاقة نشطة واحدة", "بطاقتان نشطتان", "بطاقات نشطة", "بطاقة نشطة"],
-  scanners: ["حساب واحد للماسح", "حسابان للماسح", "حسابات للماسح", "حسابًا للماسح"],
-  locations: ["موقع واحد", "موقعان", "مواقع", "موقعًا"],
-};
-
-/** «بطاقة نشطة واحدة» / «3 بطاقات نشطة» / «50 حسابًا للماسح». Pure: safe in client components. */
-export function limitText(kind: LimitKind, n: number) {
-  const [one, two, few, many] = LIMIT_NOUN[kind];
-  if (n === 1) return one;
-  if (n === 2) return two;
-  const k = n % 100;
-  return `${n} ${k >= 3 && k <= 10 ? few : many}`;
-}
-
-/** The cheapest plan with a higher limit than `current` (null on the top plan). */
-export function nextPlanForLimit(kind: LimitKind, current: Plan): Plan | null {
-  return PLANS.find((p) => p.limits[kind] > current.limits[kind]) ?? null;
-}
-
-/**
- * Arabic refusal when a plan limit is reached, naming the plan that raises it:
- * «باقة البداية تسمح ببطاقة نشطة واحدة. أوقف بطاقة أخرى أو انتقل إلى باقة النمو (حتى 3 بطاقات نشطة).»
- */
+/** Refusal when a limit is reached: the locked account (limit 0), or the fair-use ceiling (contact us). */
 export function limitMessage(kind: LimitKind, current: Plan) {
-  const n = current.limits[kind];
-  const head =
-    kind === "cards"
-      ? `باقة ${current.name} تسمح ${n === 1 ? "ببطاقة نشطة واحدة" : `بـ${limitText(kind, n)}`}. أوقف بطاقة أخرى أو`
-      : `وصلت إلى حد ${kind === "scanners" ? "حسابات الماسح" : "المواقع"} في باقة ${current.name} (${limitText(kind, n)}).`;
-  const next = nextPlanForLimit(kind, current);
-  if (!next) return kind === "cards" ? `${head} تواصل معنا إن احتجت أكثر.` : `${head} هذا أعلى حد متاح، تواصل معنا إن احتجت أكثر.`;
-  return kind === "cards"
-    ? `${head} انتقل إلى باقة ${next.name} (حتى ${limitText(kind, next.limits[kind])}).`
-    : `${head} انتقل إلى باقة ${next.name} لتصل إلى ${limitText(kind, next.limits[kind])}.`;
+  if (current.limits[kind] <= 0) return LOCKED_MESSAGE;
+  const what = kind === "cards" ? "البطاقات النشطة" : kind === "scanners" ? "حسابات الماسح" : "المواقع";
+  return `وصلت إلى حد الاستخدام العادل لـ${what} (${current.limits[kind].toLocaleString("en-US")}). تواصل معنا إن احتجت أكثر.`;
 }

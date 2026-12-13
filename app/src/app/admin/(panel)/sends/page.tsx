@@ -13,8 +13,6 @@ const CHANNELS = [
   ["email", "البريد"],
   ["sms", "SMS"],
   ["push", "الإشعارات"],
-  ["http", "Webhook"],
-  ["meta", "Meta"],
   ["all", "الكل"],
 ] as const;
 const STATUS: Record<string, [string, string]> = {
@@ -47,7 +45,7 @@ export default async function Sends({ searchParams }: { searchParams: Promise<Re
   return (
     <>
       <h1 className="h1">سجل الإرسال</h1>
-      <p className="sub">كل ما حاولت المنصة إرساله لكل التجار. البريد وSMS وMeta وWebhook تُسجَّل هنا فقط ولا تصل لأحد حتى يُربط مزوّد إرسال؛ الإشعارات (Web Push) تُرسل فعلًا.</p>
+      <p className="sub">كل ما حاولت المنصة إرساله لكل التجار: الإشعارات (Web Push)، ورسائل الحساب بالبريد، ورموز التحقق بالرسائل النصية، مع حالة كل واحدة.</p>
       {merchant && (
         <p className="mt-3 text-sm">
           تاجر واحد: <Link href={`/admin/merchants/${mid}`} className="font-semibold text-navy underline">{merchant.companyName || merchant.name}</Link> ·{" "}

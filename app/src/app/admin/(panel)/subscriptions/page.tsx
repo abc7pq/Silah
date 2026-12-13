@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { getPlan, PLANS } from "@/config/plans";
+import { PLAN, fmtPrice } from "@/config/plans";
 import { accessOf, fmtDateRiyadh, monthsText, priceFor } from "@/lib/access";
-import { dt, merchantStatus, num, one, paging } from "@/components/admin/fmt";
+import { dt, merchantStatus, one, paging } from "@/components/admin/fmt";
 import { AdminPager, Notice } from "@/components/admin/Pager";
 import { CodeMaker } from "@/components/admin/CodeMaker";
 import { ownerAlertsConfigured } from "@/lib/notifyOwner";
@@ -81,7 +81,6 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
       <div className="grid gap-3">
         {rows.map((r) => {
           const [label, tone] = STATUS[r.status] ?? [r.status, "bd-gr"];
-          const plan = getPlan(r.plan);
           const st = merchantStatus(r.merchant);
           const closed = r.status === "paid" || r.status === "declined";
           return (
@@ -94,7 +93,7 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
                     <span className={`bd ${st.tone} ms-1`}>{st.label}</span>
                   </div>
                   <div className="mt-1 text-[13px] text-ink">
-                    باقة {plan.name} · {monthsText(r.months)} · تقديري <bdi className="en">{num(priceFor(plan, r.months))}</bdi> ر.س · وقت الاتصال: {r.contactTime || "—"}
+                    {monthsText(r.months)} · المبلغ <bdi className="en">{fmtPrice(priceFor(PLAN, r.months))}</bdi> ر.س · وقت الاتصال: {r.contactTime || "—"}
                   </div>
                   {r.note && <div className="mt-1 text-[13px] text-mut">«{r.note}»</div>}
                   <div className="en mt-1 text-[11.5px] text-mut">{r.merchant.email} · {dt(r.createdAt)}{r.updatedAt.getTime() - r.createdAt.getTime() > 60e3 ? ` · updated ${dt(r.updatedAt)}` : ""}</div>
@@ -124,18 +123,12 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
                     <input type="hidden" name="id" value={r.merchant.id} />
                     <input type="hidden" name="from" value="subs" />
                     <div>
-                      <label className="lb" htmlFor={`ap-${r.id}`}>الباقة</label>
-                      <select id={`ap-${r.id}`} name="plan" defaultValue={r.plan} className="inp">
-                        {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                      </select>
-                    </div>
-                    <div>
                       <label className="lb" htmlFor={`am-${r.id}`}>المدة (أشهر)</label>
                       <input id={`am-${r.id}`} name="months" type="number" min={1} max={36} defaultValue={r.months} className="inp en w-24" />
                     </div>
                     <button className="btn btn-am">دفع — فعّل الآن</button>
                   </form>
-                  <CodeMaker merchantId={r.merchant.id} requestId={r.id} plan={r.plan} months={r.months} compact />
+                  <CodeMaker merchantId={r.merchant.id} requestId={r.id} months={r.months} compact />
                 </div>
               )}
             </article>
@@ -177,14 +170,14 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
         <div className="box"><CodeMaker /></div>
         <div className="mt-3 overflow-x-auto">
           <table className="tbl">
-            <thead><tr><th>الرمز</th><th>الباقة</th><th>لـ</th><th>الحالة</th><th>أُنشئ</th><th></th></tr></thead>
+            <thead><tr><th>الرمز</th><th>المدة</th><th>لـ</th><th>الحالة</th><th>أُنشئ</th><th></th></tr></thead>
             <tbody>
               {codes.map((c) => {
                 const state = c.usedAt ? ["استُخدم", "bd-ok"] : c.revokedAt ? ["ملغى", "bd-gr"] : c.expiresAt.getTime() < now ? ["منتهٍ", "bd-gr"] : ["صالح", "bd-am"];
                 return (
                   <tr key={c.id}>
                     <td className="en text-xs" dir="ltr">SLH-…{c.tail}</td>
-                    <td className="text-xs">{getPlan(c.plan).name} · {monthsText(c.months)}</td>
+                    <td className="text-xs">{monthsText(c.months)}</td>
                     <td className="text-xs">{c.merchantId ? codeMerchants.get(c.merchantId) ?? "تاجر محذوف" : "أي حساب"}{c.note ? <div className="text-mut">{c.note}</div> : null}</td>
                     <td><span className={`bd ${state[1]}`}>{state[0]}</span>{c.usedAt && <div className="en text-[11px] text-mut">{dt(c.usedAt)}{c.usedBy ? ` · ${codeMerchants.get(c.usedBy) ?? ""}` : ""}</div>}</td>
                     <td className="en text-xs text-mut">{dt(c.createdAt)}</td>
