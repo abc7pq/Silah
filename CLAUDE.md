@@ -319,7 +319,7 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
   shown on `/admin`), a card goes live only after confirming, password reset by e-mail again (replaces the Telegram
   reset alert), staff invite by e-mail too, and sign-up stops revealing registered e-mails. Keep a log-only mode when no
   key is set (PC and the :3101 test server); tests read the code from the database; no test bypass in production code.
-- **Round 19, phone + 2FA: DEPLOYED 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`; migration `20261213120000_two_factor` applied with the owner's yes; e2e green). Authenticator 2FA works now; SMS options stay hidden until the owner installs Twilio keys with `deploy/set-twilio-keys.sh` and approves the SMS privacy line (report §2). Background: on 2026-12-13 the owner's existing Twilio account (already upgraded, pay-as-you-go)
+- **Round 19, phone + 2FA: DEPLOYED 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`; migration `20261213120000_two_factor` applied with the owner's yes; e2e green). Authenticator 2FA works now; SMS options stay hidden until the owner installs Twilio keys with `deploy/set-twilio-keys.sh` (the SMS privacy line was approved and added 2026-12-13, version 2026-12-13b). Background: on 2026-12-13 the owner's existing Twilio account (already upgraded, pay-as-you-go)
   has a Verify service named **«صلة»** (SID starts `VAea3f8f`; SMS on, Email off until the SendGrid integration exists,
   Fraud Guard on). **Naming rule (owner): Arabic first.** Send `locale: "ar"` by default, which gives
   «رمز تعريفك الخاص ب صلة هو 123456»; only an English-language request passes `locale: "en"` with the custom friendly

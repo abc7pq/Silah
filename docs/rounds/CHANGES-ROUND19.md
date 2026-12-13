@@ -25,7 +25,7 @@ Verify service «صلة» in the owner's main account (`CLAUDE.md` §10). **Depl
 | Item | Why | Next |
 | --- | --- | --- |
 | **Twilio API key** | Keys go in on the server only, by the owner | Create the API key, then `ssh -t silah bash /opt/silah/repo/deploy/set-twilio-keys.sh` |
-| **Privacy policy line for SMS** (PDPL) | Legal text needs the owner's yes. Proposed (generic, rule 14): «نرسل رموز التحقق إلى جوال صاحب الحساب (تأكيد الرقم والدخول بخطوتين) عبر مزوّد خدمة رسائل نصية يعالج رقم الجوال نيابةً عنا فقط ووفق تعليماتنا.» | Owner's yes, then add it and bump `POLICY_VERSION` |
+| ~~**Privacy policy line for SMS**~~ **done 2026-12-13** (owner: "Yes, add it"; `POLICY_VERSION` 2026-12-13b) | Legal text needs the owner's yes. Proposed (generic, rule 14): «نرسل رموز التحقق إلى جوال صاحب الحساب (تأكيد الرقم والدخول بخطوتين) عبر مزوّد خدمة رسائل نصية يعالج رقم الجوال نيابةً عنا فقط ووفق تعليماتنا.» | Owner's yes, then add it and bump `POLICY_VERSION` |
 | Phone confirmation **at sign-up** | Decision 3 opens the dashboard right after sign-up; confirming in «الأمان» keeps sign-up one step. The plan's "at sign-up" becomes "from the settings" | Owner's call |
 | SMS-only sign-in, SMS to customers | Owner decision 5: no | — |
 | English locale ("Silah" in English messages) | The dashboard is Arabic only; every SMS goes out with `Locale=ar` | When an English dashboard exists |
