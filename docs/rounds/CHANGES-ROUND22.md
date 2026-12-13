@@ -117,6 +117,17 @@ for each slate step: [h,s,l] = hsl(step); target = luminance(step);
 binary-search l' so that luminance(hsl(189.1, s*0.75, l')) = target  →  --color-slate-<step>
 ```
 
+## 1b. Deployed 2026-12-14
+
+- Owner: «ارفع» (16bcd32 pushed), then «انشر». No migration.
+- **Live checks:**
+  - /, /login, /signup, /admin/login, /join/demo-stamp, /privacy, /terms, /data-protection, /forgot-password and /scanner
+    all answer 200; /dashboard 307; a cross-site POST gets 403; 0 warnings.
+  - **Link previews:** `og:title` «القهوة العاشرة علينا — قهوة الرُّكن» with image `/og/card/demo-stamp` (PNG, 49 KB);
+    /signup «أنشئ حسابك في صِلة» with the default image.
+  - **Against silah.win:** `design-rules.spec.ts` public pages at 320 / 375 / 1440 and the preview check: 4/4.
+  - **Motion on live** (`scripts/fps-check.mjs`, CPU ×4): p95 13.8 ms phone, 13.9 ms desktop (~72 fps).
+
 ## 2. Measured
 
 | | Before | After |

@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-14 (round 21, shorter landing page).
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-14 (round 22: sign-up, dashboard, design rules).
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 22**, sign-up / dashboard / the owner's design rules, built and pushed 2026-12-14, **not deployed yet**; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 22**, sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -90,7 +90,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-13)
 
-- PC = GitHub = VPS on `main` (round 21, b5ffc70, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
+- PC = GitHub = VPS on `main` (round 22, 16bcd32, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
   Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
 - Latest deployed work: round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
@@ -350,14 +350,17 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
     - Server e2e: 93/1/2, the failure fixed, re-runs 11/11.
     - zstd in Caddy tried and reverted (larger JS than gzip).
     - JS weight unchanged (243 KB gzipped): it is the shared app bundle.
-13. **Round 22 built and pushed, NOT deployed** (owner: «قيّم صفحة التسجيل ولوحة التحكم» → «سوّ خطة» → «قيّمها وحسّنها» →
-    the design checklist merged into one plan → «اعتمدها» → «ارفع» = commit and push only). Plan
+13. **Round 22, deployed 2026-12-14** (16bcd32; owner: «قيّم صفحة التسجيل ولوحة التحكم» → «سوّ خطة» → «قيّمها وحسّنها» →
+    the design checklist merged into one plan → «اعتمدها» → «ارفع» (commit and push) → «انشر»). Plan
     `docs/PLAN-2026-12-ROUND22.md` (v3), report `docs/rounds/CHANGES-ROUND22.md`, design rules rule 16 above.
     - Fixes: «بطاقتك جاهزة» fits a phone; sign-up wording; a join link previews as the shop (`/og/card/[slug]`).
     - Design system site-wide (rule 16). Short home until 10 visits; phone bar with «الماسح» and «المزيد»; welcome
       window without repeats; builder order type → design → info → settings with «إعدادات متقدمة» folded.
     - Server: unit 10/10; e2e 98 passed / 3 failed (fixed) / 2 skipped; re-runs green (16/17 then 4/4).
-    - **Deploy needs the owner's word** («انشر»). After deploy: live checks, fps on live, update this item.
+    - Live after deploy: pages 200, /dashboard 307, cross-site POST 403, 0 warnings; the join link previews as
+      «القهوة العاشرة علينا — قهوة الرُّكن» with `/og/card/demo-stamp` (PNG 200); public design-rules 4/4 against
+      silah.win; motion on live p95 13.8–13.9 ms (~72 fps).
+    - Note: «ارفع» alone = commit and push; «انشر» = deploy (owner's words, 2026-12-14).
     - Open: the live e-mail confirmation test needs the owner to sign up at silah.win/signup with support@silah.win
       (Claude does not type passwords on the live site); then Claude checks and deletes it on the owner's yes.
 
