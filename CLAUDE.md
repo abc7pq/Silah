@@ -117,10 +117,10 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   has `trial = false` and `paidUntil = null` (active with no end date): keep it that way, or its join pages stop issuing. Test merchants
   (`@silah.test`) must always be swept after tests.
 - **Real vs stub:**
-  - Real: push, scheduler, wallets.
-  - Log only (`OutboxLog`): e-mail, SMS, Meta. Since round 16 no screen claims otherwise: «نسيت كلمة المرور» sends the
-    owner a Telegram alert and the owner sends a reset link from `/admin/merchants/{id}`; staff invites are copy /
-    WhatsApp; a duplicate phone at join is told to ask the cashier. Real e-mail and SMS are rounds 18–19.
+  - Real: push, scheduler, wallets; since 2026-12-13 also account e-mail (SendGrid: confirmation link, password reset,
+    staff invite) and SMS codes (Twilio Verify: phone confirmation, two-step sign-in). Nothing is e-mailed or texted to
+    customers.
+  - Log only (`OutboxLog`): Meta. A duplicate phone at join is told to ask the cashier.
   - No online payments by design (round 13): trial → «اطلب الاشتراك» → the owner activates on `/admin/subscriptions`
     or with a one-time code. 3 grace days after an end, then the account locks (`src/lib/access.ts`).
 
@@ -299,10 +299,10 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
 
 **Next (waiting for the owner, who said "we will do it later")**
 - **Round 18, real e-mail: DEPLOYED 2026-12-13 (2783ea1)** (`docs/rounds/CHANGES-ROUND18.md`; the owner said "keep
-  fixing and improving", then "Yes, deploy"). **No key on the server yet, so it is log-only and behaves as before.** Sender `lib/email.ts` (SendGrid, log-only without `SENDGRID_API_KEY`),
+  fixing and improving", then "Yes, deploy"). **E-mail is live since 2026-12-13:** restricted key «silah-server» (Mail Send only) installed with the script; its test e-mail to hello@silah.win was accepted (202). Sender `lib/email.ts` (SendGrid, log-only without `SENDGRID_API_KEY`),
   branded Arabic templates, confirmation link at sign-up (`/verify-email`), first card activation waits for it (only
   while the key is set), reset and staff invite by e-mail, `/admin` «تأكيده يدويًا», key script
-  `deploy/set-sendgrid-key.sh`. Server tests passed (e2e 86/0/2, unit 9/9). Waiting for the owner: make a restricted key (Mail Send only) and runs `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`;
+  `deploy/set-sendgrid-key.sh`. Server tests passed (e2e 86/0/2, unit 9/9). To rotate: new key in SendGrid, rerun `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`, delete the old key;
   (the privacy-policy line was approved and added 2026-12-13); sign-up enumeration stays (decision 3 makes it unavoidable, report §2).
   Background: the owner now wants **Twilio for both e-mail and SMS** (2026-12-13), so e-mail goes through
   **Twilio SendGrid** instead of Resend (60-day free trial, then from $19.95/month; Resend would be free at our volume,
@@ -319,7 +319,7 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
   shown on `/admin`), a card goes live only after confirming, password reset by e-mail again (replaces the Telegram
   reset alert), staff invite by e-mail too, and sign-up stops revealing registered e-mails. Keep a log-only mode when no
   key is set (PC and the :3101 test server); tests read the code from the database; no test bypass in production code.
-- **Round 19, phone + 2FA: DEPLOYED 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`; migration `20261213120000_two_factor` applied with the owner's yes; e2e green). Authenticator 2FA works now; SMS options stay hidden until the owner installs Twilio keys with `deploy/set-twilio-keys.sh` (the SMS privacy line was approved and added 2026-12-13, version 2026-12-13b). Background: on 2026-12-13 the owner's existing Twilio account (already upgraded, pay-as-you-go)
+- **Round 19, phone + 2FA: DEPLOYED 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`; migration `20261213120000_two_factor` applied with the owner's yes; e2e green). Authenticator 2FA works now; **SMS is live since 2026-12-13:** restricted Twilio key «silah-server» in My first Twilio account (Verify only: service read, verification create, verification-check create) installed with `deploy/set-twilio-keys.sh`; its test code was sent. The showcase merchant's e-mail is not confirmed, so its dashboard shows the confirm strip and a new card would wait; the owner can press «تأكيده يدويًا» on `/admin/merchants/{id}` (the SMS privacy line was approved and added 2026-12-13, version 2026-12-13b). Background: on 2026-12-13 the owner's existing Twilio account (already upgraded, pay-as-you-go)
   has a Verify service named **«صلة»** (SID starts `VAea3f8f`; SMS on, Email off until the SendGrid integration exists,
   Fraud Guard on). **Naming rule (owner): Arabic first.** Send `locale: "ar"` by default, which gives
   «رمز تعريفك الخاص ب صلة هو 123456»; only an English-language request passes `locale: "en"` with the custom friendly

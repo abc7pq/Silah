@@ -35,3 +35,4 @@ after the deploy). Plan: `docs/PRODUCT-PLAN-2026-12.md` §11.3, decisions §11.4
 - PC: `npx tsc --noEmit` and `npx eslint` clean; `tests/unit/round18.test.ts` 12/12.
 - The three e-mails rendered and checked in a browser (logo, RTL, gold button, link fallback).
 - Server (copy of the live checkout + this patch, `/tmp/r18-results.log`): unit 9/9 files (incl. round18 12/12); desktop e2e **86 passed / 0 failed / 2 skipped** (7.8 min, 2026-12-13, with the new round 18 spec); 0 `@silah.test` merchants left; the copy and the /tmp files deleted; live site 200, 0 warnings.
+- **Key installed 2026-12-13:** restricted SendGrid key «silah-server» (Mail Send only) installed with `deploy/set-sendgrid-key.sh`; SendGrid accepted it and the test e-mail to hello@silah.win (202). Silah restarted; live pages 200, 0 warnings. E-mail is live.
