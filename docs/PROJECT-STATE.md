@@ -145,9 +145,9 @@ token valid 30 days; Prisma 7 upgrade pending.
   subscriptions stay manual (no online payments); keep the landing "2x" / "30%" stats and the referral / gift sentences
   (referral now has a «من دعا من» section on each customer page; gift wording tidied). Plan: `docs/PLAN-2026-12-ONE-PLAN.md`.
 - 2026-12-13: e-mail via Twilio SendGrid and SMS codes via Twilio Verify (restricted keys «silah-server», installed on the
-  server only); `hello@silah.win` forwards to a Silah-only Gmail inbox.
+  server only); `hello@silah.win` forwarded to a Silah-only Gmail inbox (replaced by `support@` the same evening).
 - 2026-12-13: the public contact e-mail is `support@silah.win` (owner): shown in «تواصل معنا» and the legal pages, set as
-  Reply-To on every account e-mail, forwarded by Cloudflare to the same inbox. `hello@` still forwards, not shown.
+  Reply-To on every account e-mail, forwarded by Cloudflare to the same inbox. `hello@` deleted (owner): support@ is the only route.
 - «واجهة API» stays on the Business plan marked «قريبًا» until the public API is built (2026-12-08; `soon: true` in
   `config/plans.ts`, shown on the landing pricing, the plan grid and the locked-feature message).
 - Supabase (Frankfurt) as the database; one database shared by PC, GitHub and VPS for now.
@@ -171,8 +171,8 @@ token valid 30 days; Prisma 7 upgrade pending.
 
 **Live since 2026-12-13 (was waiting on the owner)**
 - Round 18 **deployed 2026-12-13 (2783ea1); e-mail live since 2026-12-13 (key installed)** (`docs/rounds/CHANGES-ROUND18.md`; server e2e 86/0/2): confirmation link, cards go live after confirming, reset and staff invite by e-mail, all only once `SENDGRID_API_KEY` is installed with `deploy/set-sendgrid-key.sh`. Restricted key «silah-server» (Mail Send only) installed 2026-12-13; test e-mail accepted. Privacy line added 2026-12-13. Round 18: **Twilio SendGrid** (owner chose Twilio for e-mail too, 2026-12-13). Account made and silah.win
-  authenticated 2026-12-13 (domain + link branding Verified; DNS in Cloudflare; trial ends 2027-02-11). Left (optional): Verify Email Integration; sender `noreply@silah.win`. `hello@silah.win` receives
-  mail since 2026-12-13 (Cloudflare Email Routing, forwarded to a Silah-only Gmail inbox).
+  authenticated 2026-12-13 (domain + link branding Verified; DNS in Cloudflare; trial ends 2027-02-11). Left (optional): Verify Email Integration; sender `noreply@silah.win`. `support@silah.win` receives
+  mail (Cloudflare Email Routing, forwarded to a Silah-only Gmail inbox; `hello@` was the first route, deleted 2026-12-13).
 - Round 19 **deployed 2026-12-13** (`docs/rounds/CHANGES-ROUND19.md`): optional two-step sign-in (authenticator app now; SMS live since 2026-12-13), backup codes, phone confirmation, /admin 2FA reset. Restricted Twilio key «silah-server» (Verify only) installed 2026-12-13 with `deploy/set-twilio-keys.sh`; test code sent. SMS privacy line added 2026-12-13. Round 19: Twilio Verify service «صلة» created 2026-12-13 in the owner's upgraded Twilio account (Arabic first: locale
   `ar` by default, "Silah" only in English messages). A branded «Silah» sender header is impossible through Twilio for
   a Saudi brand; it would need a local Saudi SMS provider (owner's call).

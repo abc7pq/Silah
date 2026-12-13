@@ -78,8 +78,9 @@ would fail requests for a few seconds.
 
 The owner chose **`support@silah.win`** instead of showing `hello@silah.win` (decision 7 of the plan): one public address,
 clear in meaning. "سوها support وانشر".
-- Cloudflare Email Routing: new rule `support@silah.win` → the Silah-only Gmail inbox (Active). `hello@silah.win` keeps
-  forwarding to the same inbox but is not shown anywhere.
+- Cloudflare Email Routing: new rule `support@silah.win` → the Silah-only Gmail inbox (Active). The `hello@silah.win`
+  rule was then deleted (owner: "خلنا نحذف hello"): support@ is the only address that receives mail; the key script's
+  test e-mail now defaults to support@.
 - `src/config/contact.ts`: the e-mail defaults to `support@silah.win` (`NEXT_PUBLIC_CONTACT_EMAIL` still wins; a
   `NEXT_PUBLIC_*` change needs a rebuild). The landing «تواصل معنا» block shows it as a mail link next to «اطلب
   مكالمة» (the call-back form stays).

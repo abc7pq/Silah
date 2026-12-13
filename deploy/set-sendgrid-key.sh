@@ -10,7 +10,7 @@ read -rsp "Paste the SendGrid API key (it stays hidden), then Enter: " K; echo
 [[ "$K" =~ ^SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}$ ]] || { echo "That does not look like a SendGrid API key (it starts with SG.). Nothing changed."; exit 1; }
 SCOPES=$(curl -sf -H "Authorization: Bearer $K" https://api.sendgrid.com/v3/scopes) || { echo "SendGrid refused this key. Nothing changed."; exit 1; }
 echo "$SCOPES" | grep -q '"mail.send"' || { echo "This key cannot send mail (give it Mail Send: Full Access). Nothing changed."; exit 1; }
-read -rp "Send the test e-mail to [hello@silah.win]: " TO; TO=${TO:-hello@silah.win}
+read -rp "Send the test e-mail to [support@silah.win]: " TO; TO=${TO:-support@silah.win}
 tmp=$(mktemp); grep -v '^SENDGRID_API_KEY=' "$F" > "$tmp" || true
 echo "SENDGRID_API_KEY=$K" >> "$tmp"; cat "$tmp" > "$F"; rm -f "$tmp"; chmod 600 "$F"
 systemctl restart silah

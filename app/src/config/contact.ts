@@ -2,8 +2,8 @@
  * Silah's own public contact details (L8): the landing footer, its «تواصل معنا» section, the FAQ line and the legal
  * pages read them from here.
  *
- * The e-mail is support@silah.win (owner, 2026-12-13): Cloudflare Email Routing forwards it, like hello@silah.win, to
- * Silah's own inbox. The other values are still empty until the owner gives them. Fill each one in below (or set the
+ * The e-mail is support@silah.win (owner, 2026-12-13): Cloudflare Email Routing forwards it to Silah's own inbox (the
+ * only address that receives mail; hello@ was removed the same day). The other values are still empty until the owner gives them. Fill each one in below (or set the
  * matching NEXT_PUBLIC_CONTACT_* variable in .env.local / the host, which wins over the value here) and redeploy
  * (NEXT_PUBLIC_* values are inlined at build).
  * An empty value is simply not shown: the site never prints a made-up number. While every channel is empty, the

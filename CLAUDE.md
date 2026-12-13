@@ -288,7 +288,7 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
    day: never create subaccounts or accounts again (owner).
 2. **SendGrid:** account made with the owner's Twilio login (free trial ends **2027-02-11**); silah.win authenticated
    (domain `em6634`, link branding `url612`, `_dmarc` `p=none`; records in Cloudflare, all "DNS only").
-3. **Receiving mail:** Cloudflare Email Routing, `hello@silah.win` → a Silah-only Gmail inbox (address only in
+3. **Receiving mail:** Cloudflare Email Routing, `hello@silah.win` (later replaced by `support@`, see 10) → a Silah-only Gmail inbox (address only in
    Cloudflare and `CLAUDE.local.md`). Catch-all off.
 4. **Round 18, real e-mail, deployed** (2783ea1; e2e 86/0/2). Privacy line for the e-mail provider (generic) deployed
    (60f0b99, policy version 2026-12-13).
@@ -322,7 +322,7 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
      since 2026-12-08 likely alerted Telegram too. The procedure now blanks them (`VAR=`), see §9 and DEPLOY.md.
 10. **Public support address, deployed** (owner: "سوها support وانشر"; 0d67822): Cloudflare rule `support@silah.win` →
     the Silah Gmail (Active); the landing «تواصل معنا» and the legal pages show it; every account e-mail has it as
-    Reply-To (SendGrid sandbox send with `reply_to`: 200). `hello@` still forwards but is not shown. Live: pages 200,
+    Reply-To (SendGrid sandbox send with `reply_to`: 200). The `hello@` rule was then deleted (owner): support@ is the only route. Live: pages 200,
     support@ on /, /terms, /privacy, /data-protection; 0 warnings. (`CHANGES-ROUND20.md` §1c.)
 
 **Next (the owner's call; nothing in progress)**

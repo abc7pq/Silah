@@ -192,13 +192,13 @@ required to activate cards). Code: `src/lib/email.ts`, templates `src/lib/emailT
    only **Mail Send: Full Access**. Copy the key (SendGrid shows it once).
 2. From the PC: `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`. It asks for the key without showing
    it, checks with SendGrid that it may send mail, stores it, restarts Silah and sends a test e-mail (default
-   `hello@silah.win`, which Cloudflare forwards to the Silah inbox). A restart is enough: the pages that read it are
+   `support@silah.win`, which Cloudflare forwards to the Silah inbox). A restart is enough: the pages that read it are
    dynamic.
 3. To turn e-mail off: delete the `SENDGRID_API_KEY` line and `systemctl restart silah`.
 
 Replies: every send sets `reply_to` to the public contact e-mail (`support@silah.win`, `src/config/contact.ts`).
-Receiving: Cloudflare Email Routing forwards `support@silah.win` (shown on the site) and `hello@silah.win` (not shown)
-to the Silah inbox; catch-all is off, so any other address bounces.
+Receiving: Cloudflare Email Routing forwards `support@silah.win` (shown on the site) to the Silah inbox. It is the only route
+(`hello@silah.win` was removed 2026-12-13, owner); catch-all is off, so any other address bounces.
 
 DNS (Cloudflare, all "DNS only"): domain authentication `em6634` with DKIM `s1` / `s2._domainkey`, link branding
 `url612`, DMARC `p=none`. Click and open tracking are off in every send (token links must not be rewritten). The
