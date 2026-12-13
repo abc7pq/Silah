@@ -1,6 +1,6 @@
 # Silah: project state and knowledge base
 
-Last updated: **2026-12-13** (e-mail and SMS live; round 20 one plan deployed; support@silah.win is the public address). One page that lets a new session (or person) pick up Silah without asking the owner
+Last updated: **2026-12-14** (round 21: a shorter landing page, deployed; support@silah.win is the public address). One page that lets a new session (or person) pick up Silah without asking the owner
 again. Keep it current: when infrastructure, a decision, or an open finding changes, edit this file in the same PR.
 
 > The repository is **public**. This file names where secrets live, never their values.
@@ -77,6 +77,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 13 Dec | check + referral | Full readiness check (all services working). Referral and gift tested end to end (new `referral-gift.spec.ts`); customer page gains a «الإحالة» section (who brought whom); landing gift bullets tidied. One-plan direction (69.99 / 499.99, every feature) written in `docs/PLAN-2026-12-ONE-PLAN.md`, waiting for approval |
 | 13 Dec | 20 | **Deployed** (d8041f5 + cba1c5a). One plan with every feature, 69.99 / 499.99 SAR, final price (owner approved the plan); no «قريبًا» left; «اطلب حذف حسابي» + admin delete; 5 unused tables and `apiKey` removed (two migrations); terms §5–6 rewritten (policy 2026-12-13c). Server e2e 92/0/2. Found: `unset` does not keep keys away from the :3101 test server (procedure fixed) |
 | 13 Dec | contact | `support@silah.win` is the public address (owner): Cloudflare route to the Silah Gmail, shown in «تواصل معنا» and the legal pages, Reply-To of every account e-mail (0d67822). `hello@` route deleted; key script tests with support@ (7958e4b, deployed). Real test e-mail forwarded and the owner's reply reached support@ |
+| 14 Dec | 21 | **Deployed** (b5ffc70). Landing page about half as long (phone 22 → 11.5 screens, prices 15th → 8th screen); card types swipe on phones; tool text visible; steps as five lines; trust band and floating phone bar removed; trust lines under the price; no city named; FAQ + Organization JSON-LD. `docs/rounds/CHANGES-ROUND21.md`. zstd tried and reverted |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).

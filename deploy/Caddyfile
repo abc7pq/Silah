@@ -1,9 +1,10 @@
-# Copy of /etc/caddy/Caddyfile on the VPS (round 21). After editing the live file: `caddy validate --config
+# Copy of /etc/caddy/Caddyfile on the VPS (round 21). zstd was tried on 2026-12-14 and reverted: Caddy 2.6 zstd made
+# the landing JS 6% larger than gzip (257 KB vs 243 KB). After editing the live file: `caddy validate --config
 # /etc/caddy/Caddyfile` then `systemctl reload caddy`.
 # Silah. Caddy obtains and renews the Let's Encrypt certificate for the domain itself and forwards
 # X-Forwarded-For / X-Forwarded-Proto; the app trusts one proxy hop (TRUSTED_PROXY_HOPS=1).
 silah.win {
-	encode zstd gzip
+	encode gzip
 	reverse_proxy 127.0.0.1:3000
 }
 

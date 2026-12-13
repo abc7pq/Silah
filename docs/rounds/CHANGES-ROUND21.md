@@ -91,6 +91,31 @@ fallback check uses 1.25 × the viewport). The motion itself is unchanged.
 - no floating bar;
 - page height.
 
+## 1b. Deployed 2026-12-14
+
+- Owner: «ارفع وانشر». b5ffc70, no migration.
+- **Live checks:**
+  - /, /login, /signup, /admin/login, /join/demo-stamp, /privacy, /terms, /data-protection and /forgot-password all
+    answer 200; /dashboard 307; a cross-site POST gets 403; 0 warnings; 0 console errors on the landing page.
+  - Live phone page: 9,365 px, prices at 6,289 px, no trust section, 5 steps.
+- **Weight, live:**
+
+  | | Before | After |
+  | --- | --- | --- |
+  | HTML | 371,814 bytes raw / 46,483 gzipped | 263,918 raw / 35,095 gzipped (−29% / −25%) |
+  | JavaScript (14 files, gzipped) | 243,504 bytes | 243,165 bytes, unchanged |
+  | `<script>` tags | 52 | 43 |
+
+  The targets (HTML under 220 KB raw, JS under 200 KB gzipped) were **not met**. The JS is the shared app bundle
+  (React, Next, the wallet pass renderer), not landing sections; shrinking it is separate work.
+- **zstd: tried and reverted.**
+  - Caddy 2.6's zstd made the landing JS *larger* than gzip (257,707 vs 243,165 bytes); the HTML gained only 5%.
+  - Browsers prefer zstd when offered, so it would have slowed the page.
+  - `/etc/caddy/Caddyfile` is back to `encode gzip` (identical to the backup taken before the change, which was then
+    deleted).
+  - `deploy/Caddyfile` and DEPLOY.md record it.
+- «الرياض» search on the live HTML: one hit, inside «الأندية الرياضية» (membership card description), not the city.
+
 ## 2. Not done, and why
 
 - **Rendering a card's details only when opened** (plan ب1/ب7): built, then reverted. The first server run failed

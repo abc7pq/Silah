@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-13 (night, round 20 + support@silah.win).
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-14 (round 21, shorter landing page).
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 20**, one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 21**, a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -90,7 +90,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-13)
 
-- PC = GitHub = VPS on `main` (7958e4b, 2026-12-13 night: round 20 + support@silah.win). Check `git log -1` on each.
+- PC = GitHub = VPS on `main` (round 21, b5ffc70, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
   Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
 - Latest deployed work: round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
@@ -278,7 +278,7 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-13** (night). PC = GitHub = VPS on 7958e4b, deployed (round 20 + support@silah.win). Nothing uncommitted except the local `qa-2026-12-07/` folder
+Last session: **2026-12-14**. PC = GitHub = VPS on round 21 (b5ffc70, deployed; plus a docs commit). Nothing uncommitted except the local `qa-2026-12-07/` folder
 (never committed on purpose). Production: 1 merchant (the showcase), 3 customer cards, 0 `@silah.test` merchants.
 The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PATCH fix) is in `docs/PROJECT-STATE.md`
 §4 and the round reports.
@@ -330,8 +330,22 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
     test e-mail from noreply@ to support@ (SendGrid 202) was forwarded to the Silah Gmail, and the owner's reply to it
     went to support@ and was forwarded too (Cloudflare activity log): Reply-To works. Deployed 7958e4b so the server's
     script matches; PC = GitHub = VPS, pages 200, 0 warnings.
+12. **Round 21, a shorter landing page, deployed 2026-12-14** (b5ffc70; owner: evaluation → «سوي خطة» → critique and
+    improve → «خلاص حسن و عدل» → «ارفع وانشر»). Plan `docs/PLAN-2026-12-LANDING.md` (v2), report
+    `docs/rounds/CHANGES-ROUND21.md`, layout `docs/LANDING-SPEC.md` v3.
+    - **Phone page 22 → 11.5 screens** (prices from the 15th to the start of the 8th); desktop 16 → 10.
+    - Card types swipe on phones (4 columns on desktop); tool text visible (no «+»); steps as five lines.
+    - Trust band and the floating phone bar removed; three trust lines under the price («فريق سعودي…»).
+    - No city named on the page (owner); menu البطاقات / المزايا / الأسعار / الأسئلة.
+    - `Organization` + `FAQPage` JSON-LD.
+    - Server e2e: 93/1/2, the failure fixed, re-runs 11/11.
+    - zstd in Caddy tried and reverted (larger JS than gzip).
+    - JS weight unchanged (243 KB gzipped): it is the shared app bundle.
 
 **Next (the owner's call; nothing in progress)**
+- Landing, owner decisions recorded 2026-12-14: never name a city (write «فريق سعودي»); a WhatsApp «تواصل معنا» button
+  is for later (not on the site until the owner says so); the terms' jurisdiction line (§16, «مدينة الرياض») stays.
+- Optional: the landing JS (243 KB gzipped) is the shared bundle; trimming it is its own piece of work.
 - The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
   wait for confirmation (the live landing cards are fine). Fix: `/admin/merchants/{id}` → «تأكيده يدويًا» (the owner,
   or Claude with their yes).
