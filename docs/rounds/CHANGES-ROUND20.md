@@ -60,6 +60,20 @@ Data protection no longer says "Business plan". `POLICY_VERSION` → `2026-12-13
 the previous build's Prisma client still selects that column until the restart, so dropping it in the same migration
 would fail requests for a few seconds.
 
+## 1b. Deployed 2026-12-13
+
+- Owner: "يالله تم". d8041f5 (round 20 + migration `20261213180000_one_plan`), then cba1c5a (`20261213181000_drop_api_key`).
+- **Database afterwards:**
+  - every merchant on `full`, with `full` as the default;
+  - the 5 old tables and `apiKey` are gone;
+  - Supabase advisors: only the "RLS enabled, no policy" INFO notes, now 25 tables.
+- **Live checks:**
+  - /, /login, /signup, /admin/login, /join/demo-stamp, /forgot-password, /verify-email, /privacy, /terms and
+    /data-protection all answer 200; /dashboard 307; a cross-site POST gets 403;
+  - the landing page shows «الباقة الكاملة», 69.99 and 499.99, «كم السعر؟», and no «قريبًا» or old plan names;
+  - /terms carries the prices, «الاستخدام العادل» and version 2026-12-13c, and no tax mention;
+  - 0 warnings in the journal; 0 `@silah.test` merchants.
+
 ## 2. Not done, and why
 
 - **The duplicate-phone join keeps writing its `card-link` row in the send log.** That row is also the rate-limit record

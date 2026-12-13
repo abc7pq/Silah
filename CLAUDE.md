@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 20**, one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, built 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 20**, one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -90,9 +90,9 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-13)
 
-- PC = GitHub on `main` (newest commits docs only); the VPS runs 08bf944 (round 19 + the SMS privacy line). Check `git log -1` on each.
-- Latest deployed work: rounds 18 and 19 (real account e-mail, SMS codes, optional two-step sign-in), 2026-12-13, with
-  both keys installed the same day. Before that, rounds 16–17C (honesty and the full review), 2026-12-12; a live test
+- PC = GitHub = VPS on `main` (round 20, 2026-12-13; later docs-only commits need no deploy). Check `git log -1` on each.
+- Latest deployed work: round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
+  SMS codes, optional two-step sign-in), all 2026-12-13, with both keys installed the same day. Before that, rounds 16–17C (honesty and the full review), 2026-12-12; a live test
   then found every kept feature working (`CHANGES-ROUND17.md` §5).
 - **Google Wallet: live for everyone since 2026-12-07.**
   - Issuer `3388000000023256076`, service account `silah-wallet@silah-wallet.iam.gserviceaccount.com`.
@@ -271,8 +271,8 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-13**. Everything is deployed and in sync. PC = GitHub on `main` (newest commits are docs only); the
-VPS runs `08bf944` (the later docs commits need no deploy). Nothing uncommitted except the local `qa-2026-12-07/` folder
+Last session: **2026-12-13**. Everything is deployed and in sync on round 20 (cba1c5a, plus docs commits that need no
+deploy). Nothing uncommitted except the local `qa-2026-12-07/` folder
 (never committed on purpose). Production: 1 merchant (the showcase), 3 customer cards, 0 `@silah.test` merchants.
 The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PATCH fix) is in `docs/PROJECT-STATE.md`
 §4 and the round reports.
@@ -308,11 +308,9 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
    رسالة إهداء» · «يُخصم من الرصيد مع كل شراء». Server tests 7/7.
 
 **Next (the owner's call; nothing in progress)**
-- **Round 20 (one plan, 69.99 / 499.99, every feature, no «قريبًا») is BUILT and tested (e2e 92/0/2), not deployed yet**
-  (`docs/rounds/CHANGES-ROUND20.md`). The owner approved the plan; the deploy needs their word. `deploy.sh` applies
-  migration `20261213180000_one_plan` (plan ids → `full`, drops 5 empty tables). Right after, a second deploy with
-  `20261213181000_drop_api_key` (`ALTER TABLE "Merchant" DROP COLUMN "apiKey";`) removes the empty column (two steps
-  so the running build never misses a column). Then run the Supabase advisors and the after-deploy checks.
+- **Round 20 DEPLOYED 2026-12-13** (d8041f5 + cba1c5a; owner: "يالله تم"): one plan, 69.99 / 499.99, every feature, no
+  «قريبًا» (`docs/rounds/CHANGES-ROUND20.md`). Migrations `20261213180000_one_plan` and `20261213181000_drop_api_key`
+  applied; advisors: only the usual RLS INFO notes (25 tables now). Live checks passed, 0 warnings.
 - The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
   wait for confirmation (the live landing cards are fine). Fix: `/admin/merchants/{id}` → «تأكيده يدويًا» (the owner,
   or Claude with their yes).
