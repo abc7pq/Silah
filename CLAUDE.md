@@ -221,6 +221,9 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
     soon" or any promise of something not built: build it or leave it out. Subscriptions stay manual (customer asks →
     we call → code from `/admin`); no online payments. Keep the landing "2x" / "30%" stats. No plan tiers, upgrade
     prompts or visible limits.
+    **Landing (owner, 2026-12-14):** never name a city anywhere on the site (write «فريق سعودي»); no WhatsApp button
+    until the owner asks; no legal-identity details on the site unless the owner raises it; contact stays the call-back
+    form (Telegram alert) + `support@silah.win`. Layout: `docs/LANDING-SPEC.md` v3.
 
 ## 8. Verify a change
 
