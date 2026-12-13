@@ -159,7 +159,7 @@ token valid 30 days; Prisma 7 upgrade pending.
   WhatsApp, Foodics, plans by size or big simplification; no SMS login without a password, no SMS to customers.
 
 **Waiting on the owner**
-- Round 18 **deployed 2026-12-13 (2783ea1), log-only until the key is installed** (`docs/rounds/CHANGES-ROUND18.md`; server e2e 86/0/2): confirmation link, cards go live after confirming, reset and staff invite by e-mail, all only once `SENDGRID_API_KEY` is installed with `deploy/set-sendgrid-key.sh`. Needs: the key, the privacy-policy line. Round 18: **Twilio SendGrid** (owner chose Twilio for e-mail too, 2026-12-13). Account made and silah.win
+- Round 18 **deployed 2026-12-13 (2783ea1), log-only until the key is installed** (`docs/rounds/CHANGES-ROUND18.md`; server e2e 86/0/2): confirmation link, cards go live after confirming, reset and staff invite by e-mail, all only once `SENDGRID_API_KEY` is installed with `deploy/set-sendgrid-key.sh`. Needs: the key (privacy line added 2026-12-13). Round 18: **Twilio SendGrid** (owner chose Twilio for e-mail too, 2026-12-13). Account made and silah.win
   authenticated 2026-12-13 (domain + link branding Verified; DNS in Cloudflare; trial ends 2027-02-11). Left: API key on
   the server, branded templates, Verify Email Integration; sender `noreply@silah.win`. `hello@silah.win` receives
   mail since 2026-12-13 (Cloudflare Email Routing, forwarded to a Silah-only Gmail inbox).

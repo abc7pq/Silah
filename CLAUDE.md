@@ -303,7 +303,7 @@ showcase), 3 customer cards, 0 `@silah.test` merchants.
   branded Arabic templates, confirmation link at sign-up (`/verify-email`), first card activation waits for it (only
   while the key is set), reset and staff invite by e-mail, `/admin` «تأكيده يدويًا», key script
   `deploy/set-sendgrid-key.sh`. Server tests passed (e2e 86/0/2, unit 9/9). Waiting for the owner: make a restricted key (Mail Send only) and runs `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh`;
-  approve the privacy-policy line (report §2); sign-up enumeration stays (decision 3 makes it unavoidable, report §2).
+  (the privacy-policy line was approved and added 2026-12-13); sign-up enumeration stays (decision 3 makes it unavoidable, report §2).
   Background: the owner now wants **Twilio for both e-mail and SMS** (2026-12-13), so e-mail goes through
   **Twilio SendGrid** instead of Resend (60-day free trial, then from $19.95/month; Resend would be free at our volume,
   same look for the customer). **Done 2026-12-13:** a SendGrid account (signed in with the owner's Twilio login; free
