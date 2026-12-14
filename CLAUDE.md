@@ -371,6 +371,8 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
       tiles): map tiles now come through `/api/tiles` (cached, OSM was refusing browsers); Apple Maps links, pasted
       coordinates and links without `https://` set the pin; «بحث» on a place just set no longer says «لم نجد نتائج».
       Live: a real `maps.app.goo.gl` link set the pin, every tile 200 from silah.win. `CHANGES-ROUND22.md` §1d.
+      Then (96e81bc, deployed): links from the Google Maps app on an iPhone (`?g_st=ic`, name + `ftid` only) get the pin
+      from Google's place data; the owner's «بيكو Piko، الربوة، حفر الباطن» link set the pin live (28.41078, 45.95593).
     - Open: the live e-mail confirmation test needs the owner to sign up at silah.win/signup with support@silah.win
       (Claude does not type passwords on the live site); then Claude checks and deletes it on the owner's yes.
 
