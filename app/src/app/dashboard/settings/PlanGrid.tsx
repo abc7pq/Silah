@@ -44,7 +44,10 @@ export function PlanGrid({ current, trialActive, period: initial, phone, pending
               type="button"
               role="radio"
               aria-checked={period === k}
-              onClick={() => setPeriod(k)}
+              onClick={() => {
+                setPeriod(k);
+                setPick((x) => ({ months: k === "yearly" ? 12 : 1, key: x.key }));
+              }}
               className={`min-h-9 rounded-full px-4 max-md:min-h-11 ${period === k ? "bg-navy font-semibold text-white" : "text-mut"}`}
               data-testid={`period-${k}`}
             >
@@ -92,7 +95,17 @@ export function PlanGrid({ current, trialActive, period: initial, phone, pending
       </div>
       <p className="sub mt-3">السعر نهائي بالريال السعودي. لا يوجد دفع داخل صِلة: أرسل طلب الاشتراك وسنتواصل معك لإكماله.</p>
       <div className="mt-4 grid items-start gap-3.5 lg:grid-cols-[3fr_2fr]">
-        <SubscribeForm key={pick.key} months={pick.months} phone={phone} pending={pending} focusKey={pick.key} />
+        <SubscribeForm
+          key={pick.key}
+          months={pick.months}
+          onMonths={(m) => {
+            setPick((x) => ({ months: m, key: x.key }));
+            setPeriod(m >= 12 ? "yearly" : "monthly");
+          }}
+          phone={phone}
+          pending={pending}
+          focusKey={pick.key}
+        />
         <CodeForm />
       </div>
     </section>

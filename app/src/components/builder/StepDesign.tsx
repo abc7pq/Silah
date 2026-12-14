@@ -1,7 +1,7 @@
 "use client";
 import { easeGradient } from "@/lib/easeGradient";
 import { useEffect, useRef, useState } from "react";
-import { mentionsOtherCount } from "@/lib/countMentions";
+import { mentionsOtherCount, retargetCount } from "@/lib/countMentions";
 import { Icon } from "@/components/Icon";
 import { offerText, type Design } from "@/lib/cardModel";
 import { STAMP_ICON_LIST, StampIcon } from "./stampIcons";
@@ -121,7 +121,17 @@ export function StepDesign({ ctx }: { ctx: Ctx }) {
                   role="radio"
                   aria-checked={d.stampCount === n}
                   data-count={n}
-                  onClick={() => setD("stampCount", n)}
+                  onClick={() => {
+                    // the template's texts follow the new count («اجمع 10 أختام» → «اجمع 8 أختام», «العاشرة» → «الثامنة»)
+                    const from = d.stampCount;
+                    if (from === n) return;
+                    upd({
+                      ...cfg,
+                      name: retargetCount(cfg.name, from, n),
+                      design: { ...cfg.design, stampCount: n, offerText: retargetCount(d.offerText, from, n) },
+                      info: { ...cfg.info, description: retargetCount(cfg.info.description, from, n) },
+                    });
+                  }}
                   className={`en grid h-9 w-9 max-md:h-11 max-md:w-11 place-items-center rounded-full border text-[13px] font-semibold transition ${n > 12 && !showAll ? "max-md:hidden" : ""} ${d.stampCount === n ? "border-navy bg-navy text-amber" : "border-line bg-white text-ink hover:border-navy/40"}`}
                 >
                   {n}

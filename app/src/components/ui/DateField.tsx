@@ -120,7 +120,7 @@ export function DateField({
   const order: (keyof Parts)[] = withTime ? ["d", "m", "y", "hh", "mi"] : ["d", "m", "y"];
   const maxLen: Record<keyof Parts, number> = { d: 2, m: 2, y: 4, hh: 2, mi: 2 };
   const aria: Record<keyof Parts, string> = { d: "اليوم", m: "الشهر", y: "السنة", hh: "الساعة", mi: "الدقيقة" };
-  const ph: Record<keyof Parts, string> = { d: "dd", m: "mm", y: "yyyy", hh: "hh", mi: "mm" };
+  const ph: Record<keyof Parts, string> = { d: "يوم", m: "شهر", y: "سنة", hh: "س", mi: "د" }; // Arabic hints; the hour and minute boxes are 2.1em wide, so the short forms
 
   const bad = invalid || !!hint;
   const h = size === "sm" ? "h-8 text-[13px] max-md:h-11" : "h-10 text-sm max-md:h-11";
@@ -258,7 +258,7 @@ export function TimeField({ value, onChange, label = "الوقت", invalid = fal
     <input
       ref={ref}
       inputMode="numeric"
-      placeholder={k === "hh" ? "hh" : "mm"}
+      placeholder={k === "hh" ? "س" : "د"}
       aria-label={`${label} — ${k === "hh" ? "الساعة" : "الدقيقة"}`}
       value={p[k]}
       onChange={(e) => { const v = latinDigits(e.target.value).replace(/\D/g, "").slice(0, 2); emit({ ...p, [k]: v }); if (v.length === 2) next?.current?.focus(); }}

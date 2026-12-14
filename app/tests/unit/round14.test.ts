@@ -5,7 +5,7 @@
  */
 import { isPrivateIp, isPublicHttpsUrl } from "../../src/lib/publicHttps";
 import { passwordProblem } from "../../src/lib/passwordPolicy";
-import { mentionsOtherCount } from "../../src/lib/countMentions";
+import { mentionsOtherCount, retargetCount } from "../../src/lib/countMentions";
 import { maskEmail, maskPhone } from "../../src/lib/phone";
 import { withChannelRules } from "../../src/components/messages/audience";
 
@@ -42,6 +42,13 @@ check("«القهوة العاشرة» on a 6-stamp card", mentionsOtherCount("�
 check("«القهوة العاشرة» on a 10-stamp card is fine", !mentionsOtherCount("القهوة العاشرة علينا", 10));
 check("«اجمع 10 أختام» on 8", mentionsOtherCount("اجمع 10 أختام في {brandName}", 8));
 check("Arabic-Indic digits", mentionsOtherCount("اجمع ١٠ أختام", 5) && !mentionsOtherCount("اجمع ١٠ أختام", 10));
+// 2026-12-14: changing the stamp count rewrites the template texts
+check("retarget: «اجمع 10 أختام» → 8", retargetCount("اجمع 10 أختام في مقهى", 10, 8) === "اجمع 8 أختام في مقهى");
+check("retarget: ordinal keeps its gender", retargetCount("القهوة العاشرة علينا", 10, 8) === "القهوة الثامنة علينا" && retargetCount("الكوب العاشر مجانًا", 10, 6) === "الكوب السادس مجانًا");
+check("retarget: 12 takes «ختمًا»", retargetCount("اجمع 10 أختام", 10, 12) === "اجمع 12 ختمًا");
+check("retarget: no ordinal above 10, the note stays", retargetCount("القهوة العاشرة علينا", 10, 12) === "القهوة العاشرة علينا" && mentionsOtherCount("القهوة العاشرة علينا", 12));
+check("retarget: other numbers untouched", retargetCount("اجمع 10 أختام وخصم 10%", 10, 8) === "اجمع 8 أختام وخصم 10%");
+check("retarget: a different count untouched", retargetCount("اجمع 5 أختام", 10, 8) === "اجمع 5 أختام");
 check("«والسادسة» with a prefix", mentionsOtherCount("القهوة والسادسة مجانًا", 10));
 check("no count named", !mentionsOtherCount("مشروب مجاني من اختيارك", 7));
 check("a price (15%) outside 2–30 ignored, 100 ignored", !mentionsOtherCount("خصم 100 ريال", 10));

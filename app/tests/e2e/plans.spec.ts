@@ -50,6 +50,12 @@ test("settings: the one plan, monthly / yearly, trial note; «اطلب الاش�
   await page.getByTestId("period-yearly").click();
   await expect(page.getByTestId("price-full")).toHaveText("499.99");
   await expect(page.locator("#sub-plan")).toHaveCount(0); // no plan to choose
+  // «شهري / سنوي» and the form's «المدة» are one choice (live test 2026-12-14)
+  await expect(page.locator("#sub-months")).toHaveValue("12");
+  await page.locator("#sub-months").selectOption("1");
+  await expect(page.getByTestId("period-monthly")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("price-full")).toHaveText("69.99");
+  await page.getByTestId("period-yearly").click();
   await page.getByTestId("choose-full").click();
   await expect(page.locator("#sub-months")).toHaveValue("12");
   await expect(page.getByTestId("sub-total")).toContainText("499.99");

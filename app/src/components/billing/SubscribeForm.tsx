@@ -16,8 +16,12 @@ export type PendingRequest = { plan: string; months: number; phone: string; crea
  * owner calls back, takes payment privately and activates the account. `focusKey` changes when the plan card's button
  * picks a length: the parent remounts the form with `key` and it scrolls into view.
  */
-export function SubscribeForm({ months: monthsProp, phone, pending, focusKey = 0 }: { months: number; phone: string; pending: PendingRequest; focusKey?: number }) {
-  const [months, setMonths] = useState(monthsProp);
+export function SubscribeForm({ months: monthsProp, onMonths, phone, pending, focusKey = 0 }: { months: number; onMonths?: (m: number) => void; phone: string; pending: PendingRequest; focusKey?: number }) {
+  // with onMonths the parent owns the length, so the plan card's «شهري / سنوي» and this «المدة» are one choice (live
+  // test 2026-12-14: «سنوي» above could sit beside «شهر واحد» here)
+  const [own, setOwn] = useState(monthsProp);
+  const months = onMonths ? monthsProp : own;
+  const setMonths = (m: number) => (onMonths ? onMonths(m) : setOwn(m));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ error: string; field?: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);

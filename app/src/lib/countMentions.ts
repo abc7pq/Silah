@@ -20,3 +20,29 @@ export function mentionsOtherCount(text: string, n: number): boolean {
   }
   return false;
 }
+
+const ORD_M = ["", "", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+const ORD_F = ["", "", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"];
+/** «8 أختام», «12 ختمًا»: the noun that follows a stamp count written in digits. */
+export const stampsWord = (n: number) => (n >= 3 && n <= 10 ? "أختام" : n >= 11 ? "ختمًا" : "ختم");
+
+/**
+ * The stamp count changed from `from` to `to`: rewrite what the template wrote about the old count, so the card does
+ * not promise «اجمع 10 أختام» on an 8-stamp card (live test 2026-12-14). Only safe rewrites: a number followed by a
+ * stamp word («10 أختام» → «8 أختام») and an ordinal of the old count («القهوة العاشرة» → «القهوة الثامنة», same
+ * gender), the ordinal only for counts 2–10. Anything else stays, and the builder's note still points at it.
+ */
+export function retargetCount(text: string, from: number, to: number): string {
+  if (!text || from === to) return text;
+  let out = text.replace(/(^|[^\d٠-٩])(\d+|[٠-٩]+)(\s*)(أختام|ختمًا|ختما|ختم)(?![\u0600-\u06FF])/g, (all, pre: string, num: string, sp: string) => {
+    const v = Number(num.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)));
+    return v === from ? `${pre}${to}${sp || " "}${stampsWord(to)}` : all;
+  });
+  if (from >= 2 && from <= 10 && to >= 2 && to <= 10) {
+    for (const [list, other] of [[ORD_F, ORD_F], [ORD_M, ORD_M]] as const) {
+      const re = new RegExp(`(^|[\\s،,.!؟?«»"()]|[وفب])${list[from]}(?![\\u0600-\\u06FF])`, "g");
+      out = out.replace(re, (_all, pre: string) => `${pre}${other[to]}`);
+    }
+  }
+  return out;
+}

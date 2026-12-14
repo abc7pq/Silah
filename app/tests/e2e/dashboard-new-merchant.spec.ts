@@ -63,9 +63,15 @@ test("builder: a template opens on «التصميم», advanced settings are fol
   await skipWelcome(page);
   await page.goto("/dashboard/cards/new?template=ind-cafe");
   await expect(page.locator("h1.h1").first()).toHaveText("التصميم");
+  // 8 stamps instead of the template's 10: the name and the description follow (live test 2026-12-14)
+  await expect(page.getByTestId("card-name")).toHaveValue("القهوة العاشرة علينا");
+  await page.getByRole("radio", { name: "8", exact: true }).click();
+  await expect(page.getByTestId("card-name")).toHaveValue("القهوة الثامنة علينا");
+  await expect(page.getByTestId("count-text-note")).toHaveCount(0);
   // design → info (the draft is created here) → settings
   await page.getByRole("button", { name: "متابعة", exact: true }).click();
   await expect(page).toHaveURL(/\/edit\?step=info/);
+  await expect(page.getByRole("textbox", { name: /وصف البطاقة/ })).toHaveValue(/اجمع 8 أختام/);
   await page.getByRole("button", { name: "متابعة", exact: true }).click();
   await expect(page).toHaveURL(/\/edit\?step=settings/);
   await expect(page.getByTestId("adv-toggle")).toBeVisible();

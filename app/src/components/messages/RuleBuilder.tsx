@@ -134,7 +134,9 @@ export function AudienceCount({ count, loading, error, verb = "سيستلم", no
     </p>
     {!error && count !== null && noConsent > 0 && (
       <p className="mt-1 text-center text-[12px] text-mut" data-testid="audience-no-consent">
-        {noConsent === 1 ? "عميل واحد مستبعد" : noConsent === 2 ? "عميلان مستبعدان" : <><b className="en">{noConsent.toLocaleString("en-US")}</b> {noConsent % 100 >= 3 && noConsent % 100 <= 10 ? "عملاء مستبعدون" : "عميلًا مستبعدًا"}</>} لأنهم لم يوافقوا على الرسائل التسويقية.
+        {noConsent === 1 ? "عميل واحد مستبعد" : noConsent === 2 ? "عميلان مستبعدان" : <><b className="en">{noConsent.toLocaleString("en-US")}</b> {noConsent % 100 >= 3 && noConsent % 100 <= 10 ? "عملاء مستبعدون" : "عميلًا مستبعدًا"}</>}{" "}
+        {/* the reason agrees with the count (live test 2026-12-14: «عميل واحد مستبعد لأنهم لم يوافقوا») */}
+        {noConsent === 1 ? "لأنه لم يوافق" : noConsent === 2 ? "لأنهما لم يوافقا" : "لأنهم لم يوافقوا"} على الرسائل التسويقية.
       </p>
     )}
     </>

@@ -85,11 +85,12 @@ function DateSegments({ id, value, onChange, bad, label, describedBy, birthday }
   );
   return (
     <div dir="ltr" className="flex items-center gap-1.5">
-      {seg(0, "dd", "w-[64px]", "اليوم")}
+      {/* Arabic hints (live test 2026-12-14: «dd / mm / yyyy» on an Arabic page) */}
+      {seg(0, "يوم", "w-[64px]", "اليوم")}
       <span className="text-slate-400">/</span>
-      {seg(1, "mm", "w-[64px]", "الشهر")}
+      {seg(1, "شهر", "w-[64px]", "الشهر")}
       <span className="text-slate-400">/</span>
-      {seg(2, "yyyy", "w-[92px]", "السنة")}
+      {seg(2, "سنة", "w-[92px]", "السنة")}
     </div>
   );
 }

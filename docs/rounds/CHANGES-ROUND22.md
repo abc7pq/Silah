@@ -170,6 +170,27 @@ by name. Fix: for such a link the server reads the place position from the previ
 consent hosts, 3 MB cap, 5 s per request). The owner's link now gives 28.41078, 45.955935 (955 ms from the server).
 Unit 51/51 (4 new), the location e2e passed on the server.
 
+## 1e. Live walkthrough as merchant and customer (2026-12-14)
+
+The owner asked for a full test «كأنك العميل» on silah.win with a throw-away inbox: sign-up → e-mail confirmed (by the
+owner) → welcome window → café template on «التصميم» with 8 stamps → info → settings → «إنهاء وحفظ» → activate → join
+as a customer on a phone (built-in browser; Google Wallet stopped at Google's sign-in, so the web card) → scanner:
+search by phone, code and name, 1 stamp with 25 SAR, then 7 at once → «اكتملت البطاقة» → «صرف» (badge «1») → the web
+card followed each step by itself → customers (1, 3 operations, source QR) → messages (excluded without marketing
+consent) → a yearly subscription request (owner's Telegram alert, note «طلب تجريبي»). Everything worked. Findings, fixed:
+
+| Severity | Finding | Fix |
+| --- | --- | --- |
+| Medium | 8 stamps on the café template, but the join page still promised «اجمع 10 أختام» and the name said «القهوة العاشرة». The builder's note was there, but easy to miss | `retargetCount()` (`lib/countMentions.ts`): pressing a stamp count rewrites «N أختام / ختمًا» and the ordinal of the old count (same gender, 2–10) in the name, offer text and description; anything else keeps the note |
+| Low | «عميل واحد مستبعد لأنهم لم يوافقوا» | the reason agrees with the count (لأنه / لأنهما / لأنهم) |
+| Low | birth-date boxes read «dd / mm / yyyy» on an Arabic page | «يوم / شهر / سنة» on the join page and in the dashboard's date fields (time: «س / د») |
+| Low | «شهري / سنوي» above and «المدة» in the request form were two separate choices | one value: either one changes the other |
+
+Not a finding: the consent box sits inside its label (the browser tool showed its value «on» as its name).
+Tests: unit all green (round14 44/44 with 6 new); server e2e `dashboard-new-merchant`, `plans`, `round8-customer`,
+`customer-phone`, `design-rules`: 22 passed, 0 failed, 2 skipped. Not tried live: saving to Apple / Google Wallet,
+pushes on a real phone, the camera, staff accounts, automations.
+
 ## 2. Measured
 
 | | Before | After |
