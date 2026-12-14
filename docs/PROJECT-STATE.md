@@ -1,6 +1,6 @@
 # Silah: project state and knowledge base
 
-Last updated: **2026-12-14** (round 22: sign-up, dashboard and design rules, deployed; round 21: a shorter landing page; support@silah.win is the public address). One page that lets a new session (or person) pick up Silah without asking the owner
+Last updated: **2026-12-14** (round 24: Prisma 7.10.1 deployed; round 23: a lighter home page; round 22: sign-up, dashboard and design rules; round 21: a shorter landing page; support@silah.win is the public address). Where we stopped and what is left: `CLAUDE.md` §10 › «Resume here». One page that lets a new session (or person) pick up Silah without asking the owner
 again. Keep it current: when infrastructure, a decision, or an open finding changes, edit this file in the same PR.
 
 > The repository is **public**. This file names where secrets live, never their values.
@@ -79,6 +79,9 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 13 Dec | contact | `support@silah.win` is the public address (owner): Cloudflare route to the Silah Gmail, shown in «تواصل معنا» and the legal pages, Reply-To of every account e-mail (0d67822). `hello@` route deleted; key script tests with support@ (7958e4b, deployed). Real test e-mail forwarded and the owner's reply reached support@ |
 | 14 Dec | 21 | **Deployed** (b5ffc70). Landing page about half as long (phone 22 → 11.5 screens, prices 15th → 8th screen); card types swipe on phones; tool text visible; steps as five lines; trust band and floating phone bar removed; trust lines under the price; no city named; FAQ + Organization JSON-LD. `docs/rounds/CHANGES-ROUND21.md`. zstd tried and reverted |
 | 14 Dec | 22 | **Deployed** (16bcd32). Sign-up and dashboard evaluation + the owner's design rules site-wide (CLAUDE.md rule 16, BRAND.md §5.1b): brand-hue greys, tinted shadows, eased gradients, visible focus ring, svh, slashed zero on serials; short home until 10 visits; phone bar with «الماسح» and «المزيد»; builder type → design → info → settings with advanced settings folded; join links preview as the shop. `docs/rounds/CHANGES-ROUND22.md` |
+| 14 Dec | 22 follow-ups | Phone layout fixes for iOS (37bb56f); map tiles through `/api/tiles` + more map-link kinds (b8251e2, 96e81bc); live walkthrough as merchant + customer with fixes (59139c1). The walkthrough's test merchant deleted via `/admin` (owner's yes); showcase e-mail confirmed by hand |
+| 14 Dec | 23 | **Deployed** (5c9b9d1). Lighter home page: card-type examples built on the server, QR encoder loaded only where needed. Live home JS 238 → 212.5 KB gzipped. Server e2e 106/0/2. `docs/rounds/CHANGES-ROUND23.md` |
+| 14 Dec | 24 | **Deployed** (dab194b). Prisma 6 → 7.10.1: pg driver adapter (`src/lib/prisma.ts`), `prisma.config.ts`, client generated into `src/generated/prisma` (CommonJS, git-ignored, `postinstall`), `npm audit` 0. Server unit 10/10, e2e 106/0/2; live pages 200, migrations up to date, wallets READY. `docs/rounds/CHANGES-ROUND24.md` |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -207,7 +210,13 @@ token valid 30 days; Prisma 7 upgrade done in round 24 (2026-12-14).
   build (2026-12-12). `deploy.sh` deletes `.next/types` before building; the running server never reads it.
 - Build-time env: `NEXT_PUBLIC_*` and statically prerendered pages freeze env at build → use `deploy.sh`, or make the
   page dynamic (see `/admin`).
-- Prisma Client does not read `.env` (the CLI does): scripts outside Next need `DATABASE_URL` in the environment.
+- Prisma Client does not read `.env` (the CLI does, through `prisma.config.ts` + dotenv): scripts outside Next need
+  `DATABASE_URL` in the environment and must create the client with `newPrismaClient()` from `src/lib/prisma.ts`
+  (Prisma 7 has no built-in engine connection; a bare `new PrismaClient()` fails).
+- Prisma 7 (round 24): import types from `@/generated/prisma/client`, never `@prisma/client`. The client is generated
+  by `npm ci` (`postinstall`); after a schema change run `npx prisma generate`. Keep `moduleFormat = "cjs"`: the
+  ESM output breaks Playwright (`import.meta` outside a module), which only the server e2e run caught.
+- A browser extension (probably AdGuard) in the owner's Chrome hides the `/admin/login` code box; use incognito.
 - Never pass a real database as `--shadow-database-url` (round 9, P3005).
 - Supabase free plan pauses after 7 idle days; the scheduler keeps it active while the VPS runs. After a long outage,
   «Restore» in the dashboard first.

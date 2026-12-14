@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-14 (round 22: sign-up, dashboard, design rules).
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-14 (round 24: Prisma 7.10.1 deployed; §10 has the full picture of where we stopped).
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -89,12 +89,13 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - `systemctl is-active silah caddy silah-backup.timer`;
   - `journalctl -u silah --since -1h | grep -ci warn`.
 
-## 5. Current state (2026-12-13)
+## 5. Current state (2026-12-14)
 
 - PC = GitHub = VPS on `main` (round 24, dab194b, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
   Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
-- Latest deployed work: round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
+- Latest deployed work (2026-12-14): round 24 (Prisma 7.10.1), round 23 (lighter home page), round 22 (sign-up,
+  dashboard, design rules), round 21 (shorter landing). Before that round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
   SMS codes, optional two-step sign-in), all 2026-12-13, with both keys installed the same day. Before that, rounds 16–17C (honesty and the full review), 2026-12-12; a live test
   then found every kept feature working (`CHANGES-ROUND17.md` §5).
 - **Google Wallet: live for everyone since 2026-12-07.**
@@ -294,6 +295,28 @@ Last session: **2026-12-14**. PC = GitHub = VPS on round 24 (dab194b, deployed; 
 (never committed on purpose). Production: 1 merchant (the showcase), 3 customer cards, 0 `@silah.test` merchants.
 The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PATCH fix) is in `docs/PROJECT-STATE.md`
 §4 and the round reports.
+
+**Resume here (a new session starts with this block)**
+- Nothing is in progress and nothing waits on Claude. Every round up to 24 is built, tested and deployed; the
+  working tree is clean except `qa-2026-12-07/` (never committed).
+- 2026-12-14 at a glance: rounds 21, 22 (+ phone, location, walkthrough follow-ups), 23 and 24 deployed; the
+  walkthrough test merchant deleted through `/admin`; the showcase merchant's e-mail confirmed by hand; round 11 leftovers
+  re-checked (most gone); the owner's `/admin` sign-in problem traced to a browser extension (§9); the «1» badge on
+  الاشتراكات was a stale count (0 requests in the database; a reload clears it).
+- The owner's way of working: one item at a time, easiest first («وحدة وحدة… في الاسهل»), each as a plan file in
+  `docs/` → approval → build → server tests → «ارفع» (commit + push) / «انشر» (deploy). Reports in `docs/rounds/`.
+- What is left, all small or waiting on the owner (details further down in this section):
+  1. Before 2027-02-11: SendGrid paid plan or another e-mail provider (else new merchants cannot confirm e-mail).
+  2. A live e-mail confirmation test: the owner signs up at silah.win/signup with support@silah.win; Claude checks
+     and deletes it on their yes.
+  3. A real Google Wallet save from an Android phone (owner has none yet), then `npm run wallet:google-status`.
+  4. Launch gaps the owner decides on: legal identity, WhatsApp number, bank/invoice process, uptime alert.
+  5. Google Maps for the location picker (waiting on Google Cloud billing via CNTXT).
+  6. Engineering, not started: a separate development database (the PC and tests use production today); the small
+     round 11 items (plan-limit race, in-process card-write lock, `WALLET_ADMIN_EMAILS`).
+  7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
+- Deploy output since round 24 shows a Prisma "update available" box during `migrate deploy`: harmless (7.10.1 is
+  pinned on purpose; upgrade only as its own round).
 
 **What happened on 2026-12-13, in order**
 1. **Twilio:** Verify service «صلة» created in the owner's main account "My first Twilio account" (Arabic-first naming,
