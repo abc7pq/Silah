@@ -11,6 +11,7 @@ import { impersonatedMerchantId } from "@/lib/admin";
 import { leaveMerchant } from "@/app/admin/(panel)/actions";
 import { mustConfirmEmail } from "@/lib/email";
 import { ConfirmEmailStrip } from "@/components/dash/ConfirmEmailStrip";
+import { QrSyncProvider } from "@/components/builder/QrSyncProvider";
 
 // Dashboard home title; each section folder has its own layout.tsx with its own title (root template adds " — صِلة").
 export const metadata: Metadata = { title: { default: "لوحة التحكم", template: "%s — صِلة" } };
@@ -45,7 +46,9 @@ export default async function DashLayout({ children }: { children: React.ReactNo
   const plan = effectivePlan(m);
   // opened from /admin by the platform owner: say so, with a way back (the session itself is a normal owner session)
   const viewedByAdmin = (await impersonatedMerchantId()) === m.id;
+  // QrSyncProvider: WalletPass previews draw their QR at once here (round 23; the landing loads it on demand)
   return (
+    <QrSyncProvider>
     <div className="hc min-h-svh bg-canvas">
       {viewedByAdmin && (
         <form action={leaveMerchant} className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-3 bg-amber px-4 py-2 text-[13px] font-semibold text-navy">
@@ -80,5 +83,6 @@ export default async function DashLayout({ children }: { children: React.ReactNo
       <Fab />
       {!m.onboarded && <OnboardingModal defaultCompany={m.companyName} defaultType={m.businessType} />}
     </div>
+    </QrSyncProvider>
   );
 }

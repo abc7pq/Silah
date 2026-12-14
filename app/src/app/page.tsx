@@ -9,6 +9,7 @@ import { HeroWallet } from "@/components/landing/HeroWallet";
 import { AccountLinks } from "@/components/landing/AccountLinks";
 import hero from "@/components/landing/hero.module.css";
 import { Showcase } from "@/components/landing/Showcase";
+import { showcaseItems } from "@/components/landing/showcaseItems";
 import { ContactBlock } from "@/components/landing/Contact";
 import { Faq, FeatureCard, LandingFx, LandingModals, MobileMenu, OpenButton, Pricing } from "@/components/landing/LandingClient";
 import { GiftIllo, MapIllo, NotifIllo, ReferralIllo, ReviewsIllo } from "@/components/landing/Illustrations";
@@ -214,7 +215,7 @@ export default function Landing() {
             </p>
             <p className="reveal lp-fg-soft mt-2 text-[13px] md:hidden">اسحب لترى الأنواع الثمانية ←</p>
           </div>
-          <Showcase />
+          <Showcase items={showcaseItems()} />
         </div>
       </section>
 

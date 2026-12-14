@@ -1,10 +1,11 @@
 // Synchronous, real barcode renderers for SERVER components (the PWA card, details page …).
 // bwip-js is imported statically here, so do not import this file from client components — they use
-// <LazyLinear> from ./LazyBarcode (loads the encoder on demand) and QrSvg from ./barcodeCore.
+// <LazyLinear> from ./LazyBarcode (loads the encoder on demand) and QrSvg from ./qrSvg (or <QrSlot>).
 import { code128, drawingSVG, pdf417 } from "bwip-js/browser";
-import { encodeLinear, LinearView, QrSvg, type BwipLib } from "./barcodeCore";
+import { encodeLinear, LinearView, type BwipLib } from "./barcodeCore";
+import { QrSvg } from "./qrSvg";
 
-export { QrSvg } from "./barcodeCore";
+export { QrSvg };
 
 const LIB: BwipLib = { pdf417, code128, drawingSVG };
 

@@ -9,7 +9,7 @@ import { OfferChips } from "./customer/OfferChips";
 
 export { StampGrid, OfferChips };
 import { StampIcon } from "./builder/stampIcons";
-import { QrSvg } from "./builder/barcodeCore";
+import { QrSlot } from "./builder/QrSlot";
 import { LazyLinear } from "./builder/LazyBarcode";
 import { SAMPLE_DATE, SAMPLE_DATE_HIJRI, SAMPLE_TIME } from "@/config/samples";
 import { mutedOn } from "./ui/color";
@@ -54,7 +54,7 @@ function BarcodeBox({ cfg, qr, code, link, label, compact, hint }: { cfg: CardCo
     // eslint-disable-next-line @next/next/no-img-element
     body = <img src={qr} alt="رمز البطاقة" width={104} height={104} className="block h-[104px] w-[104px]" />;
   } else {
-    body = <QrSvg text={link || code || `silah:${cfg.name}`} size={compact ? 92 : 104} />;
+    body = <QrSlot text={link || code || `silah:${cfg.name}`} size={compact ? 92 : 104} />;
   }
   return (
     <div className="mt-3 flex flex-col items-center">

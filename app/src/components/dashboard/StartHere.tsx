@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { origin } from "@/lib/origin";
 import { Icon } from "@/components/Icon";
-import { QrSvg } from "@/components/builder/barcodeCore";
+import { QrSvg } from "@/components/builder/qrSvg";
 import { categoryForBusiness } from "@/config/templates";
 import { StartHereHide } from "./StartHereHide";
 

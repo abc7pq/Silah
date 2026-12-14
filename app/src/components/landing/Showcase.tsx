@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PhoneFrame, WalletPass } from "@/components/WalletPass";
-import { CARD_TYPES, GROUP_BADGE } from "@/config/cardTypes";
-import { TEMPLATES } from "@/config/templates";
-import { SAMPLE_BRAND, SAMPLE_LOGO, SAMPLE_STATE } from "@/config/samples";
-import { EMPTY_STATE, type CardState } from "@/lib/cardModel";
+import { GROUP_BADGE } from "@/config/cardTypes";
 import { openLanding } from "./events";
+import type { ShowcaseItem } from "./showcaseItems";
 
 export const TYPE_BULLETS: Record<string, [string, string, string]> = {
   stamp: ["ختم مع كل زيارة أو مبلغ شراء تحدده", "مكافأة تلقائية عند اكتمال الأختام", "تذكير لطيف حين يقترب العميل من مكافأته"],
@@ -19,19 +17,6 @@ export const TYPE_BULLETS: Record<string, [string, string, string]> = {
   multipass: ["باقة زيارات مدفوعة مسبقًا", "تُخصم زيارة مع كل مسح", "الزيارات المتبقية ظاهرة على البطاقة"],
   gift: ["رصيد مدفوع مسبقًا يُهدى لمن تحب", "تصل إلى الجوال في ثوانٍ مع رسالة إهداء", "يُخصم من الرصيد مع كل شراء"],
 };
-
-// One example business per type (config/samples.ts): the same brand, logo and numbers the seed's showcase cards use.
-const ITEMS = CARD_TYPES.map((t) => {
-  const tpl = TEMPLATES.find((x) => x.type === t.id);
-  const cfg = tpl ? tpl.build(SAMPLE_BRAND[t.id]) : null;
-  if (cfg) {
-    cfg.info.companyName = SAMPLE_BRAND[t.id];
-    cfg.design.logo = SAMPLE_LOGO[t.id];
-    // the shorter PDF417 code real Wallet store cards use (QR stays the default for merchants)
-    cfg.settings.barcode = "pdf417";
-  }
-  return { t, cfg, st: { ...EMPTY_STATE, ...SAMPLE_STATE[t.id] } as CardState };
-});
 
 export function CircleCheck({ size = 20 }: { size?: number }) {
   return (
@@ -47,12 +32,13 @@ export function CircleCheck({ size = 20 }: { size?: number }) {
  * the start side natively), one card and the edge of the next on screen. md: two columns; lg: four (two rows).
  * The details face stays in the HTML (hidden until «+»): its bullets describe each type to search engines, and the
  * referral/gift e2e checks the gift wording there. Its name is a <p>, so each card has one heading.
+ * `items` come from showcaseItems() on the server (round 23), so the templates never reach the browser.
  */
-export function Showcase() {
+export function Showcase({ items }: { items: ShowcaseItem[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:mx-0 md:grid md:snap-none md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 lg:gap-5" data-testid="types-row">
-      {ITEMS.map(({ t, cfg, st }) => {
+      {items.map(({ t, cfg, st }) => {
         const isOpen = open === t.id;
         return (
           <div key={t.id} className="reveal w-[82%] max-w-[340px] shrink-0 snap-center md:w-auto md:max-w-none">

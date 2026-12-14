@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 22**, sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 23**, a lighter home page (246 → 218 KB JS gzipped), built and tested 2026-12-14, not deployed yet; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -284,6 +284,9 @@ After a deploy, check:
   the real SendGrid key (sign-up e-mails to `@silah.test`, which cannot be delivered) and the owner's Telegram bot.
 - Testing a web-card join in the user's real Chrome raises a real notification prompt. Issue the card with a `fetch`
   to `/api/issue/{slug}` instead, or test the join in the local browser pane (it refuses permission by itself).
+- In the owner's Chrome an extension (probably AdGuard) hides the `/admin/login` 6-digit code box (`display:none`,
+  not from our CSS), so sign-in fails with «البيانات غير صحيحة». Sign in from an incognito window, or pause the
+  extension on silah.win (2026-12-14).
 
 ## 10. Where we left off (rewrite at the end of every session)
 
@@ -377,19 +380,29 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
       «صلحها»). A throw-away merchant «مقهى التجربة» (temporary inbox, NOT `@silah.test`; the owner typed its password
       and confirmed its e-mail) went sign-up → card → join → scanner stamps → reward → redeem → customers → messages →
       subscription request: all worked. Fixed: texts follow the stamp count (`retargetCount`), «لأنه لم يوافق», date hints
-      «يوم / شهر / سنة», one subscription length choice. `CHANGES-ROUND22.md` §1e. **That test merchant, its card
-      card-4gxsp, its customer «عميل تجربة» and its subscription request are still in production: delete only on the
-      owner's written yes.**
+      «يوم / شهر / سنة», one subscription length choice. `CHANGES-ROUND22.md` §1e. That test merchant and everything it
+      owned were deleted on 2026-12-14 (owner: «احذفه»), from `/admin` «حذف الحساب» after the owner signed in; the
+      database then had 1 merchant (the showcase), 3 customer cards, 0 `@silah.test`.
     - Open: the live e-mail confirmation test needs the owner to sign up at silah.win/signup with support@silah.win
       (Claude does not type passwords on the live site); then Claude checks and deletes it on the owner's yes.
 
 **Next (the owner's call; nothing in progress)**
 - Landing, owner decisions recorded 2026-12-14: never name a city (write «فريق سعودي»); a WhatsApp «تواصل معنا» button
   is for later (not on the site until the owner says so); the terms' jurisdiction line (§16, «مدينة الرياض») stays.
-- Optional: the landing JS (243 KB gzipped) is the shared bundle; trimming it is its own piece of work.
-- The showcase merchant's e-mail is not confirmed: its dashboard shows the confirm strip and a new showcase card would
-  wait for confirmation (the live landing cards are fine). Fix: `/admin/merchants/{id}` → «تأكيده يدويًا» (the owner,
-  or Claude with their yes).
+- **Round 23, a lighter home page** (owner: «كلهن بس وحدة وحدة خلنا نبدأ في الاسهل» → plan `docs/PLAN-2026-12-LANDING-JS.md` → «الصفحة الرئيسية فقط»):
+  - card-type examples are built on the server (`showcaseItems.ts`);
+  - the QR encoder is out of the home page (`QrSlot` / `QrSyncProvider`; the dashboard is unchanged);
+  - home JS 246.4 → 217.6 KB gzipped;
+  - server unit 10/10, e2e 106/0/2;
+  - **built and tested, not committed or deployed** (needs «ارفع» / «انشر»).
+
+  Next in the owner's order: Prisma 7. Report `docs/rounds/CHANGES-ROUND23.md`.
+- The showcase merchant's e-mail was confirmed by hand on 2026-12-14 (`/admin` «تأكيده يدويًا», owner's go-ahead);
+  it stays `trial = false`, `paidUntil = null`.
+- Round 11 open items re-checked 2026-12-14: the automation double-accrual risk is gone (engine removed in 17C, no
+  scheduled job writes a balance); merchants have «تسجيل الخروج من كل الأجهزة الأخرى»; a duplicate phone at join is
+  sent to the cashier. Still open and small: plan-limit race (fair-use 1000), the in-process card-write lock,
+  `WALLET_ADMIN_EMAILS` not requiring a confirmed e-mail (unset in production).
 - The owner can ignore the test Telegram alerts of 2026-12-13 (subscribe requests, a deletion request). The support@
   test e-mail arrived (they replied to it).
 - Not yet seen by eye on the live dashboard: the new settings › الاشتراك page, the «الإحالة» section and the delete
