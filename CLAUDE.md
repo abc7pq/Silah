@@ -373,6 +373,13 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
       Live: a real `maps.app.goo.gl` link set the pin, every tile 200 from silah.win. `CHANGES-ROUND22.md` §1d.
       Then (96e81bc, deployed): links from the Google Maps app on an iPhone (`?g_st=ic`, name + `ftid` only) get the pin
       from Google's place data; the owner's «بيكو Piko، الربوة، حفر الباطن» link set the pin live (28.41078, 45.95593).
+    - **Live walkthrough as merchant + customer, fixes deployed** (59139c1; owner: «جرب التطبيق كامل… كأنك العميل», then
+      «صلحها»). A throw-away merchant «مقهى التجربة» (temporary inbox, NOT `@silah.test`; the owner typed its password
+      and confirmed its e-mail) went sign-up → card → join → scanner stamps → reward → redeem → customers → messages →
+      subscription request: all worked. Fixed: texts follow the stamp count (`retargetCount`), «لأنه لم يوافق», date hints
+      «يوم / شهر / سنة», one subscription length choice. `CHANGES-ROUND22.md` §1e. **That test merchant, its card
+      card-4gxsp, its customer «عميل تجربة» and its subscription request are still in production: delete only on the
+      owner's written yes.**
     - Open: the live e-mail confirmation test needs the owner to sign up at silah.win/signup with support@silah.win
       (Claude does not type passwords on the live site); then Claude checks and deletes it on the owner's yes.
 
