@@ -4,7 +4,7 @@
  *
  *   npx tsx --conditions=react-server tests/unit/maps-link.test.ts
  */
-import { firstUrl, isShortHost, looksLikeMapsLink, parseMapsUrl } from "../../src/lib/mapsLink";
+import { firstUrl, isShortHost, looksLikeMapsLink, parseMapsUrl, pinFromPreview } from "../../src/lib/mapsLink";
 import { resolveMapsText } from "../../src/lib/mapsLinkResolve";
 
 let failed = 0;
@@ -128,6 +128,31 @@ check("other site not a Maps link", !looksLikeMapsLink("https://example.com/maps
   check("Apple link without https:// is recognised", looksLikeMapsLink("maps.apple.com/?ll=24.7,46.6"));
   const pid = parseMapsUrl("https://www.google.com/maps/place/?q=place_id:ChIJ0");
   check("place_id is not used as a name to search", pid === null, JSON.stringify(pid));
+
+  // the iPhone Google Maps app's share (?g_st=ic): name + ftid only; the place data the page links to has the position
+  const previewBody = `)]}'\n[null,null,null,null,[[3509.28,45.9559349,28.41078],[0,0,0],[1024,768],13.1],null,[null,null,null,null,null,null,null,null,null,[null,null,28.41078,45.9559349]]]`;
+  check("preview data → place position", near(pinFromPreview(previewBody), 28.41078, 45.955935), JSON.stringify(pinFromPreview(previewBody)));
+  check("preview data without a place → null", pinFromPreview(")]}'\n[null,null,null,null,[[1,10.45,51.17]]]") === null);
+  const page = "https://maps.google.com/?q=Piko&ftid=0x1:0x2";
+  const fakeBody = (routes: Record<string, string>, bodies: Record<string, string>) =>
+    (async (input: RequestInfo | URL) => {
+      const href = String(input);
+      calls.push(href);
+      if (routes[href]) return new Response(null, { status: 302, headers: { location: routes[href] } });
+      if (bodies[href] !== undefined) return new Response(bodies[href], { status: 200 });
+      return new Response(null, { status: 404 });
+    }) as typeof fetch;
+  calls.length = 0;
+  const iphone = await resolveMapsText(
+    "https://maps.app.goo.gl/i?g_st=ic",
+    fakeBody({ "https://maps.app.goo.gl/i?g_st=ic": page }, { [page]: '<link href="/maps/preview/place?q=Piko&amp;pb=x">', "https://www.google.com/maps/preview/place?q=Piko&pb=x": previewBody }),
+  );
+  check("iPhone app link (name + ftid) → pin from the place data", iphone.ok && near(iphone.pin, 28.41078, 45.955935) && iphone.pin.name === "Piko", JSON.stringify(iphone));
+  const evilPreview = await resolveMapsText(
+    "https://maps.app.goo.gl/j",
+    fakeBody({ "https://maps.app.goo.gl/j": page }, { [page]: '<link href="https://evil.example/maps/preview/place?x">' }),
+  );
+  check("a preview link to another host is never fetched", !evilPreview.ok && evilPreview.name === "Piko" && !calls.some((c) => c.includes("evil")), JSON.stringify(evilPreview));
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

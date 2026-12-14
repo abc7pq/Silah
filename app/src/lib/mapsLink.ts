@@ -48,6 +48,28 @@ export function looksLikeMapsLink(text: string): boolean {
   return !!u && u.protocol === "https:" && (isShortHost(u) || isMapsHost(u) || isAppleHost(u));
 }
 
+/**
+ * The place's position from Google's place preview data (`/maps/preview/place?…`, linked from every Maps page). Links
+ * shared from the Google Maps app on an iPhone (`?g_st=ic`) carry only `?q=NAME&ftid=…`: the page computes the
+ * position in script, but this JSON holds it. Body starts with `)]}'`; the place is `[6][9] = [null,null,LAT,LNG]`,
+ * and the first such quadruple otherwise (2026-12-14, the owner's «بيكو Piko، الربوة، حفر الباطن» link).
+ */
+export function pinFromPreview(body: string): { lat: number; lng: number } | null {
+  const text = String(body ?? "").replace(/^\)\]\}'\s*/, "");
+  try {
+    const d = JSON.parse(text) as unknown[];
+    const q = (d?.[6] as unknown[] | undefined)?.[9] as unknown[] | undefined;
+    if (Array.isArray(q) && typeof q[2] === "number" && typeof q[3] === "number") {
+      const p = pair(String(q[2]), String(q[3]));
+      if (p) return p;
+    }
+  } catch {
+    /* not JSON: fall through to the pattern */
+  }
+  const m = text.match(/\[null,null,(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)\]/);
+  return m ? pair(m[1], m[2]) : null;
+}
+
 /** «24.7114, 46.6744» typed or copied (Google Maps: long-press → copy the coordinates). Arabic-Indic digits, «٫» and
  *  «،» are accepted; whole numbers are not (too easy to mistake for something else). */
 export function coordsFromText(text: string): { lat: number; lng: number } | null {

@@ -163,6 +163,13 @@ Tests: `tests/unit/maps-link.test.ts` 47/47 (10 new); new e2e «location: tiles 
 sets the pin, «بحث» again keeps it» (coordinates, Apple, Google; every tile 200 from `/api/tiles`, none from OSM; a bad
 tile 404) passed on the server. Not tried: a real `maps.apple/p/…` link from a phone.
 
+**Then the owner sent a link from the Google Maps app on an iPhone** (`maps.app.goo.gl/…?g_st=ic`): it ends on
+`maps.google.com?q=NAME&ftid=…` with no coordinates, and OpenStreetMap could not find «بيكو Piko، الربوة، حفر الباطن 39954»
+by name. Fix: for such a link the server reads the place position from the preview data the Google page links to
+(`/maps/preview/place?…`, `[6][9] = [null,null,LAT,LNG]`; Google hosts only, redirects only between Google Maps and
+consent hosts, 3 MB cap, 5 s per request). The owner's link now gives 28.41078, 45.955935 (955 ms from the server).
+Unit 51/51 (4 new), the location e2e passed on the server.
+
 ## 2. Measured
 
 | | Before | After |
