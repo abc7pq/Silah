@@ -67,5 +67,9 @@ Unchanged:
   - Run 1: unit 10/10 files passed. The e2e specs that import `scanner-helpers.ts` failed to load (`import.meta`, see §1.3).
   - Run 2, with `moduleFormat = "cjs"`: unit **10/10 files passed**; full desktop e2e **106 passed, 0 failed, 2 skipped** (11.0 min). That matches round 23 on Prisma 6, including the concurrent card-write, idempotent-scan and offline-queue specs.
   - Afterwards: the :3101 server was stopped, and the copy and `/tmp/wallet-dev.env` were deleted. Production has 1 merchant, 3 customer cards and 0 `@silah.test` merchants. The PC trial worktree was removed.
-- **Not deployed yet:** waiting for the owner's «ارفع» / «انشر».
+- **Deployed 2026-12-14** (dab194b, owner: «ارفع و انشر»). `deploy.sh` ran `npm ci` (postinstall generated the client),
+  built, found no pending migrations and restarted. Live: `/`, `/login`, `/admin/login`, `/join/demo-stamp` (shows
+  «قهوة الرُّكن» from the database), `/og/card/demo-stamp` 200; `/dashboard` 307; cross-site POST 403; 0 warnings;
+  scheduler ticks clean; `prisma --version` 7.10.1; `prisma migrate status` up to date (9 migrations);
+  `wallet:preflight -- --live` apple READY · google READY.
 - **After the deploy, also run:** `npx prisma migrate status` and `npm run wallet:preflight -- --live` on the server.

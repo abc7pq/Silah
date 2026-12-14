@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 23**, a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 24**, Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -91,7 +91,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-13)
 
-- PC = GitHub = VPS on `main` (round 23, 5c9b9d1, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
+- PC = GitHub = VPS on `main` (round 24, dab194b, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
   Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
 - Latest deployed work: round 20 (one plan with every feature, 69.99 / 499.99), and rounds 18–19 (real account e-mail,
@@ -290,7 +290,7 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-14**. PC = GitHub = VPS on round 21 (b5ffc70, deployed; plus a docs commit). Nothing uncommitted except the local `qa-2026-12-07/` folder
+Last session: **2026-12-14**. PC = GitHub = VPS on round 24 (dab194b, deployed; plus a docs commit). Nothing uncommitted except the local `qa-2026-12-07/` folder
 (never committed on purpose). Production: 1 merchant (the showcase), 3 customer cards, 0 `@silah.test` merchants.
 The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PATCH fix) is in `docs/PROJECT-STATE.md`
 §4 and the round reports.
@@ -405,7 +405,7 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   - `scripts/shoot-brand-v2.cjs` → `.ts`;
   - from the PC, queries ~140 ms instead of ~650 ms;
   - server unit 10/10, e2e 106/0/2 (the first run caught the ESM problem);
-  - **built and tested, not committed or deployed** (needs «ارفع» / «انشر»).
+  - **deployed 2026-12-14** (dab194b, «ارفع و انشر»): pages 200, 0 warnings, migrations up to date, wallets READY.
 
   Report `docs/rounds/CHANGES-ROUND24.md`.
 - The showcase merchant's e-mail was confirmed by hand on 2026-12-14 (`/admin` «تأكيده يدويًا», owner's go-ahead);
