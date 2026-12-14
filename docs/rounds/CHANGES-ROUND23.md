@@ -62,4 +62,7 @@ After the change, the home route's initial JavaScript contains none of `industri
   - `npm run test:unit`: all 10 files passed.
   - Full desktop e2e on :3101: **106 passed, 0 failed, 2 skipped** (11.6 min). This includes the landing, design-rules, builder and dashboard specs.
   - Afterwards: the :3101 server was stopped, and the copy and `/tmp/wallet-dev.env` were deleted. Production has 1 merchant, 3 customer cards and 0 `@silah.test` merchants.
-- **Not deployed yet:** waiting for the owner's «ارفع» / «انشر».
+- **Deployed 2026-12-14** (5c9b9d1, owner: «ارفع وانشر»):
+  - `/`, `/login`, `/admin/login` and `/join/demo-stamp` return 200; `/dashboard` returns 307; a cross-site POST returns 403; 0 warnings in the journal.
+  - **Live home page JavaScript: 238 → 212.5 KB gzipped, 14 → 13 files.**
+  - On silah.win: the eight card types with their barcodes, no placeholder, and no QR file requested.
