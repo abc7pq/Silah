@@ -1,4 +1,4 @@
-import { firstUrl, isConsentHost, isMapsHost, isShortHost, parseMapsUrl, type MapsPin } from "./mapsLink";
+import { coordsFromText, firstUrl, isAppleHost, isConsentHost, isMapsHost, isShortHost, parseMapsUrl, type MapsPin } from "./mapsLink";
 
 export type MapsLinkResult = { ok: true; pin: MapsPin } | { ok: false; name?: string; error: string };
 
@@ -10,9 +10,11 @@ const MAX_HOPS = 5;
  * input, so this must never become a way to make the server fetch an arbitrary address.
  */
 export async function resolveMapsText(text: string, fetchImpl: typeof fetch = fetch): Promise<MapsLinkResult> {
+  const c = coordsFromText(text);
+  if (c) return { ok: true, pin: { ...c, name: "" } };
   let u = firstUrl(String(text ?? "").slice(0, 2000));
   if (!u || u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return { ok: false, error: "هذا ليس رابط خرائط Google." };
-  if (!(isShortHost(u) || isMapsHost(u) || isConsentHost(u))) return { ok: false, error: "هذا ليس رابط خرائط Google." };
+  if (!(isShortHost(u) || isMapsHost(u) || isConsentHost(u) || isAppleHost(u))) return { ok: false, error: "هذا ليس رابط خرائط Google أو Apple." };
 
   for (let hop = 0; hop <= MAX_HOPS; hop++) {
     const parsed = parseMapsUrl(u);
@@ -36,7 +38,7 @@ export async function resolveMapsText(text: string, fetchImpl: typeof fetch = fe
     } catch {
       return { ok: false, error: "هذا ليس رابط خرائط Google." };
     }
-    if (next.protocol !== "https:" || !(isShortHost(next) || isMapsHost(next) || isConsentHost(next))) return { ok: false, error: "هذا الرابط لا يؤدي إلى خرائط Google." };
+    if (next.protocol !== "https:" || !(isShortHost(next) || isMapsHost(next) || isConsentHost(next) || isAppleHost(next))) return { ok: false, error: "هذا الرابط لا يؤدي إلى خرائط Google." };
     u = next;
   }
   return { ok: false, error: "لم نجد موقعًا في هذا الرابط. حدده على الخريطة." };

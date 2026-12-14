@@ -102,3 +102,39 @@ test("messages: no variable code in the example, the delivery detail is folded",
   const panel = page.getByTestId("outbox-panel");
   await expect(panel).not.toHaveAttribute("open", "");
 });
+
+// 2026-12-14, the owner's test: the map showed OpenStreetMap's «Access blocked» tiles, and a pasted link looked like it
+// failed («لم نجد نتائج» after pressing «بحث» on the place it had just set). Tiles now come from /api/tiles; coordinates,
+// Apple Maps and Google links all set the pin; «بحث» on the set place does not search again.
+test("location: tiles from our server, a pasted location sets the pin, «بحث» again keeps it", async ({ page }) => {
+  await signUp(page.request, "newm-loc");
+  const tiles: number[] = [];
+  page.on("response", (r) => {
+    if (r.url().includes("/api/tiles/")) tiles.push(r.status());
+    if (r.url().includes("tile.openstreetmap.org")) tiles.push(-1);
+  });
+  await page.goto("/dashboard");
+  await skipWelcome(page); // a new owner then lands on the templates
+  await page.goto("/dashboard/locations");
+  await page.getByRole("button", { name: "إضافة موقع" }).first().click();
+  const box = page.locator("form[aria-label=\"إضافة موقع\"]").getByLabel("البحث عن عنوان");
+  for (const [text, lat] of [
+    ["24.711184, 46.673401", "24.711184"],
+    ["https://maps.apple.com/place?coordinate=21.4858%2C39.1925&name=Test", "21.4858"],
+    ["https://www.google.com/maps/place/Kingdom+Centre/@24.7114,46.6744,17z", "24.7114"],
+  ]) {
+    await box.fill(text);
+    await box.press("Enter");
+    await expect(page.locator("#loc-lat")).toHaveValue(lat, { timeout: 15000 });
+    await expect(page.getByText("تم تحديد الموقع من الرابط")).toBeVisible();
+  }
+  await page.locator("form[aria-label=\"إضافة موقع\"]").getByRole("button", { name: "بحث", exact: true }).click();
+  await expect(page.getByText("لم نجد نتائج")).toHaveCount(0);
+  await expect(page.getByText("الموقع محدد على الخريطة")).toBeVisible();
+  await expect(page.locator("#loc-lat")).toHaveValue("24.7114");
+  await expect.poll(() => tiles.filter((x) => x === 200).length, { timeout: 15000 }).toBeGreaterThan(3);
+  expect(tiles).not.toContain(-1);
+  expect(tiles.filter((x) => x !== 200)).toEqual([]);
+  const bad = await page.request.get("/api/tiles/3/99/1.png");
+  expect(bad.status()).toBe(404);
+});

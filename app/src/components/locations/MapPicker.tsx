@@ -36,7 +36,7 @@ export function AddressSearch({
   value,
   onChange,
   onPick,
-  placeholder = "ابحث عن عنوان أو الصق رابط خرائط Google",
+  placeholder = "ابحث عن عنوان أو الصق رابط الموقع",
   name,
 }: {
   value: string;
@@ -49,6 +49,9 @@ export function AddressSearch({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  // the label of the last place that was set (from a link or a result): «بحث» on it again must not search that name
+  // (2026-12-14: a pasted link set the pin, then «بحث» searched the place name and showed «لم نجد نتائج»)
+  const [picked, setPicked] = useState("");
   async function fromLink(text: string) {
     setBusy(true);
     setErr("");
@@ -58,8 +61,10 @@ export function AddressSearch({
       const r = await resolveMapsLink(text);
       if (r.ok) {
         const { lat, lng, name: place } = r.pin;
-        onPick({ label: place || `${lat}, ${lng}`, lat, lng });
-        setNote("تم أخذ الموقع من رابط خرائط Google. تأكد من العلامة على الخريطة.");
+        const label = place || `${lat}, ${lng}`;
+        onPick({ label, lat, lng });
+        setPicked(label);
+        setNote("تم تحديد الموقع من الرابط. تأكد من العلامة على الخريطة.");
       } else if (r.name) {
         // the link names the place but carries no coordinates: search that name and let the merchant pick
         onChange(r.name);
@@ -76,6 +81,11 @@ export function AddressSearch({
   async function run() {
     const q = value.trim();
     if (looksLikeMapsLink(q)) return fromLink(q);
+    if (picked && q === picked.trim()) {
+      setErr("");
+      setHits(null);
+      return setNote("الموقع محدد على الخريطة. اسحب العلامة إن احتجت ضبطه.");
+    }
     if (q.length < 3) return setErr("اكتب 3 أحرف على الأقل ثم اضغط بحث.");
     setBusy(true);
     setErr("");
@@ -83,7 +93,7 @@ export function AddressSearch({
     try {
       const h = await geocode(q);
       setHits(h);
-      if (!h.length) setErr("لم نجد نتائج. جرّب اسمًا أدق، أو الصق رابط المكان من خرائط Google، أو حدد الموقع على الخريطة.");
+      if (!h.length) setErr("لم نجد نتائج. جرّب اسمًا أدق، أو الصق رابط المكان من خرائط Google أو Apple، أو حدد الموقع على الخريطة.");
     } catch {
       setErr("تعذّر الاتصال بخدمة البحث. حدد الموقع على الخريطة يدويًا.");
       setHits(null);
@@ -127,7 +137,7 @@ export function AddressSearch({
       ) : note ? (
         <p className="mt-1 text-xs text-ok">{note}</p>
       ) : (
-        <p className="mt-1 text-xs text-mut">من تطبيق خرائط Google: افتح المكان ← مشاركة ← نسخ الرابط، ثم الصقه هنا.</p>
+        <p className="mt-1 text-xs text-mut">من خرائط Google أو خرائط Apple: افتح المكان ← مشاركة ← نسخ الرابط، ثم الصقه هنا. وتقبل الإحداثيات أيضًا.</p>
       )}
       {hits && hits.length > 0 && (
         <ul className="absolute inset-x-0 top-full z-[600] mt-1 max-h-56 overflow-y-auto rounded-xl border border-line bg-white text-sm shadow-xl" role="listbox">
@@ -137,6 +147,7 @@ export function AddressSearch({
                 type="button"
                 onClick={() => {
                   onPick(h);
+                  setPicked(h.label);
                   setHits(null);
                 }}
                 className="flex w-full items-start gap-2 border-b border-line px-3 py-2 text-start last:border-0 hover:bg-canvas"

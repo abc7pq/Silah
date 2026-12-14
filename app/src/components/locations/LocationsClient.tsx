@@ -70,7 +70,7 @@ function LocationForm({
         value={f.address}
         onChange={(v) => set("address", v)}
         onPick={(h) => setF((x) => ({ ...x, address: h.label, lat: h.lat, lng: h.lng }))}
-        placeholder="اكتب العنوان أو الصق رابط خرائط Google"
+        placeholder="اكتب العنوان أو الصق رابط الموقع"
       />
       <div className="grid grid-cols-2 gap-2.5">
         <div>

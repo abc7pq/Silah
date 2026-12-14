@@ -61,7 +61,7 @@ export default function LeafletMap({
     <div dir="ltr" className="relative z-0 overflow-hidden rounded-xl border border-line" style={{ height }}>
       <MapContainer center={center} zoom={has ? zoom : 11} scrollWheelZoom={false} zoomControl={false} style={{ height: "100%", width: "100%" }} attributionControl>
         <ZoomControl position="topleft" zoomInTitle="تكبير" zoomOutTitle="تصغير" />
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="/api/tiles/{z}/{x}/{y}.png" maxZoom={19} />
         <ClickPick onPick={onPick} />
         {has && (
           <>

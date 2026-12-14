@@ -107,6 +107,28 @@ check("other site not a Maps link", !looksLikeMapsLink("https://example.com/maps
   const direct = await resolveMapsText("https://maps.google.com/?q=21.485811,39.192505", fake({}));
   check("full link needs no request", direct.ok && calls.length === 0);
 
+  // 2026-12-14 (the owner's test): Apple Maps, coordinates as text, links without https://
+  calls.length = 0;
+  const apple = await resolveMapsText("https://maps.apple.com/place?coordinate=24.7114%2C46.6744&name=%D9%85%D9%82%D9%87%D9%89", fake({}));
+  check("Apple Maps place link → pin and name, no request", apple.ok && near(apple.pin, 24.7114, 46.6744) && apple.pin.name === "مقهى" && calls.length === 0, JSON.stringify(apple));
+  const appleOld = await resolveMapsText("https://maps.apple.com/?ll=21.4858,39.1925&q=Shop", fake({}));
+  check("Apple Maps ?ll= link → pin", appleOld.ok && near(appleOld.pin, 21.4858, 39.1925) && appleOld.pin.name === "Shop", JSON.stringify(appleOld));
+  const appleShort = await resolveMapsText("https://maps.apple/p/abc", fake({ "https://maps.apple/p/abc": "https://maps.apple.com/place?coordinate=24.5,46.5&name=X" }));
+  check("Apple short link followed → pin", appleShort.ok && near(appleShort.pin, 24.5, 46.5), JSON.stringify(appleShort));
+  const appleEvil = await resolveMapsText("https://maps.apple/p/e", fake({ "https://maps.apple/p/e": "https://evil.example/x?coordinate=1,1" }));
+  check("Apple short link to another host refused", !appleEvil.ok);
+  calls.length = 0;
+  const coords = await resolveMapsText(" 24.711184, 46.673401 ", fake({}));
+  check("coordinates as text → pin, no request", coords.ok && near(coords.pin, 24.711184, 46.673401) && calls.length === 0, JSON.stringify(coords));
+  const arCoords = await resolveMapsText("٢٤٫٧١١١٨، ٤٦٫٦٧٣٤٠", fake({}));
+  check("Arabic-digit coordinates → pin", arCoords.ok && near(arCoords.pin, 24.71118, 46.6734), JSON.stringify(arCoords));
+  check("coordinates count as a pasted location", looksLikeMapsLink("24.7114, 46.6744") && !looksLikeMapsLink("12, 34") && !looksLikeMapsLink("حي العليا"));
+  const bare = await resolveMapsText("maps.app.goo.gl/b", fake({ "https://maps.app.goo.gl/b": "https://www.google.com/maps/@24.6,46.7,15z" }));
+  check("short link without https:// → followed", bare.ok && near(bare.pin, 24.6, 46.7), JSON.stringify(bare));
+  check("Apple link without https:// is recognised", looksLikeMapsLink("maps.apple.com/?ll=24.7,46.6"));
+  const pid = parseMapsUrl("https://www.google.com/maps/place/?q=place_id:ChIJ0");
+  check("place_id is not used as a name to search", pid === null, JSON.stringify(pid));
+
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();

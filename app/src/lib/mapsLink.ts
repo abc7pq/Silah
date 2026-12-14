@@ -6,6 +6,10 @@
  * (`maps.app.goo.gl/…` → `www.google.com/maps/place/NAME/@lat,lng,17z/data=…!3dLAT!4dLNG…`). Some app shares carry only
  * a place id (`?q=NAME&ftid=0x…:0x…`): Google's page computes the position in script, so all we get is the name.
  *
+ * Also read (2026-12-14, after the owner's test failed): Apple Maps links (the iPhone's default share:
+ * `maps.apple.com/place?coordinate=LAT,LNG&name=…`, the older `?ll=`, and `maps.apple/p/…` short links), coordinates
+ * pasted as text («24.7114, 46.6744», Arabic digits and «،» too) and links pasted without `https://`.
+ *
  * Pure: no network. The server action in `app/dashboard/locations/mapsLinkAction.ts` follows the short-link redirects.
  */
 
@@ -14,28 +18,47 @@ export type MapsParse = { pin: MapsPin } | { name: string } | null;
 
 /** Hosts that serve Google Maps pages, and hosts of Google's short links (only these are ever fetched). */
 const MAPS_HOST = /^(www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/;
-const SHORT_HOSTS = new Set(["maps.app.goo.gl", "goo.gl", "g.co"]);
+const SHORT_HOSTS = new Set(["maps.app.goo.gl", "goo.gl", "g.co", "maps.apple"]);
+const APPLE_HOST = /^(www\.)?maps\.apple\.com$/;
+/** Links people paste without the scheme (copied from a message or typed): only these hosts get `https://` added. */
+const BARE = /(?:^|[\s«(])((?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|maps\.google\.[a-z.]{2,6}|(?:www\.)?google\.[a-z.]{2,6}\/maps|(?:www\.)?maps\.apple\.com|maps\.apple\/p)[^\s<>"'«»]*)/i;
 
 /** The first http(s) URL inside pasted text (share text can be «اسم المكان https://maps.app.goo.gl/…»). */
 export function firstUrl(text: string): URL | null {
   const m = text.match(/https?:\/\/[^\s<>"'«»]+/i);
-  if (!m) return null;
+  const raw = m ? m[0] : (text.match(BARE)?.[1] ? `https://${text.match(BARE)![1]}` : "");
+  if (!raw) return null;
   try {
-    return new URL(m[0].replace(/[).,،]+$/, ""));
+    return new URL(raw.replace(/[).,،]+$/, ""));
   } catch {
     return null;
   }
 }
 
-export const isShortHost = (u: URL) => SHORT_HOSTS.has(u.hostname.toLowerCase()) && (u.hostname !== "goo.gl" || u.pathname.startsWith("/maps")) && (u.hostname !== "g.co" || u.pathname.startsWith("/kgs"));
+export const isShortHost = (u: URL) => SHORT_HOSTS.has(u.hostname.toLowerCase()) && (u.hostname !== "goo.gl" || u.pathname.startsWith("/maps")) && (u.hostname !== "g.co" || u.pathname.startsWith("/kgs")) && (u.hostname !== "maps.apple" || u.pathname.startsWith("/p/"));
+export const isAppleHost = (u: URL) => APPLE_HOST.test(u.hostname.toLowerCase());
 export const isMapsHost = (u: URL) => MAPS_HOST.test(u.hostname.toLowerCase()) && (u.hostname.toLowerCase().startsWith("maps.") || u.pathname.startsWith("/maps"));
 /** Google's consent interstitial (served to European addresses such as the server's) keeps the target in `continue`. */
 export const isConsentHost = (u: URL) => /^consent\.google\.[a-z.]+$/.test(u.hostname.toLowerCase());
 
-/** True when the text holds a link this module can read (or resolve through a short link). */
+/** True when the text holds a link this module can read (or resolve through a short link), or is a coordinate pair. */
 export function looksLikeMapsLink(text: string): boolean {
+  if (coordsFromText(text)) return true;
   const u = firstUrl(text);
-  return !!u && u.protocol === "https:" && (isShortHost(u) || isMapsHost(u));
+  return !!u && u.protocol === "https:" && (isShortHost(u) || isMapsHost(u) || isAppleHost(u));
+}
+
+/** «24.7114, 46.6744» typed or copied (Google Maps: long-press → copy the coordinates). Arabic-Indic digits, «٫» and
+ *  «،» are accepted; whole numbers are not (too easy to mistake for something else). */
+export function coordsFromText(text: string): { lat: number; lng: number } | null {
+  const t = String(text ?? "")
+    .slice(0, 100)
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/٫/g, ".")
+    .replace(/،/g, ",");
+  const m = t.match(/^\s*(-?\d{1,2}\.\d{2,})\s*,\s*(-?\d{1,3}\.\d{2,})\s*$/);
+  return m ? pair(m[1], m[2]) : null;
 }
 
 const r6 = (x: number) => +x.toFixed(6);
@@ -71,6 +94,18 @@ export function parseMapsUrl(input: string | URL): MapsParse {
     const next = u.searchParams.get("continue");
     return next ? parseMapsUrl(next) : null;
   }
+  if (isAppleHost(u)) {
+    // maps.apple.com/place?coordinate=LAT,LNG&name=… (current) or /?ll=LAT,LNG&q=… (older shares)
+    let p: { lat: number; lng: number } | null = null;
+    for (const k of ["coordinate", "ll", "sll", "center", "q", "daddr"]) {
+      const m = (u.searchParams.get(k) ?? "").match(COORDS);
+      if (m && (p = pair(m[1], m[2]))) break;
+    }
+    const nq = u.searchParams.get("q") ?? "";
+    const name = cleanName(u.searchParams.get("name") || (nq && !COORDS.test(nq) ? nq : "") || u.searchParams.get("address") || "");
+    if (p) return { pin: { ...p, name } };
+    return name ? { name } : null;
+  }
   if (!isMapsHost(u)) return null;
   const path = u.pathname;
   const raw = u.href;
@@ -80,7 +115,7 @@ export function parseMapsUrl(input: string | URL): MapsParse {
   const pm = path.match(/\/maps\/place\/([^/@]+)/);
   if (pm && !COORDS.test(safeDecode(pm[1]))) name = cleanName(safeDecode(pm[1]));
   const q = u.searchParams.get("q") ?? u.searchParams.get("query") ?? u.searchParams.get("daddr") ?? u.searchParams.get("destination") ?? "";
-  if (!name && q && !COORDS.test(q)) name = cleanName(q.replace(/^loc:/i, ""));
+  if (!name && q && !COORDS.test(q) && !/^place_id:/i.test(q)) name = cleanName(q.replace(/^loc:/i, ""));
 
   // 1. the place's own position: …!3dLAT!4dLNG (the last pair belongs to the selected place)
   const all = [...raw.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g)];

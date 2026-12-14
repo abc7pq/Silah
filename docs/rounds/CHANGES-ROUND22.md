@@ -148,6 +148,21 @@ touch area on purpose). Public design rules pass in Chrome and WebKit at 320 / 3
 **Deployed** 2026-12-14 (37bb56f, owner «ارفع و انشر»): pages 200, 0 warnings; on silah.win the tabs measure 93px / 112px
 with no overflow at 320 / 375, a full-page WebKit capture shows every section, public design rules 8/8 (Chrome + WebKit).
 
+## 1d. Follow-up: the location window (2026-12-14)
+
+During a live sign-up test the owner wrote «هذي ماتشتغل… حطيت رابط موقع ماضبط» with a screenshot of the welcome
+window «أين يقع نشاطك؟»: the map was OpenStreetMap's «Access blocked» tiles.
+
+| What the owner saw | Cause | Fix |
+| --- | --- | --- |
+| The map as yellow-and-black «Access blocked» squares (some tiles fine) | the browser fetched `{s}.tile.openstreetmap.org` directly; OSM refused part of them | tiles come from our own route `/api/tiles/{z}/{x}/{y}.png` (fetches each tile once with a named User-Agent, keeps 3000 in memory, browsers cache a week; only valid tile numbers; 1500 per 10 min per address). Attribution stays on the map |
+| A pasted Google link «did not set» | it did set the pin, but pressing «بحث» afterwards searched the place name and showed «لم نجد نتائج» | «بحث» on the place just set keeps the pin: «الموقع محدد على الخريطة…» |
+| (likely the owner's case, an iPhone) | Apple Maps links, coordinates pasted as text and links without `https://` were not understood | `lib/mapsLink.ts` reads `maps.apple.com/place?coordinate=…`, `?ll=…`, `maps.apple/p/…` (followed, Apple hosts only), «24.7, 46.6» (also Arabic digits and «،»), bare `maps.app.goo.gl/…`; a `place_id:` is no longer searched as a name. Hint text names Google and Apple |
+
+Tests: `tests/unit/maps-link.test.ts` 47/47 (10 new); new e2e «location: tiles from our server, a pasted location
+sets the pin, «بحث» again keeps it» (coordinates, Apple, Google; every tile 200 from `/api/tiles`, none from OSM; a bad
+tile 404) passed on the server. Not tried: a real `maps.apple/p/…` link from a phone.
+
 ## 2. Measured
 
 | | Before | After |
