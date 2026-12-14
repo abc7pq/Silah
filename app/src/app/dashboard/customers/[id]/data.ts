@@ -3,7 +3,7 @@ import { voidWalletPasses } from "@/lib/wallet/sync";
 import { db } from "@/lib/db";
 import { scheduledJobsOf } from "@/lib/scheduler";
 import { listConsents, POLICY_VERSION, CONSENT_KIND_LABEL, CONSENT_SOURCE_LABEL } from "@/lib/consent";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 
 /**
  * PDPL helpers for one customer's data: everything Silah holds about them (export = right of access) and the full

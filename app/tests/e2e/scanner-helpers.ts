@@ -1,8 +1,8 @@
 // Shared helpers for the scanner e2e specs: throw-away owners (@silah.test) that are deleted afterwards.
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { newPrismaClient } from "../../src/lib/prisma";
 
-export const db = new PrismaClient();
+export const db = newPrismaClient();
 export const PASSWORD = "Test1234!";
 const created = new Set<string>();
 

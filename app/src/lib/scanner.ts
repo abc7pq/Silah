@@ -1,5 +1,5 @@
 // Scanner (staff PWA + kiosk) server helpers: card lookup, view-model, guards and transaction bookkeeping.
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { syncWallets } from "@/lib/wallet/sync";
 import { db } from "./db";
 import { cleanRefCode, cleanScanCode, formatScanCode, newRefCode, normalizeSerial } from "./ids";

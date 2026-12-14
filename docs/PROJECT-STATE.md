@@ -13,7 +13,7 @@ again. Keep it current: when infrastructure, a decision, or an open finding chan
   with the phone scanner (kiosk mode available).
 - Brand: wordmark «صِلة»; Gulf teal `#0E3B43`, date gold `#D9A441`, sea green `#1F7A74`; font Readex Pro
   ([docs/BRAND.md](BRAND.md)).
-- Stack: Next.js 16 + React 19 + Prisma 6 + Postgres (Supabase), Tailwind, Playwright e2e. Code in [`app/`](../app/).
+- Stack: Next.js 16 + React 19 + Prisma 7 + Postgres (Supabase), Tailwind, Playwright e2e. Code in [`app/`](../app/).
 
 ## 2. Where everything lives
 
@@ -126,7 +126,7 @@ opens print dialog at once.
 
 **Known from round 11 (low):** automation re-run after a crash could accrue twice; plan limits can be exceeded by one
 under a race; global in-process card-write lock (~25 writes/s); sign-up 409 enumeration; logout leaves the stateless
-token valid 30 days; Prisma 7 upgrade pending.
+token valid 30 days; Prisma 7 upgrade done in round 24 (2026-12-14).
 
 ### Fix plan
 1. **Round 12, code only** (in progress; `/admin` done): H4 + M3 honest install states; H1 + H2 honest messages plus a

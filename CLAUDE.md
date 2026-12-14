@@ -45,7 +45,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 - Next.js **16.5**, App Router. `src/proxy.ts` is the middleware. **Read `app/AGENTS.md`**: this Next version differs
   from older ones, so check `node_modules/next/dist/docs/` before writing Next code.
 - React 19 and Tailwind.
-- Prisma **6.19** on **Supabase Postgres 17**:
+- Prisma **7.10** (generated client in `src/generated/prisma`, pg driver adapter `src/lib/prisma.ts`, CLI config
+  `prisma.config.ts`) on **Supabase Postgres 17**:
   - project ref `ovjjwhoyvbdaegeutbmc`, Frankfurt, free plan, Data API off, RLS on with no policies (intentional);
   - the app connects through the transaction pooler (`connection_limit=5`);
   - the CLI and backups use the session pooler (:5432).
@@ -156,7 +157,6 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 - Cosmetic: since the 2026-12-12 cloud-init update, `cloud-init status` shows "error" at boot (it looks for `enp1s0`;
   the interface is `eth0`). Networking and every service work.
 - A separate **development database**. The PC points at production today, hence the guards in §7.
-- Prisma 7 upgrade, which also clears the CLI's `npm audit` highs.
 - Alerting (owner said skip for now; don't re-ask unless something changes). Owner alerts for leads, subscribe
   requests and redeemed codes are **live on Telegram since 2026-12-08** (bot @silah_alerts_bot; DEPLOY.md › Owner alerts).
 - From round 11 (`CHANGES-ROUND11.md` §4):
@@ -396,7 +396,18 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   - server unit 10/10, e2e 106/0/2;
   - **deployed 2026-12-14** (5c9b9d1, «ارفع وانشر»); live home JS 238 → 212.5 KB, pages 200, 0 warnings.
 
-  Next in the owner's order: Prisma 7. Report `docs/rounds/CHANGES-ROUND23.md`.
+  Report `docs/rounds/CHANGES-ROUND23.md`.
+- **Round 24, Prisma 6 → 7.10.1** (owner: «ابدأ» → plan `docs/PLAN-2026-12-PRISMA7.md` → «خلاص فكر وسو اللي تقترح»):
+  - pg driver adapter `src/lib/prisma.ts` (pool 5, Prisma 6 timeouts), `prisma.config.ts` (CLI on `DIRECT_URL`);
+  - generated client in `src/generated/prisma`, git-ignored, made by `postinstall`, `moduleFormat = "cjs"` (Playwright
+    cannot load the ESM output);
+  - `overrides.effect ^3.22.6` → `npm audit` 0 (Prisma 7.10.1 alone still pins effect 3.20.0);
+  - `scripts/shoot-brand-v2.cjs` → `.ts`;
+  - from the PC, queries ~140 ms instead of ~650 ms;
+  - server unit 10/10, e2e 106/0/2 (the first run caught the ESM problem);
+  - **built and tested, not committed or deployed** (needs «ارفع» / «انشر»).
+
+  Report `docs/rounds/CHANGES-ROUND24.md`.
 - The showcase merchant's e-mail was confirmed by hand on 2026-12-14 (`/admin` «تأكيده يدويًا», owner's go-ahead);
   it stays `trial = false`, `paidUntil = null`.
 - Round 11 open items re-checked 2026-12-14: the automation double-accrual risk is gone (engine removed in 17C, no

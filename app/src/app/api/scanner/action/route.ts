@@ -1,7 +1,7 @@
 import { syncWallets } from "@/lib/wallet/sync";
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { currentScanner } from "@/lib/auth";
 import { applyScan, configFromRow, fmtNum, type CardConfig, type CardState, type ScanInput } from "@/lib/cardModel";

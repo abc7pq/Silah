@@ -2,19 +2,20 @@
 
 A local, working build of Silah: merchants design loyalty cards (8 types), customers install them as a web card (PWA), and staff scan them with a mobile scanner app.
 
-Stack: Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind v4 · Prisma 6 + Postgres (Supabase) · `qrcode` · `html5-qrcode` · Leaflet (OpenStreetMap).
+Stack: Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind v4 · Prisma 7 (pg driver adapter) + Postgres (Supabase) · `qrcode` · `html5-qrcode` · Leaflet (OpenStreetMap).
 
 ## Run it
 
 ```bash
 cd app
 npm install
-# npm 11 blocks install scripts by default. Allow Prisma/esbuild once, then rebuild:
-npm install-scripts approve prisma @prisma/client @prisma/engines esbuild
+# npm 11 blocks install scripts of dependencies by default. Allow esbuild once, then rebuild:
+npm install-scripts approve esbuild
 npm rebuild
+# our own postinstall runs `prisma generate` → src/generated/prisma (git-ignored; Prisma 7)
 cp .env.example .env        # then put the two Postgres URLs in it (see below)
 npx prisma migrate deploy   # applies prisma/migrations to that database
-npx prisma generate         # generates the client
+npx prisma generate         # regenerates the client after a schema change (also runs on install)
 npm run seed                # demo data (wipes and re-creates everything)
 npm run dev                 # http://localhost:3000
 ```
@@ -22,7 +23,9 @@ npm run dev                 # http://localhost:3000
 Other scripts: `npm run build` (production build), `npm run db:reset` (migrate reset + seed).
 **Database (since round 9):** Postgres. `.env` holds `DATABASE_URL` (a pooled connection, `?pgbouncer=true` on
 Supabase), `DIRECT_URL` (the direct / session connection the Prisma CLI migrates through) and `AUTH_SECRET`; the
-Prisma CLI reads `.env` only, so the URLs do not belong in `.env.local`. The owner's Supabase project doubles as the
+Prisma CLI reads `.env` only (loaded by `prisma.config.ts` since Prisma 7), so the URLs do not belong in `.env.local`.
+Since Prisma 7 (round 24) the app opens `DATABASE_URL` through the pg driver adapter (`src/lib/prisma.ts`): `connection_limit`
+becomes the pool size and `pgbouncer` is dropped from the URL before pg sees it. The owner's Supabase project doubles as the
 development database (no local Postgres is installed), so the seed and the test suites write to it; a local Postgres
 (`postgresql://postgres:postgres@localhost:5432/silah` for both variables) works just as well. The SQLite history is kept in
 `prisma/migrations-sqlite/` and is not applied. The checked-in `AUTH_SECRET` value is the `.env.example` placeholder: `next dev` accepts it, but `npm start` (production) refuses to start until `AUTH_SECRET` is a real random value, e.g. `AUTH_SECRET=$(openssl rand -hex 32) npm start`.

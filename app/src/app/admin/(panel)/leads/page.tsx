@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { CARD_TYPES } from "@/config/cardTypes";

@@ -3,12 +3,12 @@
  *   npx tsx prisma/seeds/run-one.ts customers.ts
  * Area modules must clean up their own rows for the demo merchant first so re-runs don't duplicate.
  */
-import { PrismaClient } from "@prisma/client";
+import { newPrismaClient } from "../../src/lib/prisma";
 import { join } from "path";
 import { pathToFileURL } from "url";
 import type { AreaSeed, SeedCtx } from "./types";
 
-const db = new PrismaClient();
+const db = newPrismaClient();
 (async () => {
   const file = process.argv[2];
   const m = await db.merchant.findUniqueOrThrow({ where: { email: "demo@silah.sa" } });

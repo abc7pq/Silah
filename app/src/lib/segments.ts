@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { merchantRfm, rfmSegment, SEG_COLOR } from "./rfm";
 import { riyadhDateKey, riyadhParts } from "./pushRules";

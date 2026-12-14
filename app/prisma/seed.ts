@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { newPrismaClient } from "../src/lib/prisma";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { TEMPLATES, getTemplate } from "../src/config/templates";
@@ -11,7 +11,7 @@ import { pathToFileURL } from "url";
 import type { SeedCtx, AreaSeed } from "./seeds/types";
 import { seedHistory } from "./seed-history";
 
-const db = new PrismaClient();
+const db = newPrismaClient();
 const code = () => { const d = Array.from(randomBytes(12), (b) => String(b % 10)).join("").replace(/^0/, "7"); return `${d.slice(0, 6)}-${d.slice(6, 9)}-${d.slice(9)}`; };
 
 async function main() {

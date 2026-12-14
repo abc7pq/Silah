@@ -94,8 +94,8 @@ and the server to it. Two connection strings, both from the Supabase dashboard (
 
 | Variable | What | Used by |
 | --- | --- | --- |
-| `DATABASE_URL` | transaction pooler, port 6543, `?pgbouncer=true&connection_limit=5` | the app (Prisma Client); `pgbouncer=true` turns prepared statements off, which the pooler cannot pin to one connection |
-| `DIRECT_URL` | session pooler, port 5432 | `prisma migrate deploy` (`directUrl` in `schema.prisma`), `pg_dump` in the nightly backup, `psql` by hand |
+| `DATABASE_URL` | transaction pooler, port 6543, `?pgbouncer=true&connection_limit=5` | the app (Prisma Client through the pg driver adapter since Prisma 7, `src/lib/prisma.ts`): `connection_limit` becomes the pool size; `pgbouncer=true` is removed from the URL before pg sees it (pg keeps no prepared statements across pooled connections) |
+| `DIRECT_URL` | session pooler, port 5432 | `prisma migrate deploy` (`datasource.url` in `prisma.config.ts` since Prisma 7), `pg_dump` in the nightly backup, `psql` by hand |
 
 Pooler hosts answer over IPv4 (the direct host `db.<ref>.supabase.co` is IPv6-only on the free plan; the server has
 IPv6, but the pooler is the documented route for Prisma). `connection_limit=5` keeps one app process at five pooled

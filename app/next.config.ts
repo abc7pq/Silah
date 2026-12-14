@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
   // beside the live `.next` and swaps it in before the restart).
   typescript: { ignoreBuildErrors: /^.next-/.test(process.env.NEXT_DIST_DIR || "") },
   // Classic dynamic rendering: pages read the DB and session cookies per request.
-  serverExternalPackages: ["@prisma/client", "bcryptjs"],
+  serverExternalPackages: ["@prisma/adapter-pg", "pg", "bcryptjs"],
   compress: true,
   poweredByHeader: false,
   // The CSV import (dashboard/customers/actions.ts importCustomers) is a server action whose rows arrive in the action

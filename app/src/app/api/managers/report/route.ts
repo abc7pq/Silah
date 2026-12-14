@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { currentMerchant } from "@/lib/auth";
 import { NOT_UNDONE, UNDO_MARK } from "@/lib/scanner";

@@ -19,7 +19,7 @@
  * is in the reserved range +96658000xxxx. Re-running deletes only those customers (cascade → their cards,
  * transactions, feedback) and creates them again. Existing seeded customers/cards/serials are never touched.
  */
-import { PrismaClient } from "@prisma/client";
+import { newPrismaClient, type PrismaClient } from "../src/lib/prisma";
 import { randomBytes } from "crypto";
 import { configFromRow, initialState } from "../src/lib/cardModel";
 
@@ -262,7 +262,7 @@ function serial() {
 
 // Standalone: `npx tsx prisma/seed-history.ts`
 if (/seed-history\.ts$/.test(process.argv[1] ?? "")) {
-  const db = new PrismaClient();
+  const db = newPrismaClient();
   seedHistory(db)
     .catch((e) => {
       console.error(e);

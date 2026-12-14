@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../src/generated/prisma/client";
 
 /** Context handed to every area seed module in prisma/seeds/*.ts (run after the core seed). */
 export type SeedCtx = {

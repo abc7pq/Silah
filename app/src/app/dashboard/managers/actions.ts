@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { passwordProblem } from "@/lib/passwordPolicy";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword } from "@/lib/auth";
 import { checkLimit, hasFeature } from "@/lib/limits";
