@@ -367,6 +367,10 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
       New check: cut-off button text. Live: public design rules 8/8 in Chrome and WebKit, tabs fit at 320, a full-page
       WebKit capture of silah.win shows every section. Lesson: check new layout in WebKit (`--project=iphone15-webkit`
       locally, read-only public pages) before deploying.
+    - **Location window fix, deployed** (b8251e2; owner: «حطيت رابط موقع ماضبط» + a screenshot of «Access blocked» map
+      tiles): map tiles now come through `/api/tiles` (cached, OSM was refusing browsers); Apple Maps links, pasted
+      coordinates and links without `https://` set the pin; «بحث» on a place just set no longer says «لم نجد نتائج».
+      Live: a real `maps.app.goo.gl` link set the pin, every tile 200 from silah.win. `CHANGES-ROUND22.md` §1d.
     - Open: the live e-mail confirmation test needs the owner to sign up at silah.win/signup with support@silah.win
       (Claude does not type passwords on the live site); then Claude checks and deletes it on the owner's yes.
 
