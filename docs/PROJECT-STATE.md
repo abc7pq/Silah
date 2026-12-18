@@ -25,7 +25,7 @@ again. Keep it current: when infrastructure, a decision, or an open finding chan
 | Domain | `silah.win`, Let's Encrypt via Caddy (auto-renew). `NEXT_PUBLIC_APP_URL=https://silah.win` |
 | Database | Supabase Postgres 17, project `ovjjwhoyvbdaegeutbmc` "silah-eu" (Frankfurt), **free plan**. App uses the transaction pooler :6543 (`pgbouncer=true&connection_limit=5`), CLI/backups the session pooler :5432. RLS on every table with no policies; Data API off. Old Singapore project deleted. **No separate dev DB** |
 | Secrets | VPS: `app/.env` (DB URLs) and `app/.env.local` (everything else, incl. `AUTH_SECRET`, VAPID, wallet paths, `ADMIN_*`), `app/certs/` (wallet keys). All mode 600, owner `silah`, git-ignored. PC has its own `app/.env` / `.env.local` |
-| Backups | Nightly `pg_dump` on VPS 03:00 UTC → `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 kept). PC task **"Silah backup copy"** 10:00 Riyadh pulls them to `C:\Users\Agent\Silah-backups` (SHA-256 checked, 30 kept, `pull-backups.log`) |
+| Backups | Nightly `pg_dump` on VPS 03:00 UTC → `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 kept). PC task **"Silah backup copy"** (5 min after log on + every 3 h from 10:00 Riyadh) pulls them to `C:\Users\Agent\Silah-backups` (SHA-256 checked, 30 kept, `pull-backups.log`) |
 | Supabase MCP | [`.mcp.json`](../.mcp.json) points at the project for DB/advisor checks |
 
 ### Deploy
@@ -82,6 +82,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 14 Dec | 22 follow-ups | Phone layout fixes for iOS (37bb56f); map tiles through `/api/tiles` + more map-link kinds (b8251e2, 96e81bc); live walkthrough as merchant + customer with fixes (59139c1). The walkthrough's test merchant deleted via `/admin` (owner's yes); showcase e-mail confirmed by hand |
 | 14 Dec | 23 | **Deployed** (5c9b9d1). Lighter home page: card-type examples built on the server, QR encoder loaded only where needed. Live home JS 238 → 212.5 KB gzipped. Server e2e 106/0/2. `docs/rounds/CHANGES-ROUND23.md` |
 | 14 Dec | 24 | **Deployed** (dab194b). Prisma 6 → 7.10.1: pg driver adapter (`src/lib/prisma.ts`), `prisma.config.ts`, client generated into `src/generated/prisma` (CommonJS, git-ignored, `postinstall`), `npm audit` 0. Server unit 10/10, e2e 106/0/2; live pages 200, migrations up to date, wallets READY. `docs/rounds/CHANGES-ROUND24.md` |
+| 18 Dec | 25 | Health check: everything connected; the PC backup copy had skipped Dec 15–18 (PC off at 10:00), caught up by hand. Round 25: `GET /api/health` (database + scheduler) and a server watchdog (`silah-watch.timer`, every 2 min, Telegram alerts for site, health, disk, dump age, certificate, PC copy); PC task now runs at log on + every 3 h and marks `.pc-copy`. `docs/rounds/CHANGES-ROUND25.md` |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -157,7 +158,7 @@ token valid 30 days; Prisma 7 upgrade done in round 24 (2026-12-14).
 - «واجهة API» stays on the Business plan marked «قريبًا» until the public API is built (2026-12-08; `soon: true` in
   `config/plans.ts`, shown on the landing pricing, the plan grid and the locked-feature message).
 - Supabase (Frankfurt) as the database; one database shared by PC, GitHub and VPS for now.
-- Skip alerting for now (round 11).
+- Skip alerting for now (round 11); reversed 2026-12-18: the owner asked for an alert, built in round 25 (server watchdog).
 - Admin second factor = authenticator app; admin should "see and control everything".
 - Review reports before fixes ("reflect before improving").
 - **2026-12-08:** prices final (no «سعر مبدئي» badge); legal pages approved as they are (no draft notice,

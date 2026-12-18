@@ -113,9 +113,11 @@ so five is a deliberate ceiling, not a guess at the maximum.
 - **Backups.** The free plan keeps no backups of its own: `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 days,
   mode 600; `backup.sh` writes `.partial`, checks gzip + pg_dump's "dump complete" trailer, then renames).
   **Off-server copy (since 2026-12-06):** the owner's PC pulls them daily with the Windows scheduled task
-  **"Silah backup copy"** (10:00 Riyadh, catches up after the PC was off) running
+  **"Silah backup copy"** (5 min after log on and every 3 hours from 10:00 Riyadh, since round 25: the 10:00-only
+  trigger missed Dec 15–18 2026 while the PC was off) running
   [`deploy/pull-backups.ps1`](../../deploy/pull-backups.ps1) from `C:\Users\Agent\Silah-backups\` into that folder
-  (ACL: the owner's account + SYSTEM only; 30 days kept; one line per run in `pull-backups.log`).
+  (ACL: the owner's account + SYSTEM only; 30 days kept; one line per run in `pull-backups.log`). After each good run
+  it touches `/var/lib/silah/backups/.pc-copy` on the server; the watchdog alerts when that is 3 days old.
   Every file is compared with the server's `sha256sum`; a missing or differing copy is fetched to `.partial`, checked
   again and renamed. "FAILED: …" (exit 1) on errors; "STALE: …" (exit 2) when the server's newest dump is more than 2
   days old, i.e. the nightly timer stopped. A cloud copy (Storage Box, object storage) would also
@@ -180,6 +182,30 @@ them nothing is sent and `/admin/subscriptions` says so.
 Set up 2026-12-08: bot @silah_alerts_bot; token and chat ID are in the server's `.env.local`.
 
 The token is a secret like the others: never in the repo or in chat.
+
+## Watchdog (round 25)
+
+`deploy/silah-watch.sh` runs every 2 minutes from `silah-watch.timer` as user `silah` and sends the owner a Telegram
+message (same bot as above) when something breaks, and a «🟢» one when it is fixed: the site not answering 200 (two
+runs in a row), `/api/health` not ok (database or scheduler; two runs in a row), the disk ≥ 85 %, the newest dump
+≥ 26 h old, the HTTPS certificate < 14 days, the PC copy marker `.pc-copy` ≥ 3 days old. State: `/var/lib/silah/watch`.
+It runs from the checkout, so `deploy.sh` updates it. Blind spot: if the whole server is down, so is the watchdog.
+
+Install (once, after the deploy that added `/api/health`):
+
+```
+ssh -n silah 'install -d -o silah -g silah /var/lib/silah/watch && touch /var/lib/silah/backups/.pc-copy \
+  && cp /opt/silah/repo/deploy/silah-watch.service /opt/silah/repo/deploy/silah-watch.timer /etc/systemd/system/ \
+  && systemctl daemon-reload && systemctl enable --now silah-watch.timer'
+```
+
+- Status: `systemctl list-timers silah-watch.timer`; what it did: `journalctl -u silah-watch --since -1h` (each alert is a
+  `[watch]` line).
+- Test message: `ssh -n silah 'sudo -u silah bash /opt/silah/repo/deploy/silah-watch.sh --test'`.
+- Test the checks without alerting: run it with `WATCH_ENV_FILE` pointing at a file with blank `TELEGRAM_*` values and
+  a throw-away `WATCH_STATE` (also `WATCH_URL`, `WATCH_BACKUPS`). Never `pkill -f` a test web server over ssh: kill
+  its pid.
+- Turn it off: `systemctl disable --now silah-watch.timer`.
 
 ## E-mail (SendGrid, round 18)
 

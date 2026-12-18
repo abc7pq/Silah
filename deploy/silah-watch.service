@@ -1,0 +1,11 @@
+[Unit]
+Description=Silah watchdog (site, health, disk, backups, certificate; alerts on Telegram)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=silah
+Group=silah
+ExecStart=/bin/bash /opt/silah/repo/deploy/silah-watch.sh
+TimeoutStartSec=90

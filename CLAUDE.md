@@ -76,14 +76,16 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - `silah.service` (`next start` on 127.0.0.1:3000, `TZ=Asia/Riyadh`);
   - Caddy (TLS, `www` → apex);
   - fail2ban, ufw;
-  - `silah-backup.timer` (pg_dump at 03:00 UTC to `/var/lib/silah/backups/`).
+  - `silah-backup.timer` (pg_dump at 03:00 UTC to `/var/lib/silah/backups/`);
+  - `silah-watch.timer` (round 25, every 2 min): Telegram alert when the site, `/api/health` (database, scheduler), disk,
+    nightly dump, certificate or the PC copy fails, and a «🟢» when fixed (DEPLOY.md › Watchdog).
 - **Deploy:** push to GitHub `main`, then `ssh silah /opt/silah/deploy.sh`. The script runs: pull → `npm ci` → build into
   `.next.new` → `prisma migrate deploy` → swap → restart, and prints `local http 200`.
 - **Backups:**
-  - The PC pulls them daily at 10:00 via the Windows task "Silah backup copy", running
-    `C:\Users\Agent\Silah-backups\pull-backups.ps1`.
+  - The PC pulls them via the Windows task "Silah backup copy" (5 min after log on and every 3 hours from 10:00),
+    running `C:\Users\Agent\Silah-backups\pull-backups.ps1` (same file as `deploy/pull-backups.ps1`; keep both identical).
   - Each copy is SHA-256 checked and 30 days are kept.
-  - There is no alerting; the owner chose to skip it for now.
+  - Each good run touches `.pc-copy` on the server; the watchdog alerts if the PC has not copied for 3 days.
 - **Health check:**
   - `curl https://silah.win` gives 200;
   - `systemctl is-active silah caddy silah-backup.timer`;
@@ -158,7 +160,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 - Cosmetic: since the 2026-12-12 cloud-init update, `cloud-init status` shows "error" at boot (it looks for `enp1s0`;
   the interface is `eth0`). Networking and every service work.
 - A separate **development database**. The PC points at production today, hence the guards in §7.
-- Alerting (owner said skip for now; don't re-ask unless something changes). Owner alerts for leads, subscribe
+- Alerting: the server watchdog exists since round 25 (§4). Not covered: the whole VPS down (an outside check, owner's
+  call; `CHANGES-ROUND25.md` §3). Owner alerts for leads, subscribe
   requests and redeemed codes are **live on Telegram since 2026-12-08** (bot @silah_alerts_bot; DEPLOY.md › Owner alerts).
 - From round 11 (`CHANGES-ROUND11.md` §4):
   - automation idempotency on job re-runs;
@@ -310,11 +313,15 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   2. A live e-mail confirmation test: the owner signs up at silah.win/signup with support@silah.win; Claude checks
      and deletes it on their yes.
   3. A real Google Wallet save from an Android phone (owner has none yet), then `npm run wallet:google-status`.
-  4. Launch gaps the owner decides on: legal identity, WhatsApp number, bank/invoice process, uptime alert.
+  4. Launch gaps the owner decides on: legal identity, WhatsApp number, bank/invoice process (the uptime alert is round
+     25; an outside check for a whole-server outage is still the owner's call).
   5. Google Maps for the location picker (waiting on Google Cloud billing via CNTXT).
   6. Engineering, not started: a separate development database (the PC and tests use production today); the small
      round 11 items (plan-limit race, in-process card-write lock, `WALLET_ADMIN_EMAILS`).
   7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
+- **Round 25 (2026-12-18, owner: «خلنا نسوي 1 و2»): watchdog + PC backup catch-up.** Built and tested; the PC task
+  change is live. The health endpoint needs «ارفع وانشر», then the timer is installed (DEPLOY.md › Watchdog). Report
+  `docs/rounds/CHANGES-ROUND25.md`. The owner also asked to move account e-mail to Resend (another session).
 - Deploy output since round 24 shows a Prisma "update available" box during `migrate deploy`: harmless (7.10.1 is
   pinned on purpose; upgrade only as its own round).
 

@@ -1,5 +1,7 @@
 # Copies the VPS's nightly database dumps (/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz) to this PC, so a copy exists
-# off the server. Runs daily from the Windows scheduled task "Silah backup copy" (see app/docs/DEPLOY.md, "Backups").
+# off the server. Runs from the Windows scheduled task "Silah backup copy" (see app/docs/DEPLOY.md, "Backups"): 5 min
+# after log on and every 3 hours from 10:00, so a PC that is off at 10:00 still copies (it missed Dec 15-18 2026).
+# Each good run touches /var/lib/silah/backups/.pc-copy on the server; the watchdog alerts if that is 3 days old.
 # Uses Windows OpenSSH with the `silah` host alias from ~/.ssh/config (key-only login). Keeps $KeepDays days locally.
 # Every file is checked against the server's SHA-256 (not only its size); a local copy that differs is fetched again.
 # Exit codes: 0 ok, 1 failed, 2 copied fine but the server's newest dump is older than $StaleDays (the nightly dump stopped).
@@ -41,6 +43,9 @@ try {
   $old | Remove-Item -Force
   $newest = Get-ChildItem $Dest -Filter 'silah-*.sql.gz' | Sort-Object Name | Select-Object -Last 1
   Write-Log ("ok: {0} new, {1} removed, newest {2} ({3} bytes, SHA-256 checked)" -f $copied, @($old).Count, $newest.Name, $newest.Length)
+  # tell the server this PC has a current copy: the watchdog (deploy/silah-watch.sh) alerts when this is 3 days old
+  & ssh.exe -n @sshOpts silah "touch /var/lib/silah/backups/.pc-copy"
+  if ($LASTEXITCODE -ne 0) { Write-Log "warning: could not mark the copy on the server (ssh exit $LASTEXITCODE)" }
   $age = ((Get-Date).Date - [datetime]::ParseExact($newestRemote, 'yyyy-MM-dd', $null)).Days
   if ($age -gt $StaleDays) {
     Write-Log ("STALE: the server's newest dump is from {0} ({1} days old) - check silah-backup.timer on the VPS" -f $newestRemote, $age)
