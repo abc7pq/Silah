@@ -43,7 +43,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 
 | Real | Log-only / missing |
 | --- | --- |
-| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin`, account e-mail (SendGrid) and SMS codes (Twilio Verify) since 2026-12-13 | Meta conversions are log-only. Round 16 removed the screens that pretended to send (inbox, campaigns, services, webhooks, integrations, notification settings, flow editor). **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy approved by the owner (2026-12-08), not lawyer-reviewed |
+| Card builder (8 types), PWA card, scanner + kiosk, atomic balances, Web Push, scheduler + automations, rate limits, reset tokens, dashboard analytics, `/admin`, account e-mail (Resend since 2026-12-18, SendGrid before) and SMS codes (Twilio Verify) since 2026-12-13 | Meta conversions are log-only. Round 16 removed the screens that pretended to send (inbox, campaigns, services, webhooks, integrations, notification settings, flow editor). **No online payments by design** (round 13): trial → subscribe request → the owner activates (code or `/admin`); 3 grace days after an end, then the account locks. Contact details / CR / VAT not filled. Terms and privacy approved by the owner (2026-12-08), not lawyer-reviewed |
 
 **Wallets**
 - **Google Wallet:** live since 2026-12-06. Issuer `3388000000023256076`, Cloud project `silah-wallet`. **Publishing
@@ -83,6 +83,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 14 Dec | 23 | **Deployed** (5c9b9d1). Lighter home page: card-type examples built on the server, QR encoder loaded only where needed. Live home JS 238 → 212.5 KB gzipped. Server e2e 106/0/2. `docs/rounds/CHANGES-ROUND23.md` |
 | 14 Dec | 24 | **Deployed** (dab194b). Prisma 6 → 7.10.1: pg driver adapter (`src/lib/prisma.ts`), `prisma.config.ts`, client generated into `src/generated/prisma` (CommonJS, git-ignored, `postinstall`), `npm audit` 0. Server unit 10/10, e2e 106/0/2; live pages 200, migrations up to date, wallets READY. `docs/rounds/CHANGES-ROUND24.md` |
 | 18 Dec | 25 | Health check: everything connected; the PC backup copy had skipped Dec 15–18 (PC off at 10:00), caught up by hand. Round 25: `GET /api/health` (database + scheduler) and a server watchdog (`silah-watch.timer`, every 2 min, Telegram alerts for site, health, disk, dump age, certificate, PC copy); PC task now runs at log on + every 3 h and marks `.pc-copy`. `docs/rounds/CHANGES-ROUND25.md` |
+| 18 Dec | e-mail | **Account e-mail moved to Resend** (owner: «set up Resend»; 3d168af, deployed): silah.win verified in Resend (Ireland), DNS records added in Cloudflare by hand (Auto configure saved nothing), sending-only key «silah-server» installed by the owner with `deploy/set-resend-key.sh`; test e-mail to support@ delivered. SendGrid stays as the fallback |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -185,8 +186,7 @@ token valid 30 days; Prisma 7 upgrade done in round 24 (2026-12-14).
   a Saudi brand; it would need a local Saudi SMS provider (owner's call).
 
 **Waiting on the owner**
-- **SendGrid trial ends 2027-02-11**: a paid plan (from $19.95/month) or another provider before then, or e-mail stops
-  (new merchants could not confirm, so their cards could not go live).
+- ~~SendGrid trial ends 2027-02-11~~: solved 2026-12-18, account e-mail moved to Resend (free 3,000 a month).
 - The showcase merchant's e-mail is unconfirmed: «تأكيده يدويًا» on `/admin/merchants/{id}` clears the dashboard strip.
 - A payment provider (e.g. Moyasar, Tap, HyperPay) only when Silah goes self-service. (Prices made final 2026-12-08: 59 / 119 / 229 SAR monthly, 49 / 99 / 189 yearly.)
 - WhatsApp / phone, CR and VAT numbers (`app/src/config/contact.ts` or `NEXT_PUBLIC_CONTACT_*`); the e-mail is set (`support@silah.win`).

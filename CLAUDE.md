@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 24**, Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 25**, server watchdog + PC backup catch-up, deployed 2026-12-18; round 24 = Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -89,11 +89,12 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 - **Health check:**
   - `curl https://silah.win` gives 200;
   - `systemctl is-active silah caddy silah-backup.timer`;
-  - `journalctl -u silah --since -1h | grep -ci warn`.
+  - `journalctl -u silah --since -1h | grep -ci warn`;
+  - `curl https://silah.win/api/health` gives `{"ok":true,…}`; `systemctl is-active silah-watch.timer`.
 
 ## 5. Current state (2026-12-14)
 
-- PC = GitHub = VPS on `main` (round 24, dab194b, deployed 2026-12-14; later docs-only commits need no deploy). Check `git log -1` on each.
+- PC = GitHub = VPS on `main` (round 25 + the Resend switch, 3d168af, deployed 2026-12-18; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
   Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
 - Latest deployed work (2026-12-14): round 24 (Prisma 7.10.1), round 23 (lighter home page), round 22 (sign-up,
@@ -124,7 +125,12 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   has `trial = false` and `paidUntil = null` (active with no end date): keep it that way, or its join pages stop issuing. Test merchants
   (`@silah.test`) must always be swept after tests.
 - **E-mail and SMS (live since 2026-12-13):**
-  - E-mail: Twilio SendGrid, sender `noreply@silah.win` «صِلة», `src/lib/email.ts` + `emailTemplates.ts`. Sends the
+  - E-mail: **Resend since 2026-12-18** (domain silah.win verified, region Ireland eu-west-1, owner's Resend account
+    signed in with GitHub; key «silah-server» = Sending access, silah.win only, `RESEND_API_KEY` in `app/.env.local` on
+    the VPS; install or rotate: `ssh -t silah bash /opt/silah/repo/deploy/set-resend-key.sh`, which test-sends before
+    saving). Resend DNS in Cloudflare, all DNS only: TXT `resend._domainkey`, CNAME `send` and `rsend`; receiving off,
+    tracking off. SendGrid below stays as the fallback (used only when `RESEND_API_KEY` is absent).
+  - E-mail (fallback, round 18): Twilio SendGrid, sender `noreply@silah.win` «صِلة», `src/lib/email.ts` + `emailTemplates.ts`. Sends the
     sign-up confirmation link (`/verify-email`; replies go to `support@silah.win`; a merchant's first card goes live only after confirming), password reset
     links and staff invites. Key `SENDGRID_API_KEY` in `app/.env.local` on the VPS (restricted «silah-server», Mail Send
     only). Install or rotate: `ssh -t silah bash /opt/silah/repo/deploy/set-sendgrid-key.sh` (checks the key, restarts,
@@ -144,7 +150,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 - **Real vs stub:**
   - **Plan:** one plan since round 20, «الباقة الكاملة», every feature, 69.99 SAR a month or 499.99 a year, final price
     (`src/config/plans.ts`). Nothing on the site mentions tax (owner).
-  - Real: push, scheduler, wallets; since 2026-12-13 also account e-mail (SendGrid: confirmation link, password reset,
+  - Real: push, scheduler, wallets; since 2026-12-13 also account e-mail (Resend since 2026-12-18, SendGrid before: confirmation link, password reset,
     staff invite) and SMS codes (Twilio Verify: phone confirmation, two-step sign-in). Nothing is e-mailed or texted to
     customers.
   - Log only (`OutboxLog`): Meta. A duplicate phone at join is told to ask the cashier.
@@ -153,7 +159,8 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 6. Open items (owner-dependent or recorded, not started)
 
-- **SendGrid free trial ends 2027-02-11**: choose a paid plan or another provider before then (see §10).
+- SendGrid free trial ends 2027-02-11: no longer urgent, e-mail moved to Resend on 2026-12-18 (free up to 3,000 a month,
+  100 a day). After the trial, delete `SENDGRID_API_KEY` from the server (otherwise it is only an unused fallback).
 - Low, recorded 2026-12-12: the onboarding location search (OpenStreetMap) can pick the wrong place for a common
   district name (e.g. «حي العليا الرياض» → Al-Muzahmiyah). The merchant can move the pin or paste a Google Maps link;
   Google Maps (below) would fix it.
@@ -309,7 +316,8 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
 - The owner's way of working: one item at a time, easiest first («وحدة وحدة… في الاسهل»), each as a plan file in
   `docs/` → approval → build → server tests → «ارفع» (commit + push) / «انشر» (deploy). Reports in `docs/rounds/`.
 - What is left, all small or waiting on the owner (details further down in this section):
-  1. Before 2027-02-11: SendGrid paid plan or another e-mail provider (else new merchants cannot confirm e-mail).
+  1. Done 2026-12-18: account e-mail moved to Resend (test e-mail delivered to support@). Still to see: a real sign-up
+     confirmation through Resend (item 2 covers it).
   2. A live e-mail confirmation test: the owner signs up at silah.win/signup with support@silah.win; Claude checks
      and deletes it on their yes.
   3. A real Google Wallet save from an Android phone (owner has none yet), then `npm run wallet:google-status`.
@@ -319,8 +327,8 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   6. Engineering, not started: a separate development database (the PC and tests use production today); the small
      round 11 items (plan-limit race, in-process card-write lock, `WALLET_ADMIN_EMAILS`).
   7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
-- **Round 25 (2026-12-18, owner: «خلنا نسوي 1 و2»): watchdog + PC backup catch-up.** Built and tested; the PC task
-  change is live. The health endpoint needs «ارفع وانشر», then the timer is installed (DEPLOY.md › Watchdog). Report
+- **Round 25 (2026-12-18, owner: «خلنا نسوي 1 و2»): watchdog + PC backup catch-up, deployed** (9e2e9c0, «ارفع وانشر»);
+  `silah-watch.timer` installed and quiet; PC task runs at log on + every 3 h. Report
   `docs/rounds/CHANGES-ROUND25.md`. The owner also asked to move account e-mail to Resend (another session).
 - Deploy output since round 24 shows a Prisma "update available" box during `migrate deploy`: harmless (7.10.1 is
   pinned on purpose; upgrade only as its own round).
@@ -448,9 +456,8 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   test e-mail arrived (they replied to it).
 - Not yet seen by eye on the live dashboard: the new settings › الاشتراك page, the «الإحالة» section and the delete
   request (the server e2e covers them). Worth a look with the owner's own login.
-- **SendGrid trial ends 2027-02-11.** Before then: a paid plan (from $19.95/month) or another provider (Resend would be
-  free at our volume; `src/lib/email.ts` is the only sender). If it lapses, e-mail stops: new merchants cannot confirm,
-  so their cards cannot go live. Remind the owner in late January 2027.
+- **E-mail moved to Resend on 2026-12-18** (owner: «set up Resend»), so the SendGrid trial end (2027-02-11) no longer
+  stops e-mail. Resend free plan: 3,000 e-mails a month, 100 a day; if the 100 a day is ever near, a paid plan.
 - Twilio is pay-as-you-go (balance $20 on 2026-12-13); each SMS code to Saudi is charged; Fraud Guard is on. No
   alerting, so glance at the balance now and then.
 - Launch gaps (owner, from the "can we sell?" review): legal identity (freelance document or CR) on the site and in the
