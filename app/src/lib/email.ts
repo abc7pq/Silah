@@ -10,20 +10,72 @@ const maskRecipient = (to: string) => (to.trim().length > 2 ? `…${to.trim().sl
 
 /**
  * Account e-mail (round 18): confirmation links, password reset, staff invites. Sent from noreply@silah.win through
- * the SendGrid v3 API when SENDGRID_API_KEY is set in the server's app/.env.local (setup: app/docs/DEPLOY.md,
- * "E-mail"); without it nothing is sent: the message is only logged (the PC and the :3101 test server run this way,
- * and screens say so instead of claiming a send). Never throws and never waits more than 10 s.
+ * Resend when RESEND_API_KEY is set in the server's app/.env.local (since 2026-12-18; domain silah.win verified in
+ * Resend, region eu-west-1), else through the SendGrid v3 API when SENDGRID_API_KEY is set (round 18; its free trial
+ * ends 2027-02-11). Setup: app/docs/DEPLOY.md, "E-mail". With neither key nothing is sent: the message is only logged
+ * (the PC and the :3101 test server run this way, and screens say so instead of claiming a send). Never throws and
+ * never waits more than 10 s.
  *
  * Every send is written to OutboxLog (channel "email") with `logBody`, a summary WITHOUT the link: the links carry
  * single-use tokens, which must not sit in a table the dashboard and /admin can read.
- * Click and open tracking are off: SendGrid would otherwise rewrite the token links through its own domain.
+ * Click and open tracking are off (in SendGrid per message, in Resend on the domain): the provider would otherwise
+ * rewrite the token links through its own domain.
  */
 export const EMAIL_FROM = { email: (process.env.EMAIL_FROM || "noreply@silah.win").trim(), name: "صِلة" };
 
 /** Replies to any account e-mail go to the public support address (forwarded to Silah's inbox), not to noreply. */
 const REPLY_TO = CONTACT.email ? { email: CONTACT.email, name: "صِلة" } : undefined;
 
-export const emailConfigured = () => !!(process.env.SENDGRID_API_KEY || "").trim();
+const resendKey = () => (process.env.RESEND_API_KEY || "").trim();
+const sendgridKey = () => (process.env.SENDGRID_API_KEY || "").trim();
+export const emailConfigured = () => !!(resendKey() || sendgridKey());
+
+/** One provider call: true when it accepted the message, else the reason for the log. */
+type ProviderResult = { ok: true; id?: string } | { ok: false; detail: string };
+type Mail = { to: string; subject: string; html: string; text: string; source: string };
+
+async function viaResend(key: string, p: Mail): Promise<ProviderResult> {
+  const quoted = `"${EMAIL_FROM.name}" <${EMAIL_FROM.email}>`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: quoted,
+      to: [p.to],
+      ...(REPLY_TO ? { reply_to: REPLY_TO.email } : {}),
+      subject: p.subject,
+      html: p.html,
+      text: p.text,
+      // tag values allow only letters, digits, _ and -
+      tags: [{ name: "source", value: p.source.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 256) || "account" }],
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) return { ok: false, detail: ` [${res.status}]` };
+  const j = (await res.json().catch(() => null)) as { id?: string } | null;
+  return { ok: true, id: j?.id };
+}
+
+async function viaSendgrid(key: string, p: Mail): Promise<ProviderResult> {
+  const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      personalizations: [{ to: [{ email: p.to }] }],
+      from: EMAIL_FROM,
+      ...(REPLY_TO ? { reply_to: REPLY_TO } : {}),
+      subject: p.subject,
+      content: [
+        { type: "text/plain", value: p.text },
+        { type: "text/html", value: p.html },
+      ],
+      categories: [p.source.replace(/[^\w:-]/g, "").slice(0, 255) || "account"],
+      tracking_settings: { click_tracking: { enable: false, enable_text: false }, open_tracking: { enable: false } },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return res.ok ? { ok: true } : { ok: false, detail: ` [${res.status}]` };
+}
 
 export type EmailStatus = "sent" | "logged" | "failed";
 
@@ -44,35 +96,20 @@ export async function sendEmail(p: {
   text: string;
   /** OutboxLog row owner; account e-mails always belong to a merchant. */
   merchantId: string;
-  /** e.g. "auth:verify", "auth:reset", "staff:invite" (also sent to SendGrid as the category) */
+  /** e.g. "auth:verify", "auth:reset", "staff:invite" (also sent to the provider as a tag / category) */
   source: string;
   /** what OutboxLog stores as the body (no token links). */
   logBody: string;
 }): Promise<EmailStatus> {
-  const key = (process.env.SENDGRID_API_KEY || "").trim();
+  const rk = resendKey();
+  const sk = sendgridKey();
   let status: EmailStatus = "logged";
   let detail = "";
-  if (key) {
+  if (rk || sk) {
     try {
-      const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
-        method: "POST",
-        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-        body: JSON.stringify({
-          personalizations: [{ to: [{ email: p.to }] }],
-          from: EMAIL_FROM,
-          ...(REPLY_TO ? { reply_to: REPLY_TO } : {}),
-          subject: p.subject,
-          content: [
-            { type: "text/plain", value: p.text },
-            { type: "text/html", value: p.html },
-          ],
-          categories: [p.source.replace(/[^\w:-]/g, "").slice(0, 255) || "account"],
-          tracking_settings: { click_tracking: { enable: false, enable_text: false }, open_tracking: { enable: false } },
-        }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      status = res.ok ? "sent" : "failed";
-      if (!res.ok) detail = ` [${res.status}]`;
+      const r = rk ? await viaResend(rk, p) : await viaSendgrid(sk, p);
+      status = r.ok ? "sent" : "failed";
+      detail = (rk ? " resend" : " sendgrid") + (r.ok ? (r.id ? ` ${r.id}` : "") : r.detail);
     } catch (e) {
       status = "failed";
       detail = ` [${e instanceof Error ? e.name : "error"}]`;

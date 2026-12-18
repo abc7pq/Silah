@@ -10,11 +10,11 @@ import { emailConfigured, sendResetEmail } from "@/lib/email";
 
 /** The one answer, whether or not an account exists for the e-mail: e-mail delivery on (round 18) … */
 const GENERIC_EMAIL = "إذا كان هذا البريد مسجّلًا لدينا فسيصله خلال دقائق رابط لتعيين كلمة مرور جديدة، صالح لمدة 30 دقيقة. إن لم تجده فابحث في مجلد الرسائل غير المرغوب فيها.";
-/** … or off (no SENDGRID_API_KEY): the platform owner is alerted and sends the link by hand. */
+/** … or off (no RESEND_API_KEY / SENDGRID_API_KEY): the platform owner is alerted and sends the link by hand. */
 const GENERIC = "إذا كان هذا البريد مسجّلا لدينا فسنتواصل معك على جوالك أو بريدك المسجّل خلال يوم عمل، ونرسل لك رابطًا لتعيين كلمة مرور جديدة.";
 
 /**
- * Password reset request. With e-mail delivery on (SENDGRID_API_KEY, round 18) the account's own address gets a
+ * Password reset request. With e-mail delivery on (RESEND_API_KEY or SENDGRID_API_KEY, round 18) the account's own address gets a
  * single-use link (lib/email sendResetEmail). Without it (round 16 behaviour, kept for the PC and test servers) the
  * platform owner is alerted on Telegram (lib/notifyOwner), creates a link on /admin › the merchant › «رابط إعادة
  * التعيين» and sends it to the account's own phone or e-mail.
