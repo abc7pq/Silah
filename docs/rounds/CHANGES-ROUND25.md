@@ -62,5 +62,6 @@ Owner: «وش اللي بعده؟» → two items from the list, «خلنا نس
   Test files on the server were deleted.
 - PC task: `Export-ScheduledTask` shows a time trigger from 2026-12-19 10:00 repeating every 3 h and a log-on trigger
   with a 5 min delay; a manual run logged `ok: 0 new` and created `.pc-copy` on the server (`silah` can read it).
-- **Not deployed yet:** the health endpoint needs a deploy, and the timer is installed after it (`app/docs/DEPLOY.md` ›
-  Watchdog).
+- **Deployed 2026-12-18** (9e2e9c0, owner: «ارفع وانشر»). Live: pages 200, `/dashboard` 307, cross-site POST 403,
+  0 warnings; `https://silah.win/api/health` → `{"ok":true,"db":true,"scheduler":"running"}` 200. Watchdog installed
+  (`silah-watch.timer` active, every 2 min); its first runs had 0 failures on every check and sent no alert.
