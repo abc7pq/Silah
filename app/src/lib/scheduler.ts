@@ -38,7 +38,7 @@ import { ALL_PRESETS, buildEvents, dueRules, parseConfig, riyadhDateKey, trigger
 import { audienceRows, cleanRules, recipientVars } from "@/components/messages/audience";
 import { parseAudience } from "@/components/messages/ops";
 import { hasFeature } from "./limits";
-import { isLocked } from "./access";
+import { sendsStopped } from "./access";
 import { merchantRfm } from "./rfm";
 import { NOT_UNDONE } from "./scanner";
 
@@ -338,9 +338,10 @@ function parse(s: string): Record<string, unknown> {
 
 /* ------------------------------------------------------------------ jobs */
 async function runJob(kind: string, merchantId: string, p: Record<string, unknown>, attempt: number) {
-  // trial / subscription over and the grace days passed (lib/access.ts): queued sends are dropped, not retried
-  const acct = await db.merchant.findUnique({ where: { id: merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true } });
-  if (acct && isLocked(acct)) return;
+  // trial / subscription over and the grace days passed (lib/access.ts), or suspended on /admin: queued sends are
+  // dropped, not retried
+  const acct = await db.merchant.findUnique({ where: { id: merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } });
+  if (acct && sendsStopped(acct)) return;
   switch (kind) {
     case "push_send":
       return runPushSend(merchantId, p, attempt);
@@ -416,8 +417,9 @@ export async function createJobsDeduped(rows: JobRow[], o: { store?: JobStore; c
 /* ------------------------------------------------------------------ (c) push rules */
 /** Evaluate a merchant's enabled push rules and enqueue each due send once (dedupeKey rule/card/date). */
 export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs: number) {
-  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { id: true, companyName: true, name: true, plan: true, trial: true, trialEndsAt: true, paidUntil: true, settings: true } });
-  if (!m) return { enqueued: 0, due: 0, rules: 0 };
+  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { id: true, companyName: true, name: true, plan: true, trial: true, trialEndsAt: true, paidUntil: true, settings: true, suspendedAt: true } });
+  // suspended on /admin (or locked): no rule is evaluated, so nothing is queued while it lasts
+  if (!m || sendsStopped(m)) return { enqueued: 0, due: 0, rules: 0 };
   // plan gates at send time: rules switched on during the trial (or before a downgrade) stop with the feature
   const kinds = [...(hasFeature(m, "auto_push") ? ["preset"] : []), ...(hasFeature(m, "custom_push") ? ["custom"] : [])];
   const ruleRows = await db.autoPushRule.findMany({ where: { merchantId, enabled: true, kind: { in: kinds } } });
@@ -636,10 +638,10 @@ export async function sendDueScheduledPushes(now: Date, merchantId?: string) {
     const claimed = await db.pushMessage.updateMany({ where: { id: p.id, status: p.status }, data: { status: "sending" } });
     if (claimed.count !== 1) continue;
     try {
-      const m = await db.merchant.findUniqueOrThrow({ where: { id: p.merchantId }, select: { companyName: true, name: true, trial: true, trialEndsAt: true, paidUntil: true } });
-      // a locked account (trial / subscription over): the message stays scheduled and goes out once the account is
-      // active again, instead of showing «sent» while its jobs are dropped (review 2026-12-12)
-      if (isLocked(m)) {
+      const m = await db.merchant.findUniqueOrThrow({ where: { id: p.merchantId }, select: { companyName: true, name: true, trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } });
+      // a locked account (trial / subscription over) or one suspended on /admin: the message stays scheduled and goes
+      // out once the account is active again, instead of showing «sent» while its jobs are dropped (review 2026-12-12)
+      if (sendsStopped(m)) {
         await db.pushMessage.update({ where: { id: p.id }, data: { status: "scheduled" } });
         continue;
       }

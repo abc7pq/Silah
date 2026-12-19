@@ -43,6 +43,11 @@ export function accessOf(m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUnt
 
 export const isLocked = (m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUntil">, now = Date.now()) => accessOf(m, now).state === "locked";
 
+/** No message goes from this account to its customers (automatic, scheduled, promotion): the account is locked, or the
+ *  platform owner suspended it on /admin (owner decision 2026-12-19, review M5). Customers keep their cards either way. */
+export const sendsStopped = (m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUntil"> & { suspendedAt?: Date | null }, now = Date.now()) =>
+  !!m.suspendedAt || isLocked(m, now);
+
 /** Join page and card issuing of a locked account (customers who already hold a card keep it). */
 export const JOIN_LOCKED = "لا يمكن إصدار بطاقات جديدة من هذا النشاط حاليًا. إن كانت لديك بطاقة منه فهي ما زالت في محفظتك.";
 

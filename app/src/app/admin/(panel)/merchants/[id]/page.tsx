@@ -75,6 +75,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
       {m.suspendedAt && (
         <p className="mb-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
           موقوف منذ <bdi className="en">{dt(m.suspendedAt)}</bdi>{m.suspendReason ? ` · السبب: ${m.suspendReason}` : ""}
+          {" · رسائله للعملاء متوقفة، والمجدولة منها تُرسل بعد إعادة التفعيل"}
         </p>
       )}
 
@@ -238,7 +239,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         ) : (
           <details className="mt-2">
             <summary className="cursor-pointer text-sm text-bad">إيقاف هذا الحساب…</summary>
-            <p className="sub">يُمنع الدخول إلى لوحة التحكم والماسح، وتنتهي جلسات المالك والموظفين فورًا. بطاقات العملاء ومحافظهم تبقى تعمل.</p>
+            <p className="sub">يُمنع الدخول إلى لوحة التحكم والماسح، وتنتهي جلسات المالك والموظفين فورًا، وتتوقف رسائله للعملاء (التلقائية والمجدولة والعروض). بطاقات العملاء ومحافظهم تبقى تعمل.</p>
             <form action={suspendMerchant} className="mt-2 flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={m.id} />
               <div className="min-w-60 flex-1">
