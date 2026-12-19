@@ -125,7 +125,7 @@ export function PresetBlocks({ cardId, states, hasBirthday, locked = false }: { 
           init={st(d.key)}
           cardId={cardId}
           locked={locked}
-          warn={d.needsBirthday && !hasBirthday ? "نموذج التسجيل في هذه البطاقة لا يحتوي على حقل تاريخ الميلاد، لذلك لن يصل هذا الإشعار لأحد. أضف الحقل من محرر البطاقة ← المعلومات." : undefined}
+          warn={d.needsBirthday && !hasBirthday ? "نموذج التسجيل في هذه البطاقة لا يحتوي على حقل تاريخ الميلاد: يصل هذا الإشعار فقط لمن سُجّل تاريخ ميلاده من لوحة التحكم أو الاستيراد أو من نموذج بطاقة أخرى. أضف الحقل من محرر البطاقة ← المعلومات ليسجّله العملاء بأنفسهم." : undefined}
         />
       ))}
       <details className="mt-4 rounded-xl border border-line bg-white">

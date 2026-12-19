@@ -108,7 +108,7 @@ export function CustomRules({ cards, rules }: { cards: CardLite[]; rules: Custom
               <>
                 <label className="lb" htmlFor="rule-th">{t.threshold} *</label>
                 <NumberInput id="rule-th" min={1} value={d.threshold} onChange={(e) => set({ threshold: e.target.value })} className="inp max-w-[160px]" placeholder="مثال: 5" />
-                <p className="sub">يُرسل مرة واحدة عندما يصل العميل إلى هذا العدد.</p>
+                <p className="sub">{t.id === "stamps_reached" ? "يُرسل مرة في كل دورة أختام عندما يصل العميل إلى هذا العدد." : t.id === "bonuses_reached" ? "يُرسل في كل مرة يتجاوز فيها رصيد النقاط هذا العدد (قد يتكرر بعد الصرف)." : "يُرسل مرة واحدة عندما يصل العميل إلى هذا العدد."}</p>
               </>
             )}
 

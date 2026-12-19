@@ -28,19 +28,19 @@
 //    parked node, so steps after it can repeat after a crash. Run one scheduler per database (SCHEDULER_DISABLED=1 on
 //    side builds).
 import { db } from "./db";
-import { configFromRow, parseRiyadhLocal, stampLife, STAMP_EARN_KINDS } from "./cardModel";
+import { configFromRow, inHappyHours, parseRiyadhLocal, stampCountOf, stampLife, STAMP_EARN_KINDS } from "./cardModel";
 import { appleConfig, googleConfig } from "./wallet/env";
 import { queueWalletSync } from "./wallet/sync";
 import { VOIDED_PASS_KEEP_DAYS } from "./wallet/webservice";
 import { publicOrigin } from "./publicUrl";
 import { logSend, fillTemplate, deliverPush } from "./outbox";
-import { ALL_PRESETS, buildEvents, dueRules, parseConfig, riyadhDateKey, triggerLabel, type EvalRule } from "./pushRules";
+import { ALL_PRESETS, buildEvents, dueRules, parseConfig, riyadhDateKey, triggerLabel, VISIT_KINDS, type EvalRule } from "./pushRules";
 import { audienceRows, cleanRules, recipientVars } from "@/components/messages/audience";
 import { parseAudience } from "@/components/messages/ops";
 import { hasFeature } from "./limits";
 import { sendsStopped } from "./access";
 import { merchantRfm } from "./rfm";
-import { NOT_UNDONE } from "./scanner";
+import { NOT_UNDONE, REFERRAL_NOTES } from "./scanner";
 
 export const RULE_EVAL_EVERY_MS = 15 * 60e3;
 export const MAX_ATTEMPTS = 3;
@@ -446,7 +446,7 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   const ruleRows = await db.autoPushRule.findMany({ where: { merchantId, enabled: true, kind: { in: kinds } } });
   if (!ruleRows.length) return { enqueued: 0, due: 0, rules: 0 };
   const [cards, customers, feedbacks] = await Promise.all([
-    db.card.findMany({ where: { merchantId }, select: { id: true, name: true, status: true } }),
+    db.card.findMany({ where: { merchantId }, select: { id: true, name: true, type: true, status: true, design: true, settings: true, info: true, formFields: true } }),
     // automatic pushes are marketing: only customers who agreed to it (PDPL; QA 2026-12-08 R1). A card whose customer
     // is not loaded here is skipped below («!cu»).
     db.customer.findMany({ where: { merchantId, marketing: true }, select: { id: true, name: true, phone: true, birthday: true, createdAt: true } }),
@@ -462,30 +462,62 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
     },
   });
   const ccById = new Map(ccs.map((c) => [c.id, c]));
+  const cardOf = new Map(cards.map((k) => [k.id, k]));
+  const typeOfCc = new Map(ccs.map((c) => [c.id, cardOf.get(c.cardId)?.type ?? ""]));
+  // one parsed config per programme (not per customer card)
+  const cfgOfCard = new Map(cards.map((k) => [k.id, configFromRow(k)] as const));
+  // visit-mode stamp cards write one row for «أضف زيارتين» (amount = visits × stamps per visit × the happy-hours
+  // multiplier at that instant): the row stands for that many visits
+  const visitsOfRow = (ccId: string, amount: number, at: Date) => {
+    const cfg = cfgOfCard.get(ccById.get(ccId)?.cardId ?? "");
+    if (!cfg || cfg.type !== "stamp" || cfg.settings.earnMode !== "visit") return 1;
+    const per = Math.max(1, cfg.settings.stampsPerVisit) * (inHappyHours(cfg, at) ? Math.max(1, cfg.settings.happyHours.multiplier) : 1);
+    return Math.max(1, Math.round(amount / per));
+  };
   // merchantId already scopes the rows; an IN list of every card id only made the query heavier
   const txs = (
     await db.transaction.findMany({
-      // undone operations never fire rules (review 2026-12-12: an undone stamp still sent the feedback / stamp pushes)
-      where: { merchantId, kind: { in: ["stamp", "redeem", "points"] }, createdAt: { gte: new Date(+now - 60 * DAY) }, ...NOT_UNDONE },
-      select: { customerCardId: true, kind: true, amount: true, balance: true, createdAt: true },
+      // undone operations never fire rules (review 2026-12-12: an undone stamp still sent the feedback / stamp pushes).
+      // Every visit kind is loaded so the RFM walk knows each visit (round 33); referral payout rows are loaded and marked:
+      // they count toward the stamp / point thresholds but are neither visits nor a reason for «طلب تقييم»
+      where: { merchantId, kind: { in: ["stamp", "redeem", "points", "spend", "cashback", "visit", "adjust"] }, createdAt: { gte: new Date(+now - 60 * DAY) }, ...NOT_UNDONE },
+      select: { customerCardId: true, kind: true, amount: true, balance: true, createdAt: true, purchase: true, note: true, device: true },
     })
-  ).filter((t) => ccById.has(t.customerCardId));
+  )
+    .filter((t) => ccById.has(t.customerCardId))
+    .map(({ note, device, ...t }) => {
+      const type = typeOfCc.get(t.customerCardId) ?? "";
+      const referral = REFERRAL_NOTES.includes(note);
+      // what cardModel counts as a visit: every earning kind, and a redeem only on gift (a spend) and coupon cards;
+      // a stamp redeem of N rewards is one row with amount N, a gift spend consumes no reward
+      const visit = !referral && (VISIT_KINDS.has(t.kind) || (t.kind === "redeem" && (type === "gift" || type === "coupon")));
+      const redeemed = t.kind !== "redeem" ? undefined : type === "stamp" ? t.amount : type === "gift" ? 0 : 1;
+      const visits = t.kind === "stamp" ? visitsOfRow(t.customerCardId, t.amount, t.createdAt) : 1;
+      // a multipass renewal (a scanner adjust row) restarts the card's visit counter; a dashboard «تعديل يدوي» does not
+      const reset = t.kind === "adjust" && type === "multipass" && device !== "dashboard";
+      return { ...t, referral, visit, redeemed, visits, reset };
+    });
   const rules: EvalRule[] = ruleRows.map((r) => {
     const def = r.kind === "preset" ? ALL_PRESETS.find((p) => p.trigger === r.trigger) : undefined;
     return { id: r.id, trigger: r.trigger, enabled: r.enabled, message: r.message, cardId: r.cardId, config: parseConfig(r.config, def) };
   });
-  // the merchant's own RFM bands (settings), not the defaults: «غير نشط» means what their dashboard says it means
-  const events = buildEvents({ cards: ccs, txs, customers, feedbacks, now, rfm: merchantRfm(m.settings) });
+  // the stamp count per programme, normalised like the scanner's config, for the completing stamp of a lap (pushRules M9)
+  const stampTotal = new Map(cards.map((c) => [c.id, stampCountOf(c.design)] as const));
+  // rfm: the merchant's own RFM bands (settings), not the defaults, so «خامل» means what their dashboard says it means
+  const events = buildEvents({ cards: ccs.map((c) => ({ ...c, stampTotal: stampTotal.get(c.cardId) })), txs, customers, feedbacks, now, rfm: merchantRfm(m.settings), windowStart: new Date(+now - 60 * DAY) });
   const dueAll = dueRules(rules, events, now, { lookbackMs });
   // one send per rule, card and Riyadh calendar day
-  const keyOf = (ruleId: string, ccId: string, at: Date) => `rule:${ruleId}:${ccId}:${riyadhDateKey(at)}`;
+  // the segment event is per customer (round 33): its key too, so a late-synced offline scan that re-attributes the
+  // transition to another card of the same customer the same day is still one send
+  const keyOf = (ruleId: string, ev: { type: string; customerId: string; customerCardId: string }, at: Date) =>
+    `rule:${ruleId}:${ev.type === "rfm" ? `c:${ev.customerId}` : ev.customerCardId}:${riyadhDateKey(at)}`;
   // what is already queued is filtered out BEFORE the cap: with the cap first, 500 already-queued sends at the top of
   // the list hid every older one for the rest of the lookback window
   const existing = new Set<string>();
-  const allKeys = dueAll.map((d) => keyOf(d.rule.id, d.event.customerCardId, d.dueAt));
+  const allKeys = dueAll.map((d) => keyOf(d.rule.id, d.event, d.dueAt));
   for (let i = 0; i < allKeys.length; i += 500)
     for (const j of await db.scheduledJob.findMany({ where: { dedupeKey: { in: allKeys.slice(i, i + 500) } }, select: { dedupeKey: true } })) if (j.dedupeKey) existing.add(j.dedupeKey);
-  const due = dueAll.filter((d) => !existing.has(keyOf(d.rule.id, d.event.customerCardId, d.dueAt))).slice(0, 500);
+  const due = dueAll.filter((d) => !existing.has(keyOf(d.rule.id, d.event, d.dueAt))).slice(0, 500);
   const base = publicOrigin();
   const custById = new Map(customers.map((c) => [c.id, c]));
   const cardById = new Map(cards.map((c) => [c.id, c]));
@@ -494,11 +526,11 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   // go to every new customer, promising a reward that did not exist; review 2026-12-12)
   const referralCards = new Set<string>();
   if (hasFeature(m, "referral") && ruleRows.some((r) => r.trigger === "referral_reminder"))
-    for (const c of await db.card.findMany({ where: { id: { in: activeIds } } })) if (configFromRow(c).info.referral.enabled) referralCards.add(c.id);
+    for (const c of cards) if (c.status === "active" && cfgOfCard.get(c.id)?.info.referral.enabled) referralCards.add(c.id);
   const rows: JobRow[] = [];
   for (const d of due) {
     if (rows.length >= LOG_CAP) break;
-    const dedupeKey = keyOf(d.rule.id, d.event.customerCardId, d.dueAt);
+    const dedupeKey = keyOf(d.rule.id, d.event, d.dueAt);
     const cc = ccById.get(d.event.customerCardId);
     const cu = custById.get(d.event.customerId);
     if (!cc || !cu) continue;

@@ -131,7 +131,10 @@ export const RFM_PRESETS: PresetDef[] = RFM_SEGMENTS.map((s) => ({
   trigger: "rfm_change",
   segment: s,
   title: `الانتقال إلى شريحة «${s}»`,
-  desc: "يُرسل بعد انتقال العميل إلى هذه الشريحة.",
+  desc:
+    s === RFM_DEFAULTS.find((b) => b.fFrom === 0 && b.rFrom === 0)?.name
+      ? "يُرسل مرة واحدة عند إصدار أول بطاقة للعميل."
+      : "يُرسل مرة واحدة عند انتقال العميل إلى هذه الشريحة: بزيارة تنقله إليها (على بطاقة تلك الزيارة) أو بمرور الوقت بلا زيارة (على بطاقة آخر زيارة).",
   unit: "hours" as Unit,
   amount: 2,
   direction: "after" as Direction,
@@ -303,8 +306,24 @@ export type CardSnap = {
   id: string; cardId: string; customerId: string; createdAt: Date; stamps: number; points: number; rewardsAvailable: number; rewardsRedeemed: number;
   visits: number; expiresAt: Date | null; lastVisitAt: Date | null; installedAt: Date | null; lastRewardAt: Date | null; lastRedeemAt: Date | null;
   referredById: string | null; status: string;
+  /** the programme's stamp count (stamp cards): a stamp row whose counter wrapped completed a lap of this size */
+  stampTotal?: number;
 };
-export type TxSnap = { customerCardId: string; kind: string; amount: number; balance: number; createdAt: Date };
+export type TxSnap = {
+  customerCardId: string; kind: string; amount: number; balance: number; createdAt: Date;
+  /** purchase amount of the row (a gift / coupon redeem with a purchase is a visit) */
+  purchase?: number;
+  /** a referral payout row: counts for the balance thresholds, never as a visit nor for «طلب تقييم» */
+  referral?: boolean;
+  /** set by the scheduler from the card type: is this row a visit (a gift / coupon redeem is, a stamp redeem is not) */
+  visit?: boolean;
+  /** rewards consumed by a redeem row (a stamp redeem of 3 rewards is one row); default 1 */
+  redeemed?: number;
+  /** visits this row stands for (a visit-mode stamp row written for «أضف زيارتين» is one row, two visits); default 1 */
+  visits?: number;
+  /** a multipass renewal: the card's visit counter restarted here, earlier visit rows of the card no longer count */
+  reset?: boolean;
+};
 export type CustSnap = { id: string; birthday: string; createdAt: Date };
 export type FeedbackSnap = { customerId: string; createdAt: Date };
 
@@ -319,16 +338,18 @@ export function nextBirthday(ddmm: string, now: Date): Date | null {
   return x;
 }
 
-function rfmAt(visits: number, last: Date, now: Date, segs: RfmSeg[]) {
-  const days = Math.floor((now.getTime() - last.getTime()) / DAY);
-  const f = Math.min(visits, Math.max(...segs.map((s) => s.fTo)));
-  const r = Math.min(days, Math.max(...segs.map((s) => s.rTo)));
-  const seg = segs.find((s) => f >= s.fFrom && f <= s.fTo && r >= s.rFrom && r <= s.rTo);
-  // entered the segment when recency crossed its lower bound
-  return seg ? { segment: seg.name, at: new Date(last.getTime() + seg.rFrom * DAY) } : null;
+const daysBetween = (from: Date, to: Date) => Math.floor((to.getTime() - from.getTime()) / DAY);
+/** The RFM band for `visits` visits and `days` days since the last one (clamped to the bands' edges), or null. */
+export function segmentOf(visits: number, days: number, segs: RfmSeg[]): RfmSeg | null {
+  const f = Math.min(Math.max(0, visits), Math.max(...segs.map((s) => s.fTo)));
+  const r = Math.min(Math.max(0, days), Math.max(...segs.map((s) => s.rTo)));
+  return segs.find((s) => f >= s.fFrom && f <= s.fTo && r >= s.rFrom && r <= s.rTo) ?? null;
 }
+/** Transactions that are visits (the same list the dashboard counts; a gift / coupon redeem with a purchase too). */
+export const VISIT_KINDS = new Set(["stamp", "points", "spend", "cashback", "visit"]);
+const isVisitTx = (tx: TxSnap) => !tx.referral && (tx.visit ?? (VISIT_KINDS.has(tx.kind) || (tx.kind === "redeem" && (tx.purchase ?? 0) > 0)));
 
-export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: CustSnap[]; feedbacks: FeedbackSnap[]; now: Date; rfm?: RfmSeg[] }): PushEvent[] {
+export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: CustSnap[]; feedbacks: FeedbackSnap[]; now: Date; rfm?: RfmSeg[]; windowStart?: Date }): PushEvent[] {
   const out: PushEvent[] = [];
   const byId = new Map(p.cards.map((c) => [c.id, c]));
   const custById = new Map(p.customers.map((c) => [c.id, c]));
@@ -341,17 +362,39 @@ export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: Cu
     else byCustomer.set(c.customerId, [c]);
   }
   const base = (c: CardSnap) => ({ customerId: c.customerId, customerCardId: c.id, cardId: c.cardId });
+  const redeems = new Map<string, TxSnap[]>();
   for (const tx of p.txs) {
     const c = byId.get(tx.customerCardId);
     if (!c || c.status === "removed") continue;
     if (tx.kind === "stamp") {
-      out.push({ ...base(c), type: "stamp", at: tx.createdAt });
-      out.push({ ...base(c), type: "stamps", at: tx.createdAt, value: tx.balance, prev: tx.balance - tx.amount });
+      // a referral payout is not a visit: no «طلب تقييم» for it, but its stamps count toward the thresholds below
+      if (!tx.referral) out.push({ ...base(c), type: "stamp", at: tx.createdAt });
+      // «بلوغ عدد معيّن من الأختام»: the completing stamp wraps the counter to 0, so «prev» went negative and a threshold
+      // equal to the card's count never fired (review 2026-12-19B, M9). A wrapped row completed a lap: value = the card's
+      // count, prev = the counter before the row (balance − amount + count: 8 + 3 → 1 means prev 8). The rule then fires
+      // once per lap, at the crossing
+      const total = c.stampTotal ?? 0;
+      const wrapped = total > 0 && tx.balance - tx.amount < 0;
+      out.push({ ...base(c), type: "stamps", at: tx.createdAt, value: wrapped ? total : tx.balance, prev: wrapped ? Math.max(0, tx.balance - tx.amount + total) : tx.balance - tx.amount });
     }
     // points: from each earning operation, with the balance before it, so «بلوغ عدد معيّن من النقاط» fires once when the
     // threshold is crossed (review 2026-12-12: from the card snapshot it fired again on every later visit day)
     if (tx.kind === "points") out.push({ ...base(c), type: "points", at: tx.createdAt, value: tx.balance, prev: tx.balance - tx.amount });
-    if (tx.kind === "redeem") out.push({ ...base(c), type: "rewards_used", at: tx.createdAt, value: c.rewardsRedeemed });
+    if (tx.kind === "redeem") (redeems.get(c.id) ?? redeems.set(c.id, []).get(c.id)!).push(tx);
+  }
+  // «صرف عدد معيّن من المكافآت»: the k-th most recent redeem is the (total − k)-th ever, so the threshold is crossed by
+  // exactly one row (review 2026-12-19B, M10; every redeem row used to carry the current total and no «prev»)
+  for (const [ccId, rows] of redeems) {
+    const c = byId.get(ccId)!;
+    rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    // a stamp redeem of N rewards is one row (`redeemed` = N): the row carries the total after it and the total before it
+    let run = c.rewardsRedeemed;
+    for (const tx of rows) {
+      const n = tx.redeemed ?? 1;
+      if (n <= 0) continue;
+      out.push({ ...base(c), type: "rewards_used", at: tx.createdAt, value: run, prev: run - n });
+      run -= n;
+    }
   }
   for (const c of p.cards) {
     if (c.status === "removed") continue;
@@ -359,14 +402,16 @@ export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: Cu
     out.push({ ...b, type: "issue", at: c.createdAt });
     if (c.lastVisitAt) out.push({ ...b, type: "last_visit", at: c.lastVisitAt });
     if (c.installedAt) out.push({ ...b, type: "installed", at: c.installedAt });
-    if (c.rewardsAvailable > 0) out.push({ ...b, type: "rewards", at: c.lastRewardAt ?? c.lastVisitAt ?? c.createdAt, value: c.rewardsAvailable });
+    // «بلوغ عدد معيّن من المكافآت»: rewards earned so far (available + redeemed), crossed once (review 2026-12-19B, M10)
+    // the instant must move only when the value moves (lastRewardAt on stamp cards; lastRedeemAt on points / cashback
+    // cards, whose redeems are their rewards), never with the last visit
+    const earned = c.rewardsAvailable + c.rewardsRedeemed;
+    if (earned > 0) out.push({ ...b, type: "rewards", at: c.lastRewardAt ?? c.lastRedeemAt ?? c.createdAt, value: earned, prev: earned - 1 });
     if (c.expiresAt) {
       out.push({ ...b, type: "card_expiry", at: c.expiresAt });
       if (c.stamps > 0) out.push({ ...b, type: "stamps_expiring", at: c.expiresAt, value: c.stamps });
       if (c.points > 0) out.push({ ...b, type: "points_expiring", at: c.expiresAt, value: c.points });
     }
-    const r = rfmAt(c.visits, c.lastVisitAt ?? c.createdAt, p.now, p.rfm ?? RFM_DEFAULTS);
-    if (r) out.push({ ...b, type: "rfm", at: r.at, segment: r.segment });
     const cu = custById.get(c.customerId);
     const bd = cu ? nextBirthday(cu.birthday, p.now) : null;
     if (bd) out.push({ ...b, type: "birthday", at: bd });
@@ -379,6 +424,79 @@ export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: Cu
   }
   for (const f of p.feedbacks) {
     for (const c of byCustomer.get(f.customerId) ?? []) if (c.status !== "removed") out.push({ ...base(c), type: "review", at: f.createdAt });
+  }
+  // RFM per customer (visits summed over their live cards of active programmes, close to the dashboard's segment),
+  // review 2026-12-19B, H1 + L19. Two kinds of band:
+  //  - entered BY a visit (rFrom = 0: مبتدئ، في نمو، أبطال): the customer's visit rows in the loaded window are walked in
+  //    order with a running visit count; an event is emitted at every visit that moved the customer into a different
+  //    band than the one they were in just before it (recency measured from the previous visit; visits before the window
+  //    count as long ago), on the card of that visit. A daily champion emits nothing; a third visit enters «في نمو» once;
+  //    an earlier transition is not erased by a later visit in the same band. Before round 33 every card had its own
+  //    segment and the «entered» instant was the last visit itself, so «أنت من أبطالنا» went out after every visit.
+  //  - entered by TIME passing (rFrom > 0: منتظم، يحتاج اهتمام، …): always emitted at the stable instant last visit +
+  //    rFrom days (the per-day dedupe key and the lookback make it one send).
+  //  - the «مبتدئ» welcome at the issue instant of the customer's first card, once, whenever their history starts inside
+  //    the loaded window (the first visit, مبتدئ → مبتدئ, adds nothing, so a stamp right after joining keeps the welcome).
+  // The walk trusts the rows for order and the cards' `visits` for the count: visits older than the window are only
+  // assumed when the customer existed before it; a surplus inside the window (one row that added two visits) lands on
+  // the last row; extra rows that are not counted visits add nothing.
+  const segs = p.rfm ?? RFM_DEFAULTS;
+  const windowStart = p.windowStart ?? new Date(p.now.getTime() - 60 * DAY);
+  // multipass renewals: visit rows of that card before its latest renewal are not counted any more
+  const resetAt = new Map<string, number>();
+  for (const tx of p.txs) if (tx.reset) resetAt.set(tx.customerCardId, Math.max(resetAt.get(tx.customerCardId) ?? 0, tx.createdAt.getTime()));
+  const visitsOf = new Map<string, { t: number; card: CardSnap; n: number }[]>();
+  for (const tx of p.txs) {
+    if (!isVisitTx(tx)) continue;
+    const c = byId.get(tx.customerCardId);
+    if (!c || c.status === "removed") continue;
+    if (tx.createdAt.getTime() < (resetAt.get(c.id) ?? -Infinity)) continue;
+    (visitsOf.get(c.customerId) ?? visitsOf.set(c.customerId, []).get(c.customerId)!).push({ t: tx.createdAt.getTime(), card: c, n: Math.max(1, Math.round(tx.visits ?? 1)) });
+  }
+  const welcome = segmentOf(0, 0, segs);
+  for (const [customerId, list] of byCustomer) {
+    const live = list.filter((c) => c.status !== "removed");
+    if (!live.length) continue;
+    const visits = live.reduce((n, c) => n + c.visits, 0);
+    let lastVisit: Date | null = null;
+    let created = live[0].createdAt;
+    for (const c of live) {
+      if (c.lastVisitAt && (!lastVisit || c.lastVisitAt > lastVisit)) lastVisit = c.lastVisitAt;
+      if (c.createdAt < created) created = c.createdAt;
+    }
+    const rows = (visitsOf.get(customerId) ?? []).sort((a, b) => a.t - b.t);
+    // visits the rows do not account for (older than the window, or one row that stood for more): counted before the
+    // first row, so a row's attribution never moves when a newer row is added (a moving surplus re-sent transitions)
+    const rowVisits = rows.reduce((n, v) => n + v.n, 0);
+    const preWindow = created < windowStart ? Math.max(0, visits - rowVisits) : 0;
+    const leftover = Math.max(0, visits - rowVisits);
+    if (preWindow === 0 && welcome) {
+      const first = live.reduce((a, c) => (c.createdAt < a.createdAt ? c : a), live[0]);
+      out.push({ ...base(first), type: "rfm", at: created, segment: welcome.name });
+    }
+    // the visits themselves (bands with rFrom = 0); the welcome band is the issue-time event only, a return to it after
+    // a long absence is not «أهلا بك» again
+    let count = leftover;
+    let remaining = visits - leftover;
+    let prevRef: Date | null = preWindow === 0 ? created : null;
+    for (const v of rows) {
+      const inc = Math.min(v.n, remaining);
+      if (inc <= 0) continue;
+      const at = new Date(v.t);
+      const before = segmentOf(count, prevRef ? daysBetween(prevRef, at) : 999, segs);
+      count += inc;
+      remaining -= inc;
+      const after = segmentOf(count, 0, segs);
+      if (after && after.rFrom === 0 && after.name !== welcome?.name && before?.name !== after.name) out.push({ ...base(v.card), type: "rfm", at, segment: after.name });
+      prevRef = at;
+    }
+    // the band the customer sits in now because time passed (rFrom > 0)
+    const last = lastVisit ?? created;
+    const nowSeg = segmentOf(visits, daysBetween(last, p.now), segs);
+    if (nowSeg && nowSeg.rFrom > 0) {
+      const target = (lastVisit && live.find((c) => c.lastVisitAt?.getTime() === lastVisit!.getTime())) ?? rows.at(-1)?.card ?? live[0];
+      out.push({ ...base(target), type: "rfm", at: new Date(last.getTime() + nowSeg.rFrom * DAY), segment: nowSeg.name });
+    }
   }
   return out;
 }

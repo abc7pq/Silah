@@ -459,6 +459,15 @@ export function endOfRiyadhDayAfter(from: Date, days: number) {
   return endOfRiyadhDay(riyadhYmd(new Date(from.getTime() + days * 864e5)));
 }
 
+/** The stamp count of a stored design JSON, normalised exactly as configFromRow does (default 10, 1..30). */
+export function stampCountOf(design: string | null | undefined): number {
+  let raw: unknown;
+  try {
+    raw = (JSON.parse(design || "{}") as { stampCount?: unknown }).stampCount;
+  } catch {}
+  return Math.min(30, Math.max(1, Math.round(Number(raw) || 10)));
+}
+
 export const EXPIRY_PASSED = "تاريخ الانتهاء قد مضى، حدّد تاريخًا قادمًا";
 
 export function validateConfig(cfg: CardConfig, now = new Date()): ValidationErrors {

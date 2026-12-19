@@ -5,7 +5,7 @@ clone the repo. It is the starting point. **The full picture** (infrastructure, 
 plan, decisions made and pending) **is in [docs/PROJECT-STATE.md](docs/PROJECT-STATE.md)**: read it before any
 non-trivial work. Details live in the linked docs: read them before changing that area.
 **Keep this file current:** when something here stops being true (a deploy, a new credential, an owner decision), update
-it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-19 (round 32 deployed; §10 has the full picture of where we stopped).
+it in the same change, and rewrite §10 (where we left off) at the end of every session. Last full update: 2026-12-20 (round 33 built and server-tested, waiting for «ارفع وانشر»; §10 has the full picture of where we stopped).
 
 > The GitHub repo is **public**. Nothing private goes in this file or any committed file: no passwords, keys, tokens, the
 > owner's personal e-mail or phone, or the names of the owner's other projects. Private notes go in `CLAUDE.local.md`
@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 32**, review 2's «first café week» group (M2+L5, M1, M6, M21/L39/L41/L24, L1+L29, L4, L6, L7, L11, L22 + M18 text), deployed 2026-12-19; round 31 = review 2's urgent group (M8 + L42 past fixed expiry, M7 builder errors, M16 /p/ removed, L8, M20, L27) + `showcase:check`, deployed 2026-12-19; round 30 = the larger group of the flow review (L5, L2, L8, M2, L7, M6, M7), deployed 2026-12-19; round 29 = the small items of the flow review (L1, L9, L11, L12, L14, L16), deployed 2026-12-19; round 28 = a suspended merchant sends nothing to customers (review M5), deployed 2026-12-19; round 27 = quick fixes from the 2026-12-19 flow review, deployed 2026-12-19; round 26 = round 11 leftovers: confirmed e-mail for wallet admins, limit lock, card-write slots, deployed 2026-12-19; round 25 = server watchdog + PC backup catch-up, deployed 2026-12-18; round 24 = Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 33**, review 2's «rules fire once» group (H1 RFM walk, L19 per customer, M9 once per lap, M10 ordinals, L18 birthday text), built 2026-12-20, NOT yet pushed; round 32 = review 2's «first café week» group (M2+L5, M1, M6, M21/L39/L41/L24, L1+L29, L4, L6, L7, L11, L22 + M18 text), deployed 2026-12-19; round 31 = review 2's urgent group (M8 + L42 past fixed expiry, M7 builder errors, M16 /p/ removed, L8, M20, L27) + `showcase:check`, deployed 2026-12-19; round 30 = the larger group of the flow review (L5, L2, L8, M2, L7, M6, M7), deployed 2026-12-19; round 29 = the small items of the flow review (L1, L9, L11, L12, L14, L16), deployed 2026-12-19; round 28 = a suspended merchant sends nothing to customers (review M5), deployed 2026-12-19; round 27 = quick fixes from the 2026-12-19 flow review, deployed 2026-12-19; round 26 = round 11 leftovers: confirmed e-mail for wallet admins, limit lock, card-write slots, deployed 2026-12-19; round 25 = server watchdog + PC backup catch-up, deployed 2026-12-18; round 24 = Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -346,29 +346,34 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-19 (evening)**. PC = GitHub = VPS on **cc098ae** (round 32) + docs commit 3db87f9. Nothing
-uncommitted except the local `qa-2026-12-07/` folder (never committed on purpose). Production: 1 merchant (the
+Last session: **2026-12-20 (early morning)**. PC = GitHub = VPS on **cc098ae** (round 32) + docs commits 3db87f9 and
+86d660e. **Uncommitted on the PC: round 33** (see below; waiting for the owner's «ارفع وانشر») and the local
+`qa-2026-12-07/` folder (never committed on purpose). Production: 1 merchant (the
 showcase, `trial = false`, `paidUntil = null`), 3 customer cards, 8 `demo-*` cards active, `demo-coupon` now expires
 by **duration** (changed 2026-12-19 through /admin impersonation), 0 `@silah.test` merchants. `npm run showcase:check`
 (read-only) prints exactly these invariants: run it after every round's tests and after every deploy.
 
 **Resume here (a new session starts with this block)**
-- **Where we are:** every round up to **32** is built, reviewed, server-tested and deployed. The first 2026-12-19 flow
-  review (`docs/REVIEW-2026-12-19-FLOWS.md`, 26 findings) is fully fixed (rounds 27–30). The second review
+- **Where we are:** every round up to **32** is deployed. The first 2026-12-19 flow review
+  (`docs/REVIEW-2026-12-19-FLOWS.md`, 26 findings) is fully fixed (rounds 27–30). The second review
   (`docs/REVIEW-2026-12-19B-FLOWS.md`, 64 findings) has its fix plan **v2 approved** with all nine defaults
-  (`docs/PLAN-2026-12-REVIEW2-FIXES.md`): rounds 31 and 32 are live; **next is round 33 «القواعد تطلق مرة وحدة»**
-  (H1, L19, M9, M10, L18), then 34 (send-time guards), 35 (wallet state; needs the owner's iPhone after deploy), 36
-  (scanner + kiosk), 37 (admin + account), 38 (deploy script, server only, owner present), then the after-launch list.
-  Each round's items, tests and owner steps are in that plan file §3. The owner said «نبي نبدأ» round 33 right after
-  this save.
-- **Round 33 design, already decided in the plan:** stateless. `buildEvents` compares the RFM segment before the last
-  visit (visits − 1, previous visit) with the current one and emits the segment event only on a change; the scheduler
-  loads visit-kind transactions (not only stamp/redeem/points); RFM per customer (sum of cards), one event per customer
-  (L19); M9: fix `prev` (previous stamp row's balance, only when the counter wrapped) so «بلوغ عدد من الأختام» fires once
-  per lap; M10: ordinals anchored on the card totals (rewards used = total − k; rewards reached = available + redeemed),
-  `prev = value − 1`; L18: birthday preset text. A NEW unit file `tests/unit/pushRules.test.ts` (buildEvents has none
-  today) + one e2e tick through `tests/e2e/tick-merchant.ts`. No migration. Reject «store the last segment in extra».
-- **How a round runs now (do the same for 33):** read the code → build → `tsc`, `eslint`, the unit file on the PC →
+  (`docs/PLAN-2026-12-REVIEW2-FIXES.md`): rounds 31 and 32 are live; **round 33 «القواعد تطلق مرة وحدة» (H1, L19, M9,
+  M10, L18) is built, reviewed three times and server-tested, uncommitted on the PC, waiting for «ارفع وانشر»** (report
+  `docs/rounds/CHANGES-ROUND33.md`). Then 34 (send-time guards; the owner said «بعدين ابدأ» = start it right after 33
+  without waiting), 35 (wallet state; needs the owner's iPhone after deploy), 36 (scanner + kiosk), 37 (admin + account),
+  38 (deploy script, server only, owner present), then the after-launch list. Each round's items, tests and owner steps
+  are in that plan file §3.
+- **Round 33 as built (differs from the plan's sketch; the final design after three adversarial reviews):** stateless, no
+  migration. `buildEvents` **walks each customer's visit rows of the 60-day window in order** with a running visit count
+  (`TxSnap.visits` per row, leftover counted before the first row so attribution never moves): a band entered by a visit
+  (rFrom = 0) fires at that visit on its card; a band entered by time (rFrom > 0) fires at last visit + rFrom days on the
+  last-visit card; «مبتدئ» fires once at the first card's issue only. The scheduler describes rows by card type
+  (`visit`, `redeemed`, `visits`, `reset`, `referral`). M9: wrapped stamp `prev = balance − amount + count`, once per lap.
+  M10: redeem ordinals cumulative (`redeemed` per row), rewards reached at `lastRewardAt ?? lastRedeemAt ?? createdAt`.
+  Unit `tests/unit/pushRules.test.ts` 47 checks; e2e `tests/e2e/round33.spec.ts`; five server runs, the last 136/0/2 on the final code. Lesson: the first two versions had
+  real defects the reviews caught (drift bands silenced, lost welcome, moving surplus): **never ship an engine change
+  without the adversarial review loop.**
+- **How a round runs now (do the same for 34):** read the code → build → `tsc`, `eslint`, the unit file on the PC →
   **an adversarial review of the diff with a Workflow (3 lenses: correctness vs the plan, regressions/tests, project
   rules/privacy/copy + 1 verifier)** in parallel with the server run → fix what it confirms → server run again (unit,
   focused specs, full e2e, `showcase:check`) → report `docs/rounds/CHANGES-ROUND<n>.md` → update this file and

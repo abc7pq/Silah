@@ -141,7 +141,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Custom auto-push: 13 triggers, number + unit + before/after, thresholds, segment, cards multiselect, saved list
 - [x] "تشغيل الآن (اختبار)" evaluator (`src/lib/pushRules.ts`) + send-log panel
 - [removed, round 16] Mailings (SMS / e-mail campaigns with a fake test provider) and the inbox (nothing could arrive): both only pretended to send
-- [~] RFM "segment change" time is estimated (no segment history kept). The "status upgrade" trigger was removed in round 17 (membership has one level)
+- [x] RFM "segment change" (round 33): per customer (visits summed over cards), stateless. A band entered by a visit fires once, at the visit that moved the customer into it (walked in order, so a later visit in the same band does not erase it), on the card of that visit; a band entered by time passing fires at last visit + its first day, on the card of the last visit; «مبتدئ» fires once, at the issue of the customer's first card (a return to that band is not a second welcome). Thresholds (round 33): «بلوغ عدد من الأختام» once per lap (the completing stamp counts as the card's count); «صرف عدد من المكافآت» by ordinal; «بلوغ عدد من المكافآت» = rewards earned so far. Referral payouts count for thresholds, never as visits. The "status upgrade" trigger was removed in round 17 (membership has one level)
 
 ## 9. Automations
 
