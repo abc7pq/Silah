@@ -60,7 +60,8 @@ export function PreviewModal({
             <Icon name={copied ? "check" : "copy"} size={13} /> {copied ? "تم النسخ" : "نسخ"}
           </button>
         </div>
-        {status !== "active" && <p className="mt-2 rounded-lg bg-amber-soft px-3 py-2 text-xs text-amber-800">البطاقة غير مفعّلة: يمكن إصدار حتى 10 بطاقات تجريبية فقط قبل التفعيل.</p>}
+        {status === "inactive" && <p className="mt-2 rounded-lg bg-amber-soft px-3 py-2 text-xs text-amber-800">البطاقة غير مفعّلة: يمكن إصدار حتى 10 بطاقات تجريبية فقط قبل التفعيل.</p>}
+        {status === "paused" && <p className="mt-2 rounded-lg bg-amber-soft px-3 py-2 text-xs text-amber-800">البطاقة موقوفة مؤقتًا: لا تُصدر بطاقات جديدة حتى تعيد تفعيلها.</p>}
         {/* round 22: one column on phones (two download buttons side by side made the dialog 394px wide on a 375px screen) */}
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <a href={`/dashboard/cards/${cardId}/poster?print=1`} target="_blank" className="btn btn-gh">

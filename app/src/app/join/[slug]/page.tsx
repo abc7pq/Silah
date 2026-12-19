@@ -4,8 +4,8 @@ import { walletAvailability } from "@/lib/wallet/env";
 import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { db } from "@/lib/db";
-import { ensureRefCode, findReferrer } from "@/lib/scanner";
-import { configFromRow, EMPTY_STATE, fixedExpiryPassed } from "@/lib/cardModel";
+import { bonusUpdate, ensureRefCode, findReferrer } from "@/lib/scanner";
+import { configFromRow, EMPTY_STATE, fixedExpiryPassed, initialState } from "@/lib/cardModel";
 import { BrandMark, PassStrip } from "@/components/customer/Pass";
 import { JoinForm } from "@/components/customer/JoinForm";
 import { JoinFooter } from "@/components/customer/JoinFooter";
@@ -103,8 +103,13 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   // a campaign link's own welcome stamps replace the card's (they were added on top; review 2026-12-19, L16)
   if (bonus?.own && cfg.type === "stamp") welcome = bonus.stamps;
   if (referrer && !sharedOff && ref.enabled && ref.onIssue && cfg.type === "stamp") welcome += ref.newcomer;
-  // self-join grants a gift balance only when the merchant turned it on (cardModel initialState, settings.selfJoinValue)
-  const preview = { ...EMPTY_STATE, stamps: welcome, balance: cfg.type === "gift" && s.selfJoinValue ? s.giftBalance : 0 };
+  // the strip shows what the card will actually start with (the same initialState the issue route uses; a welcome that
+  // fills the card shows as a reward), plus the referral gift; the validity is left out (L3, later)
+  const init = initialState(cfg, new Date(), { selfJoin: true, utm: utm.source });
+  const refAdd = referrer && !sharedOff && ref.enabled && ref.onIssue && cfg.type === "stamp" ? ref.newcomer : 0;
+  const base = { stamps: init.stamps ?? 0, points: init.points ?? 0, rewardsAvailable: init.rewardsAvailable ?? 0, rewardsRedeemed: init.rewardsRedeemed ?? 0 };
+  const preview = { ...EMPTY_STATE, ...base, ...(refAdd ? bonusUpdate(cfg, base, refAdd) : null), balance: init.balance ?? 0 };
+  const giftPoints = cfg.type === "reward" ? (init.points ?? 0) : 0;
 
   const { consent, full } = privacyTexts(cfg, brand);
   const title = cfg.info.description || cfg.name;
@@ -131,9 +136,9 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
         <div className="overflow-hidden rounded-2xl shadow-[0_10px_24px_color-mix(in_oklch,var(--shadow-color)_25%,transparent)]">
           <PassStrip cfg={cfg} state={preview} />
         </div>
-        {welcome > 0 && cfg.type === "stamp" && (
+        {((welcome > 0 && cfg.type === "stamp") || giftPoints > 0) && (
           <p className="mt-2 text-center text-[12.5px] font-medium" style={{ color: fg }}>
-            هديتك عند الانضمام: {unitPhrase(cfg, welcome)} 🎁
+            هديتك عند الانضمام: {unitPhrase(cfg, cfg.type === "stamp" ? welcome : giftPoints)} 🎁
           </p>
         )}
 

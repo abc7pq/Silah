@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { countSegment, type Rule } from "@/lib/segments";
 import { configFromRow } from "@/lib/cardModel";
+import { NOT_UNDONE, REFERRAL_NOTES } from "@/lib/scanner";
 import { AR_WEEKDAYS } from "./time";
 import { arCount } from "./plural";
 
@@ -42,7 +43,8 @@ const window3 = (h: number) => {
 /** Visits in the last 28 days (the weekly summary's own count). Below MIN_VISITS the dashboard home is short (round 22). */
 export async function recentVisitCount(merchantId: string, cardId: string | null, now = new Date()): Promise<number> {
   return db.transaction.count({
-    where: { merchantId, test: false, ...(cardId ? { customerCard: { cardId } } : {}), createdAt: { gte: new Date(now.getTime() - 28 * DAY), lte: now }, kind: { in: ["stamp", "points", "spend", "cashback", "visit"] } },
+    // undone operations and referral payouts are not visits (review 2026-12-19B, L39), as the dashboard stats count
+    where: { merchantId, test: false, ...NOT_UNDONE, note: { notIn: REFERRAL_NOTES }, ...(cardId ? { customerCard: { cardId } } : {}), createdAt: { gte: new Date(now.getTime() - 28 * DAY), lte: now }, kind: { in: ["stamp", "points", "spend", "cashback", "visit"] } },
   });
 }
 export const FRESH_VISITS = MIN_VISITS;
@@ -51,13 +53,15 @@ export async function weeklySummary(merchantId: string, cardId: string | null, n
   const weekStart = new Date(now.getTime() - 7 * DAY);
   const prevStart = new Date(now.getTime() - 14 * DAY);
   const monthStart = new Date(now.getTime() - 28 * DAY);
-  const txWhere = { merchantId, test: false, ...(cardId ? { customerCard: { cardId } } : {}) };
+  const txWhere = { merchantId, test: false, ...NOT_UNDONE, note: { notIn: REFERRAL_NOTES }, ...(cardId ? { customerCard: { cardId } } : {}) };
   const [tx, cards, stampCards] = await Promise.all([
     db.transaction.findMany({
       where: { ...txWhere, createdAt: { gte: monthStart, lte: now }, kind: { in: ["stamp", "points", "spend", "cashback", "visit"] } },
       select: { createdAt: true, isNew: true },
     }),
-    db.customerCard.findMany({ where: { ...(cardId ? { cardId } : { card: { merchantId } }), createdAt: { gte: prevStart, lte: now } }, select: { createdAt: true } }),
+    // «انضم N عملاء جدد»: live (not removed) cards, the same predicate as the dashboard's newMembers / ccLive (review
+    // 2026-12-19B, L41)
+    db.customerCard.findMany({ where: { ...(cardId ? { cardId } : { card: { merchantId } }), status: { not: "removed" }, createdAt: { gte: prevStart, lte: now } }, select: { createdAt: true } }),
     db.card.findMany({ where: { merchantId, type: "stamp", ...(cardId ? { id: cardId } : {}) }, select: { id: true, design: true, settings: true, info: true, type: true, status: true, formFields: true, name: true, slug: true }, orderBy: [{ status: "asc" }, { createdAt: "asc" }] }),
   ]);
   if (tx.length < MIN_VISITS) return { state: "empty", visits: tx.length };

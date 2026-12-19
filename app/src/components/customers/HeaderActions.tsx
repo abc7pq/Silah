@@ -8,7 +8,7 @@ import { ActivateLink } from "./ActivateLink";
 import { cleanName } from "@/lib/phone";
 import { importCellProblem } from "@/lib/birthday";
 import { Modal } from "./Modal";
-import type { CardOpt } from "./CustomerTable";
+import { cardOptSuffix, type CardOpt } from "./CustomerTable";
 import { ACTION_FAILED, attempt } from "@/components/ui/States";
 
 /** A file saved by Excel as "CSV" on an Arabic Windows is Windows-1256, not UTF-8: read it as UTF-8 when it is valid
@@ -65,13 +65,16 @@ function ImportModal({ open, onClose, cards }: { open: boolean; onClose: () => v
   const [file, setFile] = useState("");
   const [data, setData] = useState<string[][]>([]);
   const [map, setMap] = useState<Record<TKey, number>>({ name: -1, phone: -1, email: -1, birthday: -1, gender: -1 });
-  const [cardId, setCardId] = useState("");
+  // imported customers without a card cannot join from the public link by themselves (review 2026-12-19B, M1): the
+  // active card is preselected
+  const defaultCard = cards.find((c) => c.active)?.id ?? "";
+  const [cardId, setCardId] = useState(defaultCard);
   const [err, setErr] = useState("");
   const [res, setRes] = useState<ImportRes | null>(null);
   const head = data[0] ?? [];
   const body = data.slice(1);
 
-  const reset = () => { setFile(""); setData([]); setErr(""); setRes(null); setCardId(""); };
+  const reset = () => { setFile(""); setData([]); setErr(""); setRes(null); setCardId(defaultCard); };
   async function onFile(f: File | undefined) {
     setErr(""); setRes(null);
     if (!f) return;
@@ -138,8 +141,9 @@ function ImportModal({ open, onClose, cards }: { open: boolean; onClose: () => v
               <label className="lb" htmlFor="imp-card">إصدار بطاقة للعملاء المستوردين (اختياري)</label>
               <select id="imp-card" className="inp" value={cardId} onChange={(e) => setCardId(e.target.value)}>
                 <option value="">بدون إصدار بطاقة</option>
-                {cards.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (تجريبية — 10 بطاقات فقط حتى التفعيل)"}</option>)}
+                {cards.map((c) => <option key={c.id} value={c.id} disabled={c.status === "paused"}>{c.name}{c.status === "paused" ? " (موقوفة مؤقتًا)" : c.active ? "" : " (تجريبية — 10 بطاقات فقط حتى التفعيل)"}</option>)}
               </select>
+              <p className="sub mt-1">العملاء بدون بطاقة لا يستطيعون الانضمام من الرابط بأنفسهم؛ تُصدر بطاقتهم من هنا أو من ملف العميل.</p>
               {missing.length > 0 && <p className="mt-3 text-sm text-amber-700">اربط عمود: {missing.join("، ")} لإكمال الاستيراد.</p>}
               <div className="mt-4 flex gap-2">
                 <button
@@ -247,7 +251,7 @@ function AddModal({ open, onClose, cards }: { open: boolean; onClose: () => void
           <label className="lb" htmlFor="ac-card">إصدار بطاقة</label>
           <select id="ac-card" name="cardId" className="inp" defaultValue={cards.find((c) => c.active)?.id ?? ""}>
             <option value="">بدون بطاقة</option>
-            {cards.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (تجريبية)"}</option>)}
+            {cards.map((c) => <option key={c.id} value={c.id} disabled={c.status === "paused"}>{c.name}{cardOptSuffix(c)}</option>)}
           </select>
         </div>
         {/* PDPL: consent is an affirmative act, never pre-ticked */}

@@ -35,7 +35,9 @@ export type TRow = {
   segColor: string;
   extra: Record<string, string>;
 };
-export type CardOpt = { id: string; name: string; active: boolean };
+export type CardOpt = { id: string; name: string; active: boolean; status: string };
+/** «(تجريبية)» for a card in test mode, «(موقوفة مؤقتًا)» for a paused one (it issues nothing), nothing for an active one. */
+export const cardOptSuffix = (c: CardOpt) => (c.status === "paused" ? " (موقوفة مؤقتًا)" : c.active ? "" : " (تجريبية)");
 
 const BASE_COLS = [
   ["created", "تاريخ الإضافة"],
@@ -380,9 +382,9 @@ export function CustomerTable({
         <p className="text-sm">اختر البطاقة التي ستصدر لـ <b>{sel.size}</b> عميل. العملاء الذين يملكون هذه البطاقة سيتم تخطيهم.</p>
         <label className="lb" htmlFor="bulk-card">البطاقة</label>
         <select id="bulk-card" className="inp" value={cardId} onChange={(e) => setCardId(e.target.value)}>
-          {cards.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (تجريبية)"}</option>)}
+          {cards.map((c) => <option key={c.id} value={c.id} disabled={c.status === "paused"}>{c.name}{cardOptSuffix(c)}</option>)}
         </select>
-        {!cards.find((c) => c.id === cardId)?.active && <p className="mt-2 text-xs text-amber-700">هذه البطاقة تجريبية (غير مفعّلة): يُسمح بإصدار 10 بطاقات تجريبية فقط حتى تفعيلها.</p>}
+        {cards.find((c) => c.id === cardId)?.status === "inactive" && <p className="mt-2 text-xs text-amber-700">هذه البطاقة تجريبية (غير مفعّلة): يُسمح بإصدار 10 بطاقات تجريبية فقط حتى تفعيلها.</p>}
         <div className="mt-4 flex gap-2">
           <button
             type="button"

@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { currentMerchant } from "@/lib/auth";
-import { NOT_UNDONE, UNDO_MARK } from "@/lib/scanner";
+import { NOT_UNDONE, REFERRAL_NOTES, UNDO_MARK } from "@/lib/scanner";
 
 /**
  * Staff report (Managers › «تنزيل التقرير»): one CSV row per person who works the scanner.
@@ -13,7 +13,6 @@ import { NOT_UNDONE, UNDO_MARK } from "@/lib/scanner";
  * deleted managers that still have operations in the range (kept by the Transaction.staffName snapshot).
  */
 const RIYADH_OFFSET_MS = 3 * 3600_000;
-const REFERRAL_NOTE = "مكافأة إحالة";
 /** the undone ORIGINAL row gets "<device>:undone" (api/scanner/reverse); its reverse row is "<device>:undo" + kind adjust */
 const UNDONE_SUFFIX = `${UNDO_MARK}ne`;
 
@@ -45,16 +44,18 @@ export async function GET(req: Request) {
   const where: Prisma.TransactionWhereInput = {
     merchantId: m.id,
     test: false,
-    kind: { notIn: ["issue", "adjust"] },
-    device: { notIn: ["customer", "api"] },
+    // membership / multipass renewals are «adjust» rows from a scanner device: staff did them (review 2026-12-19B, L24);
+    // dashboard adjustments (device "dashboard") and referral payouts are not staff operations
+    kind: { not: "issue" },
+    device: { notIn: ["customer", "api", "dashboard"] },
     ...(createdAt ? { createdAt } : {}),
-    AND: [NOT_UNDONE, { NOT: { note: REFERRAL_NOTE } }],
+    AND: [NOT_UNDONE, { note: { notIn: REFERRAL_NOTES } }],
   };
   // undone operations are reported in their own column (oversight), never in «العمليات»
   const undoneWhere: Prisma.TransactionWhereInput = {
     merchantId: m.id,
     test: false,
-    kind: { notIn: ["issue", "adjust"] },
+    kind: { not: "issue" },
     device: { endsWith: UNDONE_SUFFIX },
     ...(createdAt ? { createdAt } : {}),
   };

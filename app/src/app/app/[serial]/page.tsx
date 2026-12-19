@@ -69,7 +69,8 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
       )}
 
       {/* one prompt at a time: while the wallet hand-off is on screen, the web-push offer waits for the next visit (K8) */}
-      {!cc.pushOptIn && !expired && !handoff && !inWallet && !walletFirst && (
+      {/* a web card (installedVia pwa) on an iPhone has no wallet to fall back on: the bar shows (review 2026-12-19B, L6) */}
+      {!cc.pushOptIn && !expired && !handoff && !inWallet && (!walletFirst || cc.installedVia === "pwa") && (
         <div className="mb-3">
           <NotifyBar serial={cc.code} device={device} />
         </div>

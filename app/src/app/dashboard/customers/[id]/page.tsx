@@ -209,7 +209,7 @@ export default async function Customer({
               <form action={issueOneCard} className="flex items-center gap-1.5">
                 <input type="hidden" name="customerId" value={c.id} />
                 <select name="cardId" className="inp w-auto py-1.5 text-xs" aria-label="بطاقة للإصدار">
-                  {notIssued.map((k) => <option key={k.id} value={k.id}>{k.name}{k.status === "active" ? "" : " (تجريبية)"}</option>)}
+                  {notIssued.map((k) => <option key={k.id} value={k.id} disabled={k.status === "paused"}>{k.name}{k.status === "active" ? "" : k.status === "paused" ? " (موقوفة مؤقتًا)" : " (تجريبية)"}</option>)}
                 </select>
                 <button className="btn btn-white py-1.5 text-xs"><Icon name="plus" size={13} /> إصدار بطاقة</button>
               </form>

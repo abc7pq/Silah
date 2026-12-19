@@ -32,9 +32,13 @@ test("L1: adding a customer on a paused card issues nothing and says the card is
   await page.getByRole("button", { name: "إضافة عملاء" }).click();
   await page.locator("#ac-name").fill("عميل");
   await page.locator("#ac-phone").fill(phone());
-  await page.locator("#ac-card").selectOption(card.id);
+  // since round 32 the picker shows the paused card as «موقوفة مؤقتًا» and does not let it be chosen (the server refusal
+  // from round 29 stays behind it)
+  const opt = page.locator(`#ac-card option[value="${card.id}"]`);
+  await expect(opt).toBeDisabled();
+  await expect(opt).toHaveText(/موقوفة مؤقتًا/);
   await page.getByRole("button", { name: "إضافة", exact: true }).click();
-  await expect(page.getByText("موقوفة مؤقتًا").first()).toBeVisible();
+  await expect(page.getByText("تمت إضافة")).toBeVisible();
   expect(await db.customerCard.count({ where: { cardId: card.id } })).toBe(0);
 });
 

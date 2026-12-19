@@ -65,7 +65,8 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
               </div>
               <p className="kl mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>{issued ? <>بطاقات العملاء: <b className="en text-ink">{issued}</b></> : "لم تصدر لأي عميل بعد"}</span>
-                {c.status !== "active" && (
+                {c.status === "paused" && <span className="bd bd-am" data-testid="paused-note">موقوفة مؤقتًا: لا تُصدر بطاقات جديدة</span>}
+                {c.status === "inactive" && (
                   <span className={`bd ${issued >= TEST_LIMIT ? "bd-red" : "bd-gr"}`} data-testid="test-count">
                     <span className="en">{Math.min(issued, TEST_LIMIT)}</span> من <span className="en">{TEST_LIMIT}</span> تجريبية
                   </span>

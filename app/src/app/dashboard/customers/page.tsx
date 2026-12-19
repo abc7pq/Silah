@@ -94,7 +94,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
           exportHref={`/api/customers/export${qs ? `?${qs}` : ""}`}
           exportCount={list.rows.length}
           maskPhones={maskExport}
-          cards={cards.map((c) => ({ id: c.id, name: c.name, active: c.status === "active" }))}
+          cards={cards.map((c) => ({ id: c.id, name: c.name, active: c.status === "active", status: c.status }))}
         />
       </div>
       {list.all.length === 0 ? (
@@ -136,7 +136,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
         rows={rows}
         allIds={list.rows.map((r) => r.id)}
         customCols={customCols}
-        cards={cards.map((c) => ({ id: c.id, name: c.name, active: c.status === "active" }))}
+        cards={cards.map((c) => ({ id: c.id, name: c.name, active: c.status === "active", status: c.status }))}
         params={params}
       />
       <Pager total={list.rows.length} page={page} size={size} base={`/dashboard/customers${qs ? `?${qs}` : ""}`} />

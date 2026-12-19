@@ -206,8 +206,10 @@ export function Feedback({ id }: { id: string }) {
               setErr("");
               // a 4xx/5xx or a dropped connection is not «sent»: the button comes back so the customer can retry
               const r = await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, rating, comment }) }).catch(() => null);
-              if (r?.ok) return setSent(true);
-              setErr("تعذّر إرسال التقييم، حاول مرة أخرى.");
+              const j = r ? ((await r.json().catch(() => ({}))) as { error?: string; limited?: boolean }) : {};
+              // «وصلنا تقييمك، غدًا» (429, limited) is a sent rating, not a failure; otherwise the server's reason (review 2026-12-19B, L7)
+              if (r?.ok || j.limited) return setSent(true);
+              setErr(j.error || "تعذّر إرسال التقييم، حاول مرة أخرى.");
               setBusy(false);
             }}
             className="btn mt-2 w-full disabled:opacity-60"

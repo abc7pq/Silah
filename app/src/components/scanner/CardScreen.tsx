@@ -446,7 +446,7 @@ export function CardScreen({
               {block.code === "paused" && isOwner && device === "scanner" && <ResumeButton card={card} onResumed={() => refreshAfterActivation(false, "تم استئناف البرنامج — يمكنك الإضافة الآن")} />}
               {block.code === "expired" && !block.allow.length && isOwner && device === "scanner" && (
                 <a href={`/dashboard/customers/${card.customerId}`} className="btn btn-white mt-2.5 flex min-h-14 w-full items-center justify-center text-[15px]" data-testid="open-customer">
-                  افتح ملف العميل لتمديد الصلاحية
+                  افتح ملف العميل
                 </a>
               )}
             </div>

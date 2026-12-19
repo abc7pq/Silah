@@ -8,7 +8,7 @@ import { cleanName } from "@/lib/phone";
 import { hitIp, PUBLIC_LIMITS, tooMany } from "@/lib/rateLimit";
 import { bonusUpdate, findReferrer, freshRefCode, payReferrer } from "@/lib/scanner";
 import { logSend } from "@/lib/outbox";
-import { checkDmy, DATE_ERRORS, fieldKind, normPhone, packUtm, parseDmy, pad2, referralCfg, utmBonus, type Device } from "@/components/customer/lib";
+import { checkDmy, DATE_ERRORS, fieldKind, normPhone, packUtm, parseDmy, pad2, referralCfg, type Device } from "@/components/customer/lib";
 import { deviceCookie, deviceSerials } from "@/components/customer/server";
 import { publicOrigin } from "@/lib/publicUrl";
 import { recordConsents, type ConsentInput } from "@/lib/consent";
@@ -31,6 +31,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   for (const [key, l] of [[`join:${card.id}`, PUBLIC_LIMITS.joinCard], ["join", PUBLIC_LIMITS.joinAny]] as const) {
     const r = hitIp(req, key, l.max, l.windowMs);
     if (!r.ok) {
+      // visible in the journal: a shop Wi-Fi or carrier address that hits the limit on a launch day (review 2026-12-19B, L4)
+      console.log(`[join:limit] ${key} refused for ${r.retryAfterSec}s`);
       const { body, init } = tooMany(r.retryAfterSec);
       return NextResponse.json(body, init);
     }
@@ -92,7 +94,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   // of the same merchant (name, e-mail, birthday, custom fields, marketing consent): the link goes to the phone by SMS.
   const held = deviceSerials(req.headers.get("cookie"));
   const joinKey = typeof b.joinKey === "string" && /^[A-Za-z0-9_-]{22,64}$/.test(b.joinKey) ? b.joinKey : "";
-  const sameDevice = !!customer && (await db.customerCard.findMany({ where: { customerId: customer.id }, select: { code: true } })).some((c) => held.includes(c.code));
+  const theirCards = customer ? await db.customerCard.findMany({ where: { customerId: customer.id }, select: { code: true } }) : [];
+  const sameDevice = !!customer && theirCards.some((c) => held.includes(c.code));
+  // a profile the merchant created (dashboard / CSV) that has no card: issuing here would show that profile to whoever
+  // typed the number, and the SMS link is log-only, so it is refused below (review 2026-12-19B, M1, owner's choice).
+  // A profile the join form itself created and that holds no card any more (its program was deleted, or a first join
+  // broke between the two writes) is a fresh self-join: the card goes to this device and the typed details replace the
+  // stored ones, so nothing stored is shown
+  const merchantMade = !!customer && /^(dashboard|import)\|/.test(customer.utm);
+  const freshJoin = !!customer && !sameDevice && theirCards.length === 0 && !merchantMade;
   // SMS pacing: one per 2 minutes and LINK_SMS_PER_DAY a day per phone (SMS cost / harassment once SMS is real)
   const smsWhere = (ms: number) => ({ merchantId: card.merchantId, channel: "sms", to: phone, source: "card-link", createdAt: { gt: new Date(Date.now() - ms) } });
   const smsBusy = async () => (await db.outboxLog.count({ where: smsWhere(120_000) })) > 0 || (await db.outboxLog.count({ where: smsWhere(864e5) })) >= LINK_SMS_PER_DAY;
@@ -147,13 +157,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       if (sameDevice) return NextResponse.json({ id: existing.id, serial: existing.code, existing: true, sameDevice: true, restored, pushOptIn: existing.pushOptIn });
       return smsAnswer(existing.code, true);
     }
+    // a customer the merchant added or imported without any card, on a device that holds none: a card issued here would
+    // show their stored profile to whoever typed the number, and the SMS link is log-only, so nothing is issued and
+    // nothing is created; the cashier issues it from the customer's profile (review 2026-12-19B, M1, owner's choice)
+    if (!sameDevice && theirCards.length === 0 && merchantMade) return err("رقمك مسجّل لدى المتجر. اطلب من المتجر إصدار بطاقتك.", 409);
     // a customer of another card, on a device that never held any of their cards: the card is issued below for the
     // real owner (nothing typed here touches their profile) and its link goes by SMS — unless the phone already had
     // its SMS quota today, then nothing is created
-    if (!sameDevice && (await smsBusy())) return smsAnswer("", false);
+    if (!sameDevice && !freshJoin && (await smsBusy())) return smsAnswer("", false);
   }
   // true when the new card's link must go by SMS instead of being handed to this device
-  const viaSms = !!customer && !sameDevice;
+  const viaSms = !!customer && !sameDevice && !freshJoin;
 
   // unique fields (phone is enforced by the Customer unique index)
   for (const f of cfg.formFields.filter((x) => x.unique && fieldKind(x) === "email" && vals[x.key])) {
@@ -215,6 +229,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     }
   } else if (viaSms) {
     // not this device: the stored profile is neither shown nor changed
+  } else if (freshJoin) {
+    // a fresh self-join on a profile with no card left: the typed details replace the stored ones (never shown)
+    customer = await db.customer.update({
+      where: { id: customer.id },
+      data: { name: fullName || "عميل", email: byKind.email ?? "", birthday: dob ? `${pad2(dob.d)}/${pad2(dob.m)}` : "", utm, device, marketing: !!b.marketing, extra: JSON.stringify(extra) },
+    });
   } else {
     // known customer joining another card of the same merchant: fill blanks only
     const old = (() => {
@@ -247,18 +267,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
 
   // ---- create the card ----
   // self-join: a gift balance / membership is granted only when the merchant turned it on (settings.selfJoinValue)
-  const init = initialState(cfg, new Date(), { selfJoin: true });
-  const bonus = utmBonus(cfg, String(u.source ?? ""));
-  let expiresAt = init.expiresAt;
-  // a campaign link's own validity never grants a membership the merchant did not give to self-joins: that membership
-  // stays «بانتظار التفعيل» until staff renew it (review 2026-12-19, M1)
-  const notGranted = cfg.type === "membership" && !cfg.settings.selfJoinValue;
-  if (bonus?.expiryDays && !notGranted) expiresAt = new Date(Date.now() + bonus.expiryDays * 864e5);
-  // a campaign link's own welcome stamps replace the card's welcome stamps instead of adding to them (review 2026-12-19, L16)
-  const linkOwnStamps = cfg.type === "stamp" && !!bonus?.own;
-  let st = { stamps: linkOwnStamps ? 0 : (init.stamps ?? 0), points: init.points ?? 0, rewardsAvailable: 0, rewardsRedeemed: 0 };
-  const welcome = bonus?.stamps ? bonusUpdate(cfg, st, bonus.stamps) : null;
-  if (welcome) st = { ...st, ...welcome };
+  // ONE source for the starting balances (review 2026-12-19B, M2 + L5): initialState applies the campaign link's own
+  // welcome value (stamps or points, replacing the card's; L16) and validity, keeps the completed-card reward when the
+  // welcome stamps fill the card, and leaves a membership not granted to self-joins «بانتظار التفعيل» (round 27, M1)
+  const init = initialState(cfg, new Date(), { selfJoin: true, utm: String(u.source ?? "") });
+  const expiresAt = init.expiresAt;
+  let st = { stamps: init.stamps ?? 0, points: init.points ?? 0, rewardsAvailable: init.rewardsAvailable ?? 0, rewardsRedeemed: init.rewardsRedeemed ?? 0 };
   const ref = referralCfg(cfg);
   // referral rewards are a Grow+ feature: after a downgrade the saved settings stay but nothing is paid
   const owner = referrer && ref.enabled && ref.onIssue ? await db.merchant.findUnique({ where: { id: card.merchantId }, select: { plan: true, trial: true, trialEndsAt: true, paidUntil: true } }) : null;

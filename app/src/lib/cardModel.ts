@@ -453,6 +453,12 @@ export function riyadhYmd(d: Date) {
   return `${c.y}-${String(c.m + 1).padStart(2, "0")}-${String(c.d).padStart(2, "0")}`;
 }
 
+/** Last instant of the Riyadh day `days` days after `from` (review 2026-12-19B, L1/L29): a card printed «صالحة حتى
+ *  19/01/2027» works through that whole day, whatever the hour it was issued. */
+export function endOfRiyadhDayAfter(from: Date, days: number) {
+  return endOfRiyadhDay(riyadhYmd(new Date(from.getTime() + days * 864e5)));
+}
+
 export const EXPIRY_PASSED = "تاريخ الانتهاء قد مضى، حدّد تاريخًا قادمًا";
 
 export function validateConfig(cfg: CardConfig, now = new Date()): ValidationErrors {
@@ -1006,12 +1012,13 @@ export function initialState(
 ): Partial<CardState> & { expiresAt: Date | null } {
   const s = cfg.settings;
   const src = String(opts.utm ?? "").split("|")[0].trim();
-  const link = src ? s.utmLinks.find((u) => u.source === src) : undefined;
+  const link = src ? s.utmLinks.find((u) => u.source.trim().toLowerCase() === src.toLowerCase()) : undefined;
   const welcome = link && link.welcomeStamps >= 0 ? link.welcomeStamps : s.welcomeStamps;
   let expiresAt: Date | null = null;
-  if (link && link.expiryDays > 0) expiresAt = new Date(now.getTime() + link.expiryDays * 864e5);
+  // day-based validity ends at the end of the printed day on the Riyadh clock, like a fixed date (review 2026-12-19B, L1)
+  if (link && link.expiryDays > 0) expiresAt = endOfRiyadhDayAfter(now, link.expiryDays);
   else if (s.expiry.mode === "date" && s.expiry.date) expiresAt = endOfRiyadhDay(s.expiry.date);
-  else if (s.expiry.mode === "days") expiresAt = new Date(now.getTime() + s.expiry.days * 864e5);
+  else if (s.expiry.mode === "days") expiresAt = endOfRiyadhDayAfter(now, s.expiry.days);
   const st: Partial<CardState> & { expiresAt: Date | null } = { expiresAt };
   if (cfg.type === "stamp") {
     const total = Math.max(1, cfg.design.stampCount);
@@ -1030,7 +1037,7 @@ export function initialState(
   const grantValue = !opts.selfJoin || !!s.selfJoinValue;
   if (cfg.type === "gift") st.balance = grantValue ? s.giftBalance : 0;
   // a membership that is not granted starts expired at issue time (= «بانتظار التفعيل»): staff activate it with a renewal
-  if (cfg.type === "membership") st.expiresAt = grantValue ? (st.expiresAt ?? new Date(now.getTime() + s.membershipDays * 864e5)) : new Date(now.getTime());
+  if (cfg.type === "membership") st.expiresAt = grantValue ? (st.expiresAt ?? endOfRiyadhDayAfter(now, s.membershipDays)) : new Date(now.getTime());
   return st;
 }
 
@@ -1285,7 +1292,7 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
     case "membership": {
       if (inp.action === "redeem") {
         const base = st.expiresAt && new Date(st.expiresAt) > now ? new Date(st.expiresAt) : now;
-        const exp = new Date(base.getTime() + s.membershipDays * 864e5);
+        const exp = endOfRiyadhDayAfter(base, s.membershipDays);
         return {
           ok: true,
           update: { expiresAt: exp },

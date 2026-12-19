@@ -138,7 +138,8 @@ export function blockFor(cc: Row, cfg: CardConfig, now = new Date()): Block | nu
     return {
       code: "removed",
       title: "البطاقة محذوفة",
-      hint: "حذف العميل هذه البطاقة أو أُلغيت. اطلب منه التسجيل من جديد من رابط البرنامج برقم جواله نفسه، فتعود البطاقة برصيدها.",
+      // a removed card comes back only on the phone that held it (api/issue sameDevice; review 2026-12-19B, L22)
+      hint: "أزال العميل هذه البطاقة أو أُلغيت. يستعيدها بنفسه من الجوال الذي كانت عليه بالتسجيل من جديد من رابط البرنامج برقم جواله نفسه، فتعود برصيدها.",
       allow: [],
     };
   if (cc.expiresAt && cc.expiresAt < now)
@@ -146,7 +147,8 @@ export function blockFor(cc: Row, cfg: CardConfig, now = new Date()): Block | nu
       ? { code: "expired", title: "العضوية بانتظار التفعيل", hint: "انضم العميل من الرابط العام، والعضوية لا تبدأ إلا بتفعيل الموظف. فعّلها من تبويب «صرف» (تجديد) بعد استلام الاشتراك.", allow: ["redeem"] }
       : cfg.type === "membership"
       ? { code: "expired", title: `انتهت العضوية في ${fmtDate(cc.expiresAt)}`, hint: "جدّد العضوية من تبويب «صرف» لتفعيلها من جديد.", allow: ["redeem"] }
-      : { code: "expired", title: `انتهت صلاحية البطاقة في ${fmtDate(cc.expiresAt)}`, hint: "مدّد الصلاحية من ملف العميل في لوحة التحكم أو أصدر له بطاقة جديدة.", allow: [] };
+      // no extend action exists yet (plan 2026-12 review 2, M18 is after launch): the hint promises nothing
+      : { code: "expired", title: `انتهت صلاحية البطاقة في ${fmtDate(cc.expiresAt)}`, hint: "انتهت صلاحية هذه البطاقة ولا تقبل عمليات جديدة. رصيدها يظهر في ملف العميل في لوحة التحكم.", allow: [] };
   if (cfg.type === "coupon" && cc.used)
     return { code: "used", title: "تم استخدام هذا الكوبون", hint: "الكوبون صالح لمرة واحدة فقط.", allow: [] };
   return null;

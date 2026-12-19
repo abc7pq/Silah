@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getPlan } from "@/config/plans";
 import { merchantRfm } from "@/lib/rfm";
+import { REFERRAL_NOTES } from "@/lib/scanner";
 import { AR_MONTHS, AR_WEEKDAYS } from "./time";
 
 /* ---------------- periods ---------------- */
@@ -236,11 +237,14 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
     ...(cardId ? { customerCard: { cardId } } : {}),
     test: false,
     NOT: { device: { contains: ":undo" } },
+    // referral payouts are rows of kind stamp / points but not visits (review 2026-12-19B, M21), as stampsToday counts
+    note: { notIn: REFERRAL_NOTES },
     createdAt: { gte: from, lte: to },
   });
   // the same filters for the raw queries (alias t = Transaction, cc = CustomerCard)
   const sqlTx = (from: Date, to: Date, visitsOnly: boolean) => Prisma.sql`
     t."merchantId" = ${m.id} AND t."test" = false AND t."device" NOT LIKE '%:undo%'
+    AND t."note" NOT IN (${Prisma.join(REFERRAL_NOTES)})
     AND t."createdAt" >= ${ts(from)} AND t."createdAt" <= ${ts(to)}
     ${cardId ? Prisma.sql`AND cc."cardId" = ${cardId}` : Prisma.empty}
     ${visitsOnly ? Prisma.sql`AND (t."kind" IN (${Prisma.join(VISIT_KINDS)}) OR (t."kind" = 'redeem' AND t."purchase" > 0))` : Prisma.empty}`;

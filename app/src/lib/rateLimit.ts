@@ -83,10 +83,11 @@ export function hitIp(req: Request, prefix: string, max: number, windowMs: numbe
  * dodged by changing address are kept in the database (referral payout cap, ratings per card, card-link SMS per phone).
  */
 export const PUBLIC_LIMITS = {
-  /** joins through /join/{slug} for one card */
-  joinCard: { max: 10, windowMs: 10 * 60e3 },
+  /** joins through /join/{slug} for one card (review 2026-12-19B, L4: a café's Wi-Fi or a carrier address is shared
+   *  by a whole queue; every request counts, a 409 must not become a cheap «is this number registered?» probe) */
+  joinCard: { max: 40, windowMs: 10 * 60e3 },
   /** joins across all cards */
-  joinAny: { max: 30, windowMs: 60 * 60e3 },
+  joinAny: { max: 100, windowMs: 60 * 60e3 },
   /** ratings / feedback posts */
   feedback: { max: 20, windowMs: 60 * 60e3 },
 } as const;

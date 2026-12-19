@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomInt } from "crypto";
 import { db } from "./db";
 import { CODE_ALPHABET, CODE_LEN, extendPaidUntil, formatCode, monthsText, normalizeCode, REQUEST_MONTHS } from "./access";
+import { endOfRiyadhDayAfter } from "./cardModel";
 import { getPlan, PLAN, PLANS, type PlanId } from "@/config/plans";
 import { saudiMobile } from "@/components/customer/lib";
 
@@ -12,7 +13,6 @@ import { saudiMobile } from "@/components/customer/lib";
  */
 
 export const CODE_TTL_DAYS = 30;
-const DAY = 864e5;
 
 export const isPlanId = (v: string): v is PlanId => PLANS.some((p) => p.id === v);
 export const codeHash = (body: string) => createHash("sha256").update(`silah-code:${body}`).digest("hex");
@@ -53,7 +53,8 @@ export async function createCode(opts: { plan: PlanId; months: number; merchantI
     let body = "";
     for (let k = 0; k < CODE_LEN; k++) body += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
     try {
-      const expiresAt = new Date(Date.now() + CODE_TTL_DAYS * DAY);
+      // «صالح حتى DD/MM/YYYY» means the whole of that Riyadh day (review 2026-12-19B, L29)
+      const expiresAt = endOfRiyadhDayAfter(new Date(), CODE_TTL_DAYS);
       const row = await db.activationCode.create({
         data: { codeHash: codeHash(body), tail: body.slice(-4), plan: opts.plan, months: opts.months, merchantId: opts.merchantId || null, requestId: opts.requestId || null, note: (opts.note || "").slice(0, 200), expiresAt },
       });

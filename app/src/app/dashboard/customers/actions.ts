@@ -73,7 +73,7 @@ async function issueCard(merchantId: string, customerId: string, cardId: string,
       if (cfg.settings.maxCards > 0 && (await tx.customerCard.count({ where: { cardId } })) >= cfg.settings.maxCards)
         return { ok: false, error: `اكتمل العدد المتاح من «${card.name}»` };
       const cc = await tx.customerCard.create({
-        data: { code, refCode, scanCode: newScanCode(), cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
+        data: { code, refCode, scanCode: newScanCode(), cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, rewardsAvailable: init.rewardsAvailable ?? 0, rewardsRedeemed: init.rewardsRedeemed ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
       });
       await tx.transaction.create({
         data: { merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: init.stamps ?? init.points ?? 0, balance: init.stamps ?? init.points ?? init.balance ?? 0, device: "dashboard", note, test },

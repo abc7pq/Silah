@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentMerchant } from "@/lib/auth";
 import { CardInputError, serializeConfig } from "@/lib/cardApi";
+import { configFromRow } from "@/lib/cardModel";
+import { arCount } from "@/components/dashboard/plural";
 import { jsonBody } from "@/lib/http";
 import { gateCardConfig } from "@/lib/limits";
 import { syncCardHolders, voidWalletPasses } from "@/lib/wallet/sync";
@@ -33,6 +35,18 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   // made for this type (review 2026-12-19, M2; owner: test cards count too)
   if (cfg.type !== o.card.type && (await db.customerCard.count({ where: { cardId: o.card.id } })) > 0)
     return NextResponse.json({ error: TYPE_LOCKED, code: "type_locked" }, { status: 409 });
+  // fewer stamps on a card that already has holders: a holder with stamps ≥ the new count would be shown «2 من 6» for 8
+  // stamps and lose them at the next scan; refused, increases stay allowed (review 2026-12-19B, M6; owner: refuse)
+  // serializeConfig returns row-shaped fields (design is a JSON string): read the counts through configFromRow
+  const nextCount = cfg.type === "stamp" && o.card.type === "stamp" ? configFromRow({ ...o.card, ...cfg }).design.stampCount : 0;
+  if (nextCount > 0 && nextCount < configFromRow(o.card).design.stampCount) {
+    const n = await db.customerCard.count({ where: { cardId: o.card.id, stamps: { gte: nextCount } } });
+    if (n > 0)
+      return NextResponse.json(
+        { error: `لا يمكن تقليل عدد الأختام إلى ${nextCount}: ${arCount(n, ["عميل واحد لديه", "عميلان لديهما", "عملاء لديهم", "عميلا لديهم"])} هذا العدد أو أكثر. زد العدد أو أنشئ بطاقة جديدة.`, code: "stamp_count_locked" },
+        { status: 409 },
+      );
+  }
   // plan gates: on plans without custom_fields / referral the saved field names / referral settings are kept as they were
   const { data, dropped } = gateCardConfig(o.m, cfg, o.card);
   const card = await db.card.update({ where: { id: o.card.id }, data });
