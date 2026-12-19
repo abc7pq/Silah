@@ -58,4 +58,6 @@ already the stored duration) → «تم الحفظ», then «العودة إلى
 - Also checked at the owner's request: `/admin` overview and `/admin/audit` in the owner's browser (today's audit rows:
   «دخول» and «فتح لوحة التاجر» only; no activation, the showcase still «مشترك (بلا انتهاء)»); `/admin`, `/admin/audit`
   and `/admin/merchants` answer 307 → `/admin/login` without a session; 0 warnings in the journal.
-- Not deployed yet: waiting for «ارفع وانشر».
+- **Deployed 2026-12-19** (80ae3c6, owner: «ارفع وانشر»). Live: `/`, `/login`, `/admin/login`, `/join/demo-stamp`,
+  `/join/demo-coupon` 200; `/p/…` and its manifest 404; `/dashboard` 307; cross-site POST 403; `/api/health` ok;
+  robots.txt without `/p/`; 0 warnings; `showcase:check` on the live checkout: showcase OK (`demo-coupon` by duration).
