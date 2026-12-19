@@ -61,4 +61,6 @@ Owner: «وش اللي بعده؟» → «البنود الصغيرة أول» �
   - after the fix, `round26.spec.ts` + `concurrency.spec.ts` three runs in a row: **5/5 each**, no errors in the
     dev-server log;
   - 0 `@silah.test` merchants left; the :3101 server stopped.
-- Not deployed yet: waiting for «ارفع وانشر».
+- **Deployed 2026-12-19** (41a2171, owner: «ارفع و انشر»): build and swap clean, no pending migrations; live `/`,
+  `/login`, `/admin/login`, `/join/demo-stamp` 200, `/dashboard` 307, cross-site POST 403, `/api/health` ok
+  (db, scheduler running), 0 warnings in the journal; silah, caddy, silah-watch.timer, silah-backup.timer active.
