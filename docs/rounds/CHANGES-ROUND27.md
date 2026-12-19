@@ -56,5 +56,8 @@ On a copy of the checkout (`/opt/silah/r27`, deleted afterwards), secrets blanke
 - after that change, `hardening-r8` + `round27` twice: **9/9 each**;
 - 0 `@silah.test` merchants left; the :3101 server stopped. Dev-log errors were only aborted test connections and
   the e2e's own Apple log line.
-- Not deployed yet: waiting for «ارفع وانشر». At deploy: copy `deploy/Caddyfile` to `/etc/caddy/Caddyfile`,
-  `caddy validate`, `systemctl reload caddy`.
+- **Deployed 2026-12-19** (9950ba2, owner: «ارفع وانشر»). `deploy/Caddyfile` copied to `/etc/caddy/Caddyfile`
+  (old one kept as `Caddyfile.bak-r27`), `caddy validate` → valid, `systemctl reload caddy`.
+- Live after deploy: `/`, `/login`, `/admin/login`, `/join/demo-stamp` 200; `/dashboard` 307; cross-site POST 403;
+  `/api/health` ok (database, scheduler running); `http://167.235.253.163/join/demo-stamp` → 301
+  `https://silah.win/join/demo-stamp`; 0 warnings or errors in the journal; silah, caddy, backup and watch timers active.
