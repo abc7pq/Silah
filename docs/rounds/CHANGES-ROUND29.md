@@ -37,4 +37,5 @@ L12, L14, L16) first, the larger group (M2, M6, M7, L2, L5, L7, L8) after.
   **113 passed / 1 failed / 2 skipped / 4 did not run**. The failure was this round's own test: its last check expected no
   `role="alert"` on the normal join page, which has others. Every L11 check before it passed. The 4 that did not run were
   the round29 tests after it (serial mode). After the fix: `round29.spec.ts` **6/6, twice**; 0 `@silah.test` merchants left.
-- Not deployed yet: waiting for «ارفع وانشر».
+- **Deployed 2026-12-19** (a0de61d, owner: «ارفع وانشر»). Live: `/`, `/login`, `/admin/login`, `/join/demo-stamp` (also
+  with an unknown `?ref=`) 200; `/dashboard` 307; cross-site POST 403; `/api/health` ok; 0 warnings or errors.
