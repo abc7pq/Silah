@@ -199,10 +199,12 @@ export async function walletPreflight(opts: { origin?: string; live?: boolean; t
  * WALLET_ADMIN_EMAILS (comma-separated, case-insensitive): the merchant accounts allowed to see the credential details
  * in the dashboard checklist (certificate subject / issuer / expiry, issuer id, service-account e-mail, missing env var
  * names). The credentials belong to the platform, not to a merchant; every other account gets the states only.
+ * The account's e-mail must be confirmed (round 26): otherwise whoever signed up first with a listed address, without
+ * owning it, would see the details.
  */
-export function isWalletAdmin(email: string | null | undefined): boolean {
-  const e = (email ?? "").trim().toLowerCase();
-  if (!e) return false;
+export function isWalletAdmin(m: { email?: string | null; emailVerifiedAt?: Date | null } | null | undefined): boolean {
+  const e = (m?.email ?? "").trim().toLowerCase();
+  if (!e || !m?.emailVerifiedAt) return false;
   return (process.env.WALLET_ADMIN_EMAILS ?? "")
     .split(",")
     .map((s) => s.trim().toLowerCase())

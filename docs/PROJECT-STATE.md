@@ -84,6 +84,7 @@ Claude Code needs an `ssh silah *` permission rule). The owner granted "full acc
 | 14 Dec | 24 | **Deployed** (dab194b). Prisma 6 → 7.10.1: pg driver adapter (`src/lib/prisma.ts`), `prisma.config.ts`, client generated into `src/generated/prisma` (CommonJS, git-ignored, `postinstall`), `npm audit` 0. Server unit 10/10, e2e 106/0/2; live pages 200, migrations up to date, wallets READY. `docs/rounds/CHANGES-ROUND24.md` |
 | 18 Dec | 25 | Health check: everything connected; the PC backup copy had skipped Dec 15–18 (PC off at 10:00), caught up by hand. Round 25: `GET /api/health` (database + scheduler) and a server watchdog (`silah-watch.timer`, every 2 min, Telegram alerts for site, health, disk, dump age, certificate, PC copy); PC task now runs at log on + every 3 h and marks `.pc-copy`. `docs/rounds/CHANGES-ROUND25.md` |
 | 18 Dec | e-mail | **Account e-mail moved to Resend** (owner: «set up Resend»; 3d168af, deployed): silah.win verified in Resend (Ireland), DNS records added in Cloudflare by hand (Auto configure saved nothing), sending-only key «silah-server» installed by the owner with `deploy/set-resend-key.sh`; test e-mail to support@ delivered. SendGrid stays as the fallback |
+| 19 Dec | 26 | Round 11 leftovers, built and tested, **not deployed yet**: `WALLET_ADMIN_EMAILS` needs a confirmed e-mail; `withMerchantLock` (pg advisory lock) around count-then-insert for dashboard issue, card activation, locations, staff; global card-write lock → 3 slots. Server unit 11/11, e2e 106 + round26 5/5 ×3. `docs/rounds/CHANGES-ROUND26.md` |
 
 A full state report from 7 Dec: https://claude.ai/artifact/6TydkNT7AgY64YFsA78Cev . Each round's details:
 [docs/rounds/](rounds/).
@@ -129,9 +130,10 @@ the bottom; L7 template preview "2 of 10" vs "1 reward ready"; L8 toast covers c
 answer 200, one shared meta description; L10 CSP lacks `script-src`, HSTS lacks `includeSubDomains`; L11 poster link
 opens print dialog at once.
 
-**Known from round 11 (low):** automation re-run after a crash could accrue twice; plan limits can be exceeded by one
-under a race; global in-process card-write lock (~25 writes/s); sign-up 409 enumeration; logout leaves the stateless
-token valid 30 days; Prisma 7 upgrade done in round 24 (2026-12-14).
+**Known from round 11 (low):** automation re-run after a crash could accrue twice (gone: engine removed in 17C); sign-up
+409 enumeration (stays, by decision); logout leaves the stateless token valid 30 days (covered by «تسجيل الخروج من كل
+الأجهزة الأخرى»); Prisma 7 upgrade done in round 24 (2026-12-14). Fixed in round 26 (2026-12-19): limits under a race
+(`withMerchantLock`), the global card-write lock (now 3 slots), `WALLET_ADMIN_EMAILS` needs a confirmed e-mail.
 
 ### Fix plan
 1. **Round 12, code only** (in progress; `/admin` done): H4 + M3 honest install states; H1 + H2 honest messages plus a

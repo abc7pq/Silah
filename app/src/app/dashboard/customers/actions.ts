@@ -5,6 +5,7 @@ import { syncWallets } from "@/lib/wallet/sync";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
+import { withMerchantLock } from "@/lib/limits";
 import { configFromRow, initialState } from "@/lib/cardModel";
 import { newScanCode, serialCode } from "@/lib/ids";
 import { logSend } from "@/lib/outbox";
@@ -54,11 +55,7 @@ async function issueCard(merchantId: string, customerId: string, cardId: string,
   const card = await db.card.findFirst({ where: { id: cardId, merchantId } });
   if (!card) return { ok: false, error: "البطاقة غير موجودة" };
   if (await db.customerCard.findFirst({ where: { cardId, customerId } })) return { ok: true, created: false };
-  if (card.status !== "active" && (await db.customerCard.count({ where: { cardId } })) >= TEST_LIMIT)
-    return { ok: false, error: `«${card.name}» غير مفعّلة ووصلت إلى حد ${TEST_LIMIT} بطاقات تجريبية. فعّلها لإصدار المزيد.`, activate: card.id };
   const cfg = configFromRow(card);
-  if (cfg.settings.maxCards > 0 && (await db.customerCard.count({ where: { cardId } })) >= cfg.settings.maxCards)
-    return { ok: false, error: `اكتمل العدد المتاح من «${card.name}»` };
   const init = initialState(cfg);
   let code = serialCode();
   while (await db.customerCard.findUnique({ where: { code } })) code = serialCode();
@@ -66,15 +63,22 @@ async function issueCard(merchantId: string, customerId: string, cardId: string,
   const test = card.status !== "active";
   const refCode = await freshRefCode();
   try {
-    // the card and its «issue» row commit together
-    await db.$transaction(async (tx) => {
+    // the limit counts, the card and its «issue» row commit together under this card's issue lock (round 26): two adds
+    // at the same moment cannot both pass the test-mode limit or the merchant's own «حد الإصدار»
+    const refused = await withMerchantLock(merchantId, `issue:${cardId}`, async (tx): Promise<IssueResult | null> => {
+      if (test && (await tx.customerCard.count({ where: { cardId } })) >= TEST_LIMIT)
+        return { ok: false, error: `«${card.name}» غير مفعّلة ووصلت إلى حد ${TEST_LIMIT} بطاقات تجريبية. فعّلها لإصدار المزيد.`, activate: card.id };
+      if (cfg.settings.maxCards > 0 && (await tx.customerCard.count({ where: { cardId } })) >= cfg.settings.maxCards)
+        return { ok: false, error: `اكتمل العدد المتاح من «${card.name}»` };
       const cc = await tx.customerCard.create({
         data: { code, refCode, scanCode: newScanCode(), cardId, customerId, stamps: init.stamps ?? 0, points: init.points ?? 0, balance: init.balance ?? 0, expiresAt: init.expiresAt, extra: JSON.stringify(test ? { test: true } : {}) },
       });
       await tx.transaction.create({
         data: { merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: init.stamps ?? init.points ?? 0, balance: init.stamps ?? init.points ?? init.balance ?? 0, device: "dashboard", note, test },
       });
+      return null;
     });
+    if (refused) return refused;
   } catch (e) {
     // a double click: the other request issued this customer's card a moment ago (@@unique([cardId, customerId]))
     if (isUniqueViolation(e) && (await db.customerCard.findFirst({ where: { cardId, customerId }, select: { id: true } }))) return { ok: true, created: false };

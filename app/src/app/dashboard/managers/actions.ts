@@ -5,7 +5,7 @@ import { passwordProblem } from "@/lib/passwordPolicy";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword } from "@/lib/auth";
-import { checkLimit, hasFeature } from "@/lib/limits";
+import { checkLimit, hasFeature, withMerchantLock } from "@/lib/limits";
 import { ALL_PERMISSIONS, serializePermissions, type PermissionKey } from "@/lib/permissions";
 import { origin } from "@/lib/origin";
 import { storedPhone } from "@/lib/phone";
@@ -60,11 +60,17 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   let id = input.id ?? "";
   try {
     if (isNew) {
-      const n = await db.manager.count({ where: { merchantId: m.id } });
-      const over = checkLimit(m, "scanners", n);
-      if (over) return { ok: false, error: over };
-      // "" (all permissions) is the column default, so it is only written when the owner narrowed it
-      id = (await db.manager.create({ data: { merchantId: m.id, name, email, phone: stored, notes, locationId, passwordHash: await hashPassword(pw), ...(perms ? { permissions: perms } : {}) } })).id;
+      // hashed before the lock is taken: the lock is held only for the count and the insert
+      const passwordHash = await hashPassword(pw);
+      // count and insert under the merchant's "scanners" lock (round 26): two saves at once cannot both pass the count
+      const r = await withMerchantLock(m.id, "scanners", async (tx): Promise<{ error: string } | { id: string }> => {
+        const over = checkLimit(m, "scanners", await tx.manager.count({ where: { merchantId: m.id } }));
+        if (over) return { error: over };
+        // "" (all permissions) is the column default, so it is only written when the owner narrowed it
+        return { id: (await tx.manager.create({ data: { merchantId: m.id, name, email, phone: stored, notes, locationId, passwordHash, ...(perms ? { permissions: perms } : {}) } })).id };
+      });
+      if ("error" in r) return { ok: false, error: r.error };
+      id = r.id;
     } else {
       const r = await db.manager.updateMany({
         where: { id, merchantId: m.id },

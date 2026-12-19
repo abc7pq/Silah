@@ -1,4 +1,5 @@
 import { db } from "./db";
+import type { Prisma } from "@/generated/prisma/client";
 import { limitMessage, lockedMessage, type FeatureKey, type LimitKind } from "@/config/plans";
 import { accessOf, planNow, type AccessOwner } from "./access";
 import { defaultConfig } from "./cardModel";
@@ -20,10 +21,28 @@ export function effectivePlan(m: PlanOwner) {
   return planNow(m);
 }
 
-/** null when one more card may be active, else the Arabic refusal (locked account, or the fair-use ceiling). */
-export async function canActivateCard(m: { id: string } & PlanOwner, excludeId?: string) {
+/**
+ * Run `fn` in one database transaction that first takes a Postgres lock for this merchant and this kind of limit
+ * (round 26). A count-then-insert inside `fn` then cannot be passed by a second request arriving at the same moment:
+ * the second one waits for the first to commit and counts again. The lock is transaction-scoped
+ * (pg_advisory_xact_lock), so it is released on commit or rollback, works across processes, and is safe on the
+ * transaction pooler. Keys of other merchants or other kinds never wait for each other.
+ */
+export async function withMerchantLock<T>(merchantId: string, kind: string, fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('silah:limit'), hashtext(${`${kind}:${merchantId}`}))`;
+      return fn(tx);
+    },
+    { maxWait: 5_000, timeout: 10_000 },
+  );
+}
+
+/** null when one more card may be active, else the Arabic refusal (locked account, or the fair-use ceiling). Pass the
+ *  transaction of withMerchantLock(m.id, "cards", …) as `client` so the count and the status change cannot race. */
+export async function canActivateCard(m: { id: string } & PlanOwner, excludeId?: string, client: Pick<Prisma.TransactionClient, "card"> = db) {
   const plan = effectivePlan(m);
-  const active = await db.card.count({ where: { merchantId: m.id, status: "active", ...(excludeId ? { NOT: { id: excludeId } } : {}) } });
+  const active = await client.card.count({ where: { merchantId: m.id, status: "active", ...(excludeId ? { NOT: { id: excludeId } } : {}) } });
   return active < plan.limits.cards ? null : limitMessage("cards", plan);
 }
 

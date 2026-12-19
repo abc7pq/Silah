@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     }
     // the origin probe uses NEXT_PUBLIC_APP_URL only (inside walletPreflight), never this request's Host
     const p = await walletPreflight({ live, timeoutMs: 8000 });
-    return NextResponse.json(isWalletAdmin(m.email) ? p : redactPreflight(p));
+    return NextResponse.json(isWalletAdmin(m) ? p : redactPreflight(p));
   }
   const cc = await db.customerCard.findFirst({ where: { code: normalizeSerial(String(b.serial ?? "")), card: { merchantId: m.id } }, select: { id: true, code: true, installedVia: true, _count: { select: { appleDevices: true } } } });
   if (!cc) return NextResponse.json({ error: "البطاقة غير موجودة" }, { status: 404 });

@@ -433,8 +433,30 @@ class VersionConflict extends Error {}
  * write transactions waiting for each other's lock deadlocked until the 5 s busy timeout; kept on Postgres because
  * operations on the SAME card still run one at a time per process (no version conflict at all in a single process,
  * no retry round trip to the database). The version guard still protects against a second process and against
- * writers that do not take these locks. */
+ * writers that do not take these locks. Writes to DIFFERENT cards no longer wait for each other (round 26): they only
+ * share CARD_WRITE_SLOTS, below. */
 const G = globalThis as unknown as { __silahLocks?: Map<string, Promise<void>> };
+/**
+ * At most CARD_WRITE_SLOTS guarded card writes hold a database connection at once in this process (round 26; until then
+ * one global "card-write" lock let only one through, about 25 writes a second for the whole site). The pool has 5
+ * connections, so a burst of stamps still leaves 2 for the dashboard and the pages.
+ */
+export const CARD_WRITE_SLOTS = 3;
+const S = globalThis as unknown as { __silahCardWriteSlots?: { busy: number; queue: (() => void)[] } };
+async function withWriteSlot<T>(fn: () => Promise<T>): Promise<T> {
+  const slots = (S.__silahCardWriteSlots ??= { busy: 0, queue: [] });
+  if (slots.busy >= CARD_WRITE_SLOTS) await new Promise<void>((r) => slots.queue.push(r));
+  else slots.busy++;
+  try {
+    return await fn();
+  } finally {
+    // hand the slot straight to the next waiter (busy stays the same), or free it
+    const next = slots.queue.shift();
+    if (next) next();
+    else slots.busy--;
+  }
+}
+
 async function locked<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const locks = (G.__silahLocks ??= new Map());
   const prev = locks.get(key) ?? Promise.resolve();
@@ -467,7 +489,7 @@ export async function writeCardGuarded(
   more?: (tx: Prisma.TransactionClient) => Promise<unknown>,
 ): Promise<boolean> {
   try {
-    await locked("card-write", () =>
+    await withWriteSlot(() =>
       db.$transaction(
         async (tx) => {
           const r = await tx.customerCard.updateMany({ where: { id: cc.id, version: cc.version }, data: { ...data, version: { increment: 1 } } });

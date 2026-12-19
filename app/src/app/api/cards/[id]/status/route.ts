@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentOwner } from "@/lib/auth";
-import { canActivateCard } from "@/lib/limits";
+import { canActivateCard, withMerchantLock } from "@/lib/limits";
 import { configFromRow, validateConfig } from "@/lib/cardModel";
 import { jsonBody } from "@/lib/http";
 import { syncWallets } from "@/lib/wallet/sync";
@@ -48,36 +48,44 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (errs.length)
       return NextResponse.json({ error: `أكمل إعداد البطاقة قبل التفعيل: ${errs.slice(0, 3).join("، ")}${errs.length > 3 ? ` (+${errs.length - 3})` : ""}.`, incomplete: true }, { status: 422 });
     if (card.status === "inactive" && mustConfirmEmail(m)) return NextResponse.json({ error: CONFIRM_EMAIL_FIRST(m.email), confirmEmail: true }, { status: 403 });
-    const err = await canActivateCard(m, card.id);
-    if (err) return NextResponse.json({ error: err }, { status: 403 });
   }
-  let wiped: { transactions: number; cards: number } | undefined;
   // the test wipe is only for the first activation (inactive → active). Resuming a paused card used to offer it too, and
   // zeroed customers who had joined in test mode and collected real stamps since (review 2026-12-12)
-  if (status === "active" && b.wipeTest === true && card.status === "inactive") {
-    const ccs = await db.customerCard.findMany({ where: { cardId: card.id }, select: { id: true, extra: true } });
-    const testIds = ccs.filter((c) => {
-      try {
-        return JSON.parse(c.extra || "{}")?.test === true;
-      } catch {
-        return false;
-      }
-    }).map((c) => c.id);
-    const [tx, reset] = await db.$transaction([
-      db.transaction.deleteMany({ where: { test: true, customerCard: { cardId: card.id } } }),
-      db.customerCard.updateMany({
+  const wipe = status === "active" && b.wipeTest === true && card.status === "inactive";
+  const testIds = wipe
+    ? (await db.customerCard.findMany({ where: { cardId: card.id }, select: { id: true, extra: true } }))
+        .filter((c) => {
+          try {
+            return JSON.parse(c.extra || "{}")?.test === true;
+          } catch {
+            return false;
+          }
+        })
+        .map((c) => c.id)
+    : [];
+  // round 26: the fair-use count and the status change commit together under the merchant's "cards" lock, so two
+  // activations at the same moment cannot both pass the count
+  const r = await withMerchantLock(m.id, "cards", async (tx) => {
+    if (status === "active") {
+      const err = await canActivateCard(m, card.id, tx);
+      if (err) return { err };
+    }
+    let wiped: { transactions: number; cards: number } | undefined;
+    if (wipe) {
+      const t = await tx.transaction.deleteMany({ where: { test: true, customerCard: { cardId: card.id } } });
+      const reset = await tx.customerCard.updateMany({
         where: { id: { in: testIds } },
         data: { stamps: 0, points: 0, balance: 0, totalSpend: 0, visits: 0, rewardsAvailable: 0, rewardsRedeemed: 0, used: false, referralStamps: 0, lastVisitAt: null, lastRewardAt: null, lastRedeemAt: null,
           // a scan read before the wipe must not write its stale balance onto the zeroed card (version guard)
           version: { increment: 1 } },
-      }),
-      db.card.update({ where: { id: card.id }, data: { status } }),
-    ]);
-    wiped = { transactions: tx.count, cards: reset.count };
-    // the zeroed balances must reach passes already in Apple/Google Wallet
-    for (const id of testIds) syncWallets(id, { reason: "activation reset" });
-  } else {
-    await db.card.update({ where: { id: card.id }, data: { status } });
-  }
-  return NextResponse.json({ ok: true, status, ...(wiped ? { wiped } : {}) });
+      });
+      wiped = { transactions: t.count, cards: reset.count };
+    }
+    await tx.card.update({ where: { id: card.id }, data: { status } });
+    return { wiped };
+  });
+  if ("err" in r) return NextResponse.json({ error: r.err }, { status: 403 });
+  // the zeroed balances must reach passes already in Apple/Google Wallet
+  if (r.wiped) for (const id of testIds) syncWallets(id, { reason: "activation reset" });
+  return NextResponse.json({ ok: true, status, ...(r.wiped ? { wiped: r.wiped } : {}) });
 }

@@ -30,8 +30,9 @@ export default async function WalletsPage() {
   const m = await requireMerchant();
   const [apple, google, o] = [appleStatus(), googleStatus(), await origin()];
   // certificate subject / issuer, issuer id and service-account e-mail are platform configuration, not the merchant's:
-  // shown only to the operator e-mails in WALLET_ADMIN_EMAILS (round 8); everyone else sees the status badges
-  const admin = isWalletAdmin(m.email);
+  // shown only to the operator e-mails in WALLET_ADMIN_EMAILS (round 8), once confirmed (round 26); everyone else sees
+  // the status badges
+  const admin = isWalletAdmin(m);
   const originProblem = walletOriginProblem(o);
   const [via, devices, logs, samples] = await Promise.all([
     db.customerCard.groupBy({ by: ["installedVia"], where: { card: { merchantId: m.id }, status: "active" }, _count: true }),

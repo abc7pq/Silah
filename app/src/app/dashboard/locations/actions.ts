@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
-import { checkLimit } from "@/lib/limits";
+import { checkLimit, withMerchantLock } from "@/lib/limits";
 import { syncCardHolders } from "@/lib/wallet/sync";
 import { fixTanween } from "@/lib/cardModel";
 
@@ -61,9 +61,14 @@ export async function saveLocation(input: LocationInput): Promise<ActionResult> 
     const r = await db.location.updateMany({ where: { id, merchantId: m.id }, data });
     if (!r.count) return { ok: false, error: "الموقع غير موجود." };
   } else {
-    const over = checkLimit(m, "locations", await db.location.count({ where: { merchantId: m.id } }));
-    if (over) return { ok: false, error: over };
-    id = (await db.location.create({ data: { ...data, merchantId: m.id } })).id;
+    // count and insert under the merchant's "locations" lock (round 26): two saves at once cannot both pass the count
+    const r = await withMerchantLock(m.id, "locations", async (tx): Promise<{ error: string } | { id: string }> => {
+      const over = checkLimit(m, "locations", await tx.location.count({ where: { merchantId: m.id } }));
+      if (over) return { error: over };
+      return { id: (await tx.location.create({ data: { ...data, merchantId: m.id } })).id };
+    });
+    if ("error" in r) return { ok: false, error: r.error };
+    id = r.id;
   }
   revalidatePath("/dashboard/locations");
   syncPasses(m.id);

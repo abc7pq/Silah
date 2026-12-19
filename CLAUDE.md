@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 25**, server watchdog + PC backup catch-up, deployed 2026-12-18; round 24 = Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 26**, round 11 leftovers: confirmed e-mail for wallet admins, limit lock, card-write slots, built and tested 2026-12-19, not deployed yet; round 25 = server watchdog + PC backup catch-up, deployed 2026-12-18; round 24 = Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -170,11 +170,11 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 - Alerting: the server watchdog exists since round 25 (§4). Not covered: the whole VPS down (an outside check, owner's
   call; `CHANGES-ROUND25.md` §3). Owner alerts for leads, subscribe
   requests and redeemed codes are **live on Telegram since 2026-12-08** (bot @silah_alerts_bot; DEPLOY.md › Owner alerts).
-- From round 11 (`CHANGES-ROUND11.md` §4):
-  - automation idempotency on job re-runs;
-  - plan limits can be exceeded by one under a race;
-  - the global in-process card-write lock;
-  - low-severity security items: sign-up e-mail enumeration, stateless logout, `WALLET_ADMIN_EMAILS`.
+- From round 11 (`CHANGES-ROUND11.md` §4): all closed or decided. Round 26 (2026-12-19) fixed the limit race, the
+  global card-write lock and `WALLET_ADMIN_EMAILS`; the automation re-run risk went with the engine (17C); sign-up
+  e-mail enumeration stays by decision; stateless logout is covered by «تسجيل الخروج من كل الأجهزة الأخرى».
+- Low, found in round 26: `/app/[serial]` answers 500 instead of 404 if the card is deleted while the page loads
+  (one-line fix recorded in `CHANGES-ROUND26.md` §3).
 - Google Maps for the location picker: waiting on Google Cloud billing through CNTXT (Saudi accounts can't add a card
   directly; request sent 2026-12-07). Details in `docs/PROJECT-STATE.md` §7.
 - Public contact e-mail is `support@silah.win` (2026-12-13, owner); no WhatsApp or phone yet. The landing «تواصل معنا»
@@ -324,8 +324,9 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   4. Launch gaps the owner decides on: legal identity, WhatsApp number, bank/invoice process (the uptime alert is round
      25; an outside check for a whole-server outage is still the owner's call).
   5. Google Maps for the location picker (waiting on Google Cloud billing via CNTXT).
-  6. Engineering, not started: a separate development database (the PC and tests use production today); the small
-     round 11 items (plan-limit race, in-process card-write lock, `WALLET_ADMIN_EMAILS`).
+  6. Engineering, not started: a separate development database (the PC and tests use production today). The small
+     round 11 items are round 26 (built and server-tested 2026-12-19, owner approved the plan with «اعتمد»; waiting
+     for «ارفع وانشر»; report `docs/rounds/CHANGES-ROUND26.md`).
   7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
 - **Round 25 (2026-12-18, owner: «خلنا نسوي 1 و2»): watchdog + PC backup catch-up, deployed** (9e2e9c0, «ارفع وانشر»);
   `silah-watch.timer` installed and quiet; PC task runs at log on + every 3 h. Report
@@ -450,8 +451,8 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   it stays `trial = false`, `paidUntil = null`.
 - Round 11 open items re-checked 2026-12-14: the automation double-accrual risk is gone (engine removed in 17C, no
   scheduled job writes a balance); merchants have «تسجيل الخروج من كل الأجهزة الأخرى»; a duplicate phone at join is
-  sent to the cashier. Still open and small: plan-limit race (fair-use 1000), the in-process card-write lock,
-  `WALLET_ADMIN_EMAILS` not requiring a confirmed e-mail (unset in production).
+  sent to the cashier. The three small ones left (plan-limit race, the in-process card-write lock,
+  `WALLET_ADMIN_EMAILS` without a confirmed e-mail) are round 26, 2026-12-19.
 - The owner can ignore the test Telegram alerts of 2026-12-13 (subscribe requests, a deletion request). The support@
   test e-mail arrived (they replied to it).
 - Not yet seen by eye on the live dashboard: the new settings › الاشتراك page, the «الإحالة» section and the delete
