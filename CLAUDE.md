@@ -94,7 +94,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 
 ## 5. Current state (2026-12-14)
 
-- PC = GitHub = VPS on `main` (round 26, 41a2171, deployed 2026-12-19; later docs-only commits need no deploy). Check `git log -1` on each.
+- PC = GitHub = VPS on `main` (498133f after round 26, deployed 2026-12-19; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
   Gmail; catch-all off). Shown on the landing «تواصل معنا» and the legal pages; Reply-To of every account e-mail.
 - Latest deployed work (2026-12-14): round 24 (Prisma 7.10.1), round 23 (lighter home page), round 22 (sign-up,
@@ -177,7 +177,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   findings from the server logs and three code reviews (customer, merchant, scanner + scheduler), with a suggested
   fix order. Nothing in it is fixed yet except the first item below; M5 (stop a suspended merchant's sends?) needs the
   owner's decision.
-- Fixed on the PC, **not committed or deployed yet** (2026-12-19): `loadPass` / `findPass` treat a half-deleted row
+- Fixed and **deployed 2026-12-19** (498133f): `loadPass` / `findPass` treat a half-deleted row
   as not found (`app/src/components/customer/server.ts`), so `/app/[serial]` answers 404 instead of 500 while a card
   or account is being deleted. Server: unit 11/11, the customer e2e specs 39 passed / 2 skipped.
 - Google Maps for the location picker: waiting on Google Cloud billing through CNTXT (Saudi accounts can't add a card
@@ -306,7 +306,7 @@ After a deploy, check:
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-19**. PC = GitHub = VPS on round 26 (41a2171, deployed; plus a docs commit). Nothing uncommitted except the local `qa-2026-12-07/` folder
+Last session: **2026-12-19**. PC = GitHub = VPS on 498133f (round 26 + the card-page fix, deployed; plus a docs commit). Nothing uncommitted except the local `qa-2026-12-07/` folder
 (never committed on purpose). Production: 1 merchant (the showcase), 3 customer cards, 0 `@silah.test` merchants.
 The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PATCH fix) is in `docs/PROJECT-STATE.md`
 §4 and the round reports.
@@ -332,7 +332,7 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   6. Engineering, not started: a separate development database (the PC and tests use production today). The small
      round 11 items are done: round 26, deployed 2026-12-19 (41a2171, «اعتمد» → «ارفع و انشر»), report
      `docs/rounds/CHANGES-ROUND26.md`. Then (owner: «صلحها ودور على تفاصيل في الوورك فلو عندنا اخطاء»): the
-     `/app/[serial]` 500 fixed on the PC (not committed yet) and a full flow review written to
+     `/app/[serial]` 500 fixed and deployed (498133f) and a full flow review written to
      `docs/REVIEW-2026-12-19-FLOWS.md` (H1 = a scheduled one-customer push is sent twice). Next: the owner picks
      which findings to fix (suggested order at the end of that file).
   7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
