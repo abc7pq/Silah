@@ -2,6 +2,7 @@ import { listScheduled, schedulerStatus, type ScheduledItem } from "@/lib/schedu
 import { relTime, fmtDateTime } from "./time";
 import { FastForwardButton } from "./FastForward";
 import { DEV_TOOLS } from "@/components/ui/devTools";
+import { SKIPPED_PREFIX } from "@/lib/sendGuard";
 
 const STATUS: Record<string, [string, string]> = {
   pending: ["بانتظار موعدها", "bd-am"],
@@ -13,6 +14,7 @@ const STATUS: Record<string, [string, string]> = {
   sent: ["أُرسل", "bd-ok"],
   failed: ["فشل", "bd-red"],
   cancelled: ["أُلغي", "bd-gr"],
+  skipped: ["لم تُرسل", "bd-gr"], // round 34: consent withdrawn, card removed / test, or paused for more than 48 h
 };
 const OPEN = ["pending", "scheduled", "waiting"];
 
@@ -74,7 +76,9 @@ export async function ScheduledPanel({ merchantId, take = 12 }: { merchantId: st
                       "بدون موعد"
                     )}
                     {i.attempts > 1 && <span> · المحاولات {i.attempts}</span>}
-                    {i.error && <span className="text-bad"> · {i.error}</span>}
+                    {/* a waiting or skipped job's reason is information, not a failure: only a failed job's error is red (rule 16);
+                        the badge already says «لم تُرسل», so a skipped job shows only its reason */}
+                    {i.error && <span className={i.status === "failed" ? "text-bad" : ""}> · {i.status === "skipped" ? i.error.replace(SKIPPED_PREFIX, "") : i.error}</span>}
                   </div>
                 </div>
                 {isOpen && DEV_TOOLS && <FastForwardButton target={target(i)} />}

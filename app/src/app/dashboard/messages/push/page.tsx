@@ -12,6 +12,7 @@ import { parseRules } from "@/lib/segments";
 import { EmptyState } from "@/components/ui/States";
 import { devProbe } from "@/lib/devProbe";
 import { fixTanween } from "@/lib/cardModel";
+import { SKIPPED_HINT } from "@/lib/sendGuard";
 
 export default async function Push({ searchParams }: { searchParams: Promise<{ rules?: string; text?: string }> }) {
   const m = await requireMerchant();
@@ -62,7 +63,7 @@ export default async function Push({ searchParams }: { searchParams: Promise<{ r
                     <td className="max-w-[260px] truncate" title={fixTanween(h.message)} dir="auto">{fixTanween(h.message)}</td>
                     <td className="en">{h.recipients.toLocaleString("en-US")}</td>
                     <td>
-                      <span className={`bd ${h.status === "sent" ? "bd-ok" : "bd-am"}`}>{h.status === "sent" ? "أُرسل" : h.status === "sending" ? "قيد الإرسال" : "مجدول"}</span>
+                      <span className={`bd ${h.status === "sent" ? "bd-ok" : h.status === "skipped" ? "bd-gr" : "bd-am"}`} title={h.status === "skipped" ? SKIPPED_HINT : undefined}>{h.status === "sent" ? "أُرسل" : h.status === "skipped" ? "لم تُرسل" : h.status === "sending" ? "قيد الإرسال" : "مجدول"}</span>
                     </td>
                   </tr>
                 );

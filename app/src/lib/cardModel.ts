@@ -669,6 +669,37 @@ export function parseRiyadhLocal(v: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A date typed in a segment filter («قبل 2026-12-20», «بعد 2026-12-20») as the instant to compare with, on the Riyadh
+ * calendar: `start` = the first instant of that day (before / less than), `end` = its last instant (after / greater
+ * than). A full timestamp is read as it is. Before round 34 `new Date("2026-12-20")` was UTC midnight = 03:00 Riyadh,
+ * so «قبل اليوم» kept the customers of that night (review 2026-12-19B, L17).
+ */
+export function riyadhDateBound(v: unknown, side: "start" | "end"): Date | null {
+  const raw = String(v ?? "").trim();
+  if (!raw) return null;
+  if (YMD_RE.test(raw)) return side === "start" ? parseRiyadhLocal(raw) : endOfRiyadhDay(raw);
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** The hour a promotion push goes out when the merchant typed none (review 2026-12-19B, L10). */
+export const PROMO_PUSH_HOUR = { start: "09:00", end: "17:00" } as const;
+
+/**
+ * The Riyadh-local «YYYY-MM-DDTHH:mm» a promotion's start / end push is sent: the typed time; a typed date without a
+ * time, or no time at all, gets PROMO_PUSH_HOUR on that day (start: the promotion's first day, end: its last). "" when
+ * nothing usable was given. Shared by the save (cardApi), the scheduler (legacy rows with `at: ""`) and the builder.
+ */
+export function promoPushAt(which: "start" | "end", at: unknown, day: Date | string | null | undefined): string {
+  const typed = String(at ?? "").trim();
+  if (typed && !YMD_RE.test(typed) && parseRiyadhLocal(typed)) return typed;
+  const ymd = typed && YMD_RE.test(typed) ? typed : day instanceof Date ? (Number.isNaN(day.getTime()) ? "" : riyadhYmd(day)) : String(day ?? "").trim().slice(0, 10);
+  return YMD_RE.test(ymd) ? `${ymd}T${PROMO_PUSH_HOUR[which]}` : "";
+}
+
 /** Full date in the card's date format (default DD/MM/YYYY). "—" for empty / invalid input. */
 export function fmtDate(d: Date | string | null | undefined, o?: FmtSource): string {
   if (!d) return "—";

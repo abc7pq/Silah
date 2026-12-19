@@ -184,6 +184,7 @@ export async function runRulesNow(): Promise<ActionResult> {
     ev.enqueued ? `جُدولت ${plural(ev.enqueued, "رسالة واحدة", "رسالتان", "رسائل", "رسالة")} مستحقة من ${plural(ev.rules, "قاعدة واحدة", "قاعدتين", "قواعد", "قاعدة")}` : "لا توجد رسائل جديدة مستحقة الآن (المرسلة سابقًا لا تتكرر)",
     r.jobs.done ? `ونُفّذت ${plural(r.jobs.done, "مهمة واحدة", "مهمتان", "مهام", "مهمة")}` : "",
     r.jobs.failed || r.jobs.retried ? `(تعذّر توصيل ${r.jobs.failed + r.jobs.retried} منها — راجع المهام المجدولة)` : "",
+    r.jobs.skipped ? `(لم تُرسل ${r.jobs.skipped} منها: بطاقة موقوفة أو محذوفة أو موافقة مسحوبة — راجع المهام المجدولة)` : "",
     r.scheduledPushes ? `وأُرسل ${plural(r.scheduledPushes, "إشعار مجدول واحد", "إشعاران مجدولان", "إشعارات مجدولة", "إشعارًا مجدولا")}` : "",
   ].filter(Boolean);
   return ok(`${parts.join("، ")}.`);

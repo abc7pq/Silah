@@ -2,7 +2,8 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { merchantRfm, rfmSegment, SEG_COLOR } from "./rfm";
-import { riyadhDateKey, riyadhParts } from "./pushRules";
+import { daysToNextBirthday, riyadhDateKey } from "./pushRules";
+import { riyadhDateBound } from "./cardModel";
 
 /**
  * Customer segment engine shared by Customers (filters drawer, saved filters/segments)
@@ -171,11 +172,8 @@ export function parseBirthday(s: string): { d: number; m: number } | null {
 export function daysToBirthday(s: string, now = new Date()): number | null {
   const b = parseBirthday(s);
   if (!b) return null;
-  const p = riyadhParts(now);
-  const today = Date.UTC(p.y, p.m, p.d);
-  let next = Date.UTC(p.y, b.m - 1, b.d);
-  if (next < today) next = Date.UTC(p.y + 1, b.m - 1, b.d);
-  return Math.round((next - today) / 864e5);
+  // 29/02 is celebrated on 28/02 in a common year (round 34, L17)
+  return daysToNextBirthday({ d: b.d, m: b.m - 1 }, now);
 }
 
 export function matchRule(row: SegRow, r: Rule): boolean {
@@ -221,9 +219,12 @@ export function matchRule(row: SegRow, r: Rule): boolean {
     const t = +new Date(raw as Date);
     if (r.op === "inLastDays") return t >= Date.now() - Number(v) * 864e5 && t <= Date.now();
     if (r.op === "inNextDays") return t >= Date.now() && t <= Date.now() + Number(v) * 864e5;
-    const x = +new Date(v);
-    if (Number.isNaN(x)) return false;
-    return r.op === "before" || r.op === "lt" ? t < x : r.op === "after" || r.op === "gt" ? t > x : r.op === "eq" ? riyadhDateKey(new Date(t)) === riyadhDateKey(new Date(x)) : false;
+    // a bare date is a Riyadh calendar day: «before» = before its first instant, «after» = after its last (round 34, L17)
+    const before = r.op === "before" || r.op === "lt", after = r.op === "after" || r.op === "gt";
+    const bound = riyadhDateBound(v, after ? "end" : "start");
+    if (!bound) return false;
+    const x = +bound;
+    return before ? t < x : after ? t > x : r.op === "eq" ? riyadhDateKey(new Date(t)) === riyadhDateKey(new Date(x)) : false;
   }
   if (def?.type === "bool") {
     const b = raw === true, want = v === "true" || v === "1" || v === "yes";
@@ -333,10 +334,11 @@ function ruleWhere(r: Rule, cardId: string | undefined, now: number): Part {
     const n = Number(v);
     if (r.op === "inLastDays") return Number.isFinite(n) ? { w: { createdAt: { gte: new Date(now - n * DAY_MS), lte: new Date(now) } }, exact: true } : nothing;
     if (r.op === "inNextDays") return Number.isFinite(n) ? { w: { createdAt: { gte: new Date(now), lte: new Date(now + n * DAY_MS) } }, exact: true } : nothing;
-    const x = new Date(v);
     if (r.op === "before" || r.op === "lt" || r.op === "after" || r.op === "gt") {
-      if (Number.isNaN(+x)) return nothing;
-      return { w: { createdAt: r.op === "before" || r.op === "lt" ? { lt: x } : { gt: x } }, exact: true };
+      const before = r.op === "before" || r.op === "lt";
+      const x = riyadhDateBound(v, before ? "start" : "end"); // same bounds as matchRule (round 34, L17)
+      if (!x) return nothing;
+      return { w: { createdAt: before ? { lt: x } : { gt: x } }, exact: true };
     }
     return loose;
   }
@@ -355,8 +357,8 @@ function ruleWhere(r: Rule, cardId: string | undefined, now: number): Part {
     });
     if (r.op === "inLastDays") return Number.isFinite(n) ? range(now - n * DAY_MS, now) : nothing;
     if (r.op === "inNextDays") return Number.isFinite(n) ? range(now, now + n * DAY_MS) : nothing;
-    const x = new Date(v);
     const before = r.op === "before" || r.op === "lt", after = r.op === "after" || r.op === "gt";
+    const x = riyadhDateBound(v, after ? "end" : "start") ?? new Date(NaN);
     if (before || after) {
       if (Number.isNaN(+x)) return nothing;
       if (before) return { w: latest ? { AND: [has, none(ccw({ [col]: { gte: x } }))] } : some(ccw({ [col]: { lt: x } })), exact: true };

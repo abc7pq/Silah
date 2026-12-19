@@ -7,6 +7,12 @@ import { arCount } from "@/components/dashboard/plural";
 import { jsonBody } from "@/lib/http";
 import { gateCardConfig } from "@/lib/limits";
 import { syncCardHolders, voidWalletPasses } from "@/lib/wallet/sync";
+import { pendingPromotionJobsOf, purgeScheduledJobsFor } from "@/lib/scheduler";
+import { Prisma } from "@/generated/prisma/client";
+
+/** «name · 123456-789-012»: the bearer serial at the end of an OutboxLog `to` label (as lib/outbox.ts writes it). */
+const TO_WITH_SERIAL = " · \\d{6}-\\d{3}-\\d{3}$";
+const SERIAL_LEN = 14;
 
 async function own(id: string) {
   const m = await currentMerchant();
@@ -77,14 +83,33 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   if (customers > 0 && confirm !== customers)
     return NextResponse.json({ error: `لدى البطاقة ${customers === 1 ? "عميل واحد" : customers === 2 ? "عميلان" : `${customers} ${customers % 100 >= 3 && customers % 100 <= 10 ? "عملاء" : "عميلا"}`}. أكّد الحذف بعد مراجعة العدد.`, code: "confirm", customers }, { status: 409 });
   const voidedPasses = customers > 0 ? await voidWalletPasses({ cardId: o.card.id }).catch(() => 0) : 0;
-  // rows that point at the card by id without a relation (nothing cascades): a promotion whose card is gone would
-  // otherwise push to the merchant's whole customer base, and rules / scheduled pushes would keep firing for it
-  const [promos, rules, pushes] = await db.$transaction([
-    db.promotion.updateMany({ where: { merchantId: o.card.merchantId, cardId: o.card.id, status: "active" }, data: { status: "paused" } }),
-    db.autoPushRule.deleteMany({ where: { merchantId: o.card.merchantId, cardId: o.card.id } }),
-    db.pushMessage.deleteMany({ where: { merchantId: o.card.merchantId, cardId: o.card.id, status: { in: ["scheduled", "sending"] } } }),
+  const mid = o.card.merchantId;
+  // rows that point at the card by id without a relation (nothing cascades): its promotions and their pending push jobs,
+  // its rules, its scheduled messages and their pending per-recipient jobs are deleted with it (round 34, L12 / L15:
+  // a paused promotion of a deleted card used to linger as «—» on the promotions page and could be re-activated).
+  // OutboxLog rows keep the send history, but the customer name is stripped from «name · serial» so that a deleted
+  // card's holders are no longer named in a log the merchant can read (L38; one SQL update, no migration).
+  const [promoIds, pushIds, holders] = await Promise.all([
+    db.promotion.findMany({ where: { merchantId: mid, cardId: o.card.id }, select: { id: true } }).then((l) => l.map((p) => p.id)),
+    db.pushMessage.findMany({ where: { merchantId: mid, cardId: o.card.id, status: { in: ["scheduled", "sending"] } }, select: { id: true } }).then((l) => l.map((p) => p.id)),
+    db.customerCard.findMany({ where: { cardId: o.card.id }, select: { id: true, code: true } }),
+  ]);
+  const codes = holders.map((c) => c.code);
+  const chunks: string[][] = [];
+  for (let i = 0; i < codes.length; i += 500) chunks.push(codes.slice(i, i + 500));
+  const [promos, promoJobs, rules, pushes, pushJobs] = await db.$transaction([
+    db.promotion.deleteMany({ where: { merchantId: mid, cardId: o.card.id } }),
+    db.scheduledJob.deleteMany({ where: pendingPromotionJobsOf(mid, promoIds) }),
+    db.autoPushRule.deleteMany({ where: { merchantId: mid, cardId: o.card.id } }),
+    db.pushMessage.deleteMany({ where: { merchantId: mid, cardId: o.card.id, status: { in: ["scheduled", "sending"] } } }),
+    db.scheduledJob.deleteMany({ where: { merchantId: mid, kind: "push_send", status: "pending", OR: pushIds.length ? pushIds.map((id) => ({ dedupeKey: { startsWith: `push:${id}:` } })) : [{ id: "" }] } }),
+    ...chunks.map(
+      (c) => db.$executeRaw`UPDATE "OutboxLog" SET "to" = right("to", ${SERIAL_LEN}) WHERE "merchantId" = ${mid} AND "to" ~ ${TO_WITH_SERIAL} AND right("to", ${SERIAL_LEN}) IN (${Prisma.join(c)})`,
+    ),
     db.card.delete({ where: { id: o.card.id } }),
   ]);
+  // finished send jobs of the deleted holders keep «name · serial» in their payload for the panel: gone with the card too
+  const holderJobs = await purgeScheduledJobsFor(mid, [], holders.map((c) => c.id));
   for (const loc of await db.location.findMany({ where: { merchantId: o.card.merchantId, cardIds: { contains: o.card.id } }, select: { id: true, cardIds: true } })) {
     let ids: string[] = [];
     try {
@@ -92,5 +117,5 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     } catch {}
     await db.location.update({ where: { id: loc.id }, data: { cardIds: JSON.stringify(ids.filter((x) => x !== o.card.id)) } });
   }
-  return NextResponse.json({ ok: true, deletedCustomerCards: customers, voidedPasses, pausedPromotions: promos.count, removedRules: rules.count, cancelledPushes: pushes.count });
+  return NextResponse.json({ ok: true, deletedCustomerCards: customers, voidedPasses, deletedPromotions: promos.count, removedRules: rules.count, cancelledPushes: pushes.count, removedJobs: promoJobs.count + pushJobs.count + holderJobs });
 }

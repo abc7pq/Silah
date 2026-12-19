@@ -134,7 +134,7 @@ test("a queued scan dated before Riyadh midnight is stored at midnight (daily li
   expect(tx.createdAt.getTime()).toBeGreaterThanOrEqual(riyadhDayStart().getTime());
 });
 
-test("deleting a card pauses its promotions, drops its rules and scheduled pushes, and unlinks it from locations", async ({ page }) => {
+test("deleting a card deletes its promotions, drops its rules and scheduled pushes, and unlinks it from locations", async ({ page }) => {
   const m = await owner(page.request, "r6d-del");
   const c = await card(page.request);
   await db.promotion.create({ data: { merchantId: m.id, name: "عرض", status: "active", cardId: c.id } });
@@ -144,8 +144,9 @@ test("deleting a card pauses its promotions, drops its rules and scheduled pushe
   const r = await page.request.delete(`/api/cards/${c.id}`);
   const j = (await r.json()) as Record<string, number>;
   expect(r.ok(), JSON.stringify(j)).toBeTruthy();
-  expect([j.pausedPromotions, j.removedRules, j.cancelledPushes]).toEqual([1, 1, 1]);
-  expect((await db.promotion.findFirstOrThrow({ where: { merchantId: m.id } })).status).toBe("paused");
+  // round 34 (L15): the promotion is deleted with the card, not left paused with a dead card link
+  expect([j.deletedPromotions, j.removedRules, j.cancelledPushes]).toEqual([1, 1, 1]);
+  expect(await db.promotion.count({ where: { merchantId: m.id } })).toBe(0);
   expect(await db.autoPushRule.count({ where: { merchantId: m.id } })).toBe(0);
   expect(await db.pushMessage.count({ where: { merchantId: m.id } })).toBe(0);
   expect(JSON.parse((await db.location.findUniqueOrThrow({ where: { id: loc.id } })).cardIds)).toEqual(["other"]);

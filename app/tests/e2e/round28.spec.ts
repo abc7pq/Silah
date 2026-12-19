@@ -20,6 +20,8 @@ test("M5: a suspended merchant's scheduled message waits and its queued send is 
   const o = await signUp(page.request, "r28-suspend");
   const m = await db.merchant.findUniqueOrThrow({ where: { email: o.email } });
   const { card, cc } = await stampCardWithCustomer(page.request);
+  // a live programme: since round 34 a message on a test (inactive) card ends «لم تُرسل» instead of going out
+  await db.card.update({ where: { id: card.id }, data: { status: "active" } });
   const row = await db.customerCard.findUniqueOrThrow({ where: { id: cc.id } });
   await db.customer.update({ where: { id: row.customerId }, data: { marketing: true } });
 

@@ -50,6 +50,17 @@ export function parseBirthday(raw: string): { d: number; m: number } | null {
 }
 /** Day of the month the birthday is celebrated in year y: 29/02 falls on 28/02 in non-leap years. */
 export const birthdayDayIn = (b: { d: number; m: number }, y: number) => (b.m === 1 && b.d === 29 && !isLeapYear(y) ? 28 : b.d);
+/**
+ * Days from the Riyadh day of `now` to the next celebration of a birthday (month 0-based; 0 = today). A 29/02 birthday
+ * is celebrated on 28/02 in a common year instead of rolling over to 1 March (review 2026-12-19B, L17).
+ */
+export function daysToNextBirthday(b: { d: number; m: number }, now: Date): number {
+  const p = riyadhParts(now);
+  const today = Date.UTC(p.y, p.m, p.d);
+  let next = Date.UTC(p.y, b.m, birthdayDayIn(b, p.y));
+  if (next < today) next = Date.UTC(p.y + 1, b.m, birthdayDayIn(b, p.y + 1));
+  return Math.round((next - today) / 864e5);
+}
 /** True when "dd/mm" is today on the Riyadh calendar (29/02 → 28/02 in non-leap years). */
 export function isBirthdayToday(raw: string, now: Date) {
   const b = parseBirthday(raw);

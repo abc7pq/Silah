@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { NotificationPreview, PhoneFrame } from "@/components/WalletPass";
 import type { PromotionConfig } from "@/lib/cardApi";
-import { fixTanween, fmtDate } from "@/lib/cardModel";
+import { fixTanween, fmtDate, promoPushAt } from "@/lib/cardModel";
 import { fmtHijri, isoDay, nextOccurrence, OCCASIONS, type Occasion } from "@/lib/hijri";
 import { EText, Err, Tg, errCls } from "./ui";
-import { DateField } from "@/components/ui/DateField";
+import { DateField, formatIsoDmy } from "@/components/ui/DateField";
 import { Dialog } from "@/components/ui/Dialog";
 
 export type PromotionRow = {
@@ -78,10 +78,16 @@ export function PromotionModal({
     }
     setBusy(true);
     setMsg("");
+    // a push left without a time goes out at 09:00 of the first day / 17:00 of the last (round 34, L10); the server
+    // applies the same default, so the stored time never depends on this client
+    const start = { ...pushStart, at: promoPushAt("start", pushStart.at, startsAt) };
+    const end = { ...pushEnd, at: promoPushAt("end", pushEnd.at, endsAt) };
+    setPushStart(start);
+    setPushEnd(end);
     const r = await fetch(`/api/cards/${cardId}/promotions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: fixTanween(JSON.stringify({ name, description, pushStart, pushEnd, startsAt, endsAt: endsAt ? `${endsAt}T23:59:59` : "" })),
+      body: fixTanween(JSON.stringify({ name, description, pushStart: start, pushEnd: end, startsAt, endsAt: endsAt ? `${endsAt}T23:59:59` : "" })),
     });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
@@ -147,7 +153,11 @@ export function PromotionModal({
                 </div>
                 {v.active && (
                   <div className="mt-2 grid gap-2 sm:grid-cols-[200px_1fr]">
-                    <DateField withTime label="موعد الإرسال" value={v.at} onChange={(at) => set({ ...v, at })} />
+                    <div>
+                      <DateField withTime label="موعد الإرسال" value={v.at} onChange={(at) => set({ ...v, at })} />
+                      {/* an empty time follows the promotion's dates until save, when 09:00 / 17:00 of that day is stored (round 34, L10) */}
+                      {!v.at && <p className="kl mt-1">إن تركته فارغًا يُرسل الساعة <span className="en">{k === "pushStart" ? "09:00" : "17:00"}</span> من {k === "pushStart" ? "أول يوم في العرض" : "آخر يوم في العرض"}.</p>}
+                    </div>
                     <EText value={v.text} onChange={(t) => set({ ...v, text: t })} placeholder="نص الإشعار" err={errors[k]} label="نص الإشعار" />
                   </div>
                 )}
@@ -173,6 +183,13 @@ export function PromotionModal({
               <b className="text-navy">{name || "اسم العرض"}</b>
               <p className="kl en mt-1.5">{startsAt ? fmtDate(startsAt) : "—"} – {endsAt ? fmtDate(endsAt) : "—"}</p>
               {startsAt && endsAt && <p className="kl">{fmtHijri(startsAt)} – {fmtHijri(endsAt)}</p>}
+              {/* the send times as they will be stored: the typed time, else 09:00 of the first day / 17:00 of the last (L10) */}
+              {(pushStart.active || pushEnd.active) && (
+                <ul className="mt-2 grid gap-0.5 text-xs text-mut" data-testid="promo-push-times">
+                  {pushStart.active && <li>إشعار البداية: <span className="en">{formatIsoDmy(promoPushAt("start", pushStart.at, startsAt)) || "—"}</span></li>}
+                  {pushEnd.active && <li>إشعار النهاية: <span className="en">{formatIsoDmy(promoPushAt("end", pushEnd.at, endsAt)) || "—"}</span></li>}
+                </ul>
+              )}
               <p className="mt-3 text-sm leading-7 text-ink">
                 ما يصل إلى العميل: إشعار البداية وإشعار النهاية على شاشة قفله فقط، ولا يظهر العرض على البطاقة نفسها. طبّق العرض عند الكاشير
                 (مثلا أضف الختم الإضافي من الماسح).

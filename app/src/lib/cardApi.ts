@@ -1,4 +1,4 @@
-import { parseRiyadhLocal, type CardConfig, type FormField } from "./cardModel";
+import { parseRiyadhLocal, promoPushAt, type CardConfig, type FormField } from "./cardModel";
 import { CARD_TYPES } from "@/config/cardTypes";
 
 const MAX_UPLOAD = 450_000;
@@ -265,12 +265,14 @@ export type PromotionConfig = {
 
 export function serializePromotion(b: Record<string, unknown>) {
   const s = (v: unknown, n = 200) => String(v ?? "").trim().slice(0, n);
-  const push = (v: unknown) => {
+  // a push with no (or an incomplete) time goes out at 09:00 of the first day / 17:00 of the last (round 34, L10); the
+  // builder fills the same default, but the stored config never depends on the client
+  const push = (v: unknown, which: "start" | "end", day: unknown) => {
     const o = (v ?? {}) as Record<string, unknown>;
-    return { at: s(o.at, 30), text: s(o.text, 300), active: !!o.active };
+    return { at: promoPushAt(which, s(o.at, 30), s(day, 30)), text: s(o.text, 300), active: !!o.active };
   };
   // only what a promotion really does: its start and end pushes (round 17 removed the image, custom fields and limits)
-  const cfg: PromotionConfig = { pushStart: push(b.pushStart), pushEnd: push(b.pushEnd) };
+  const cfg: PromotionConfig = { pushStart: push(b.pushStart, "start", b.startsAt), pushEnd: push(b.pushEnd, "end", b.endsAt) };
   // dates and push times are typed on the Riyadh clock
   return { name: s(b.name, 80), description: s(b.description, 300), startsAt: parseRiyadhLocal(b.startsAt), endsAt: parseRiyadhLocal(b.endsAt), config: cfg };
 }

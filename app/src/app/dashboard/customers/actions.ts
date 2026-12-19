@@ -16,6 +16,7 @@ import { purgeCustomers } from "./[id]/data";
 import { latinDigits, parseNumberInput } from "@/lib/digits";
 import { cleanName } from "@/lib/phone";
 import { riyadhDateKey } from "@/lib/pushRules";
+import { pickSendCard, sendBlock } from "@/lib/sendGuard";
 import { BIRTHDAY_ERROR, importCellProblem, normBirthday } from "@/lib/birthday";
 import { CARD_BUSY, CardBusyError, CONFLICT, freshRefCode, isUniqueViolation, withCardRetry, writeCardGuarded } from "@/lib/scanner";
 
@@ -341,10 +342,16 @@ export async function sendCustomerPush(input: { customerId: string; cardId: stri
   const m = await requireMerchant();
   const c = await db.customer.findFirst({ where: { id: input.customerId, merchantId: m.id }, include: { cards: { include: { card: true } } } });
   if (!c) return { error: "العميل غير موجود" };
-  const cc = c.cards.find((x) => x.cardId === input.cardId) ?? c.cards[0];
+  // the chosen card, else the first card still held with push on (round 34, L16); a removed card is never «the first»
+  const cc = c.cards.find((x) => x.cardId === input.cardId) ?? pickSendCard(c.cards);
   if (!cc) return { error: "لا توجد بطاقة لهذا العميل. أصدر له بطاقة أولا." };
   // a message the merchant writes to one customer is marketing like every other push (PDPL; review 2026-12-12)
   if (!c.marketing) return { error: "هذا العميل لم يوافق على استلام العروض، لذلك لا تُرسل له رسائل يدوية. تصله تحديثات بطاقته (الأختام والمكافآت) تلقائيًا." };
+  // the same guards the scheduler applies at send time, said up front (review 2026-12-19B, L32)
+  const block = sendBlock(cc, c, cc.card);
+  if (block === "removed") return { error: `أزال العميل بطاقة «${cc.card.name}» من محفظته، لذلك لا تصله إشعاراتها. اختر له بطاقة أخرى أو أصدر له بطاقة جديدة.` };
+  if (block === "card_paused") return { error: `البطاقة «${cc.card.name}» موقوفة مؤقتًا، لذلك لا تُرسل إشعارات لعملائها. فعّلها من صفحة البطاقات ثم أعد المحاولة.` };
+  if (block === "card_test") return { error: `البطاقة «${cc.card.name}» تجريبية (غير مفعّلة)، لذلك لا تُرسل إشعارات لعملائها. فعّلها من صفحة البطاقات ثم أعد المحاولة.` };
   const message = String(input.message ?? "").trim().slice(0, 240);
   if (!message) return { error: "اكتب نص الرسالة" };
   let when: Date | null = null;

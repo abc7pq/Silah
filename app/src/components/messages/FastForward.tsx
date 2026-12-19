@@ -9,7 +9,7 @@ export type FFTarget = { runId?: string; jobId?: string; pushId?: string; automa
 /** Calls POST /api/scheduler/tick (optionally fast-forwarding a target first), then refreshes the page. */
 export async function schedulerTick(fastForward?: FFTarget, evalRules = false) {
   const r = await fetch("/api/scheduler/tick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fastForward, evalRules }) });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; advanced?: number; error?: string; result?: { error?: string; jobs: { done: number; failed: number; retried: number }; runsResumed: number; scheduledPushes: number; ruleJobs: number } };
+  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; advanced?: number; error?: string; result?: { error?: string; jobs: { done: number; failed: number; retried: number; skipped: number }; runsResumed: number; scheduledPushes: number; ruleJobs: number } };
   if (!r.ok || !j.result) throw new Error(j.error || "تعذّر تشغيل المجدول");
   if (j.result.error) throw new Error(j.result.error);
   return j;
@@ -23,6 +23,7 @@ export function tickSummary(j: Awaited<ReturnType<typeof schedulerTick>>) {
     x.scheduledPushes ? `أُرسل ${pl(x.scheduledPushes, "إشعار مجدول واحد", "إشعاران مجدولان", "إشعارات مجدولة", "إشعارًا مجدولا")}` : "",
     x.ruleJobs ? `جُدولت ${pl(x.ruleJobs, "رسالة واحدة", "رسالتان", "رسائل", "رسالة")} من القواعد` : "",
     x.jobs.failed + x.jobs.retried ? `تعذّر تنفيذ ${pl(x.jobs.failed + x.jobs.retried, "مهمة واحدة", "مهمتين", "مهام", "مهمة")}` : "",
+    x.jobs.skipped ? `لم تُرسل ${pl(x.jobs.skipped, "مهمة واحدة", "مهمتان", "مهام", "مهمة")} (راجع السبب في المهام المجدولة)` : "",
   ].filter(Boolean);
   return parts.length ? parts.join("، ") : "لا توجد مهام مستحقة الآن";
 }

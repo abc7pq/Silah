@@ -28,7 +28,8 @@
 //    parked node, so steps after it can repeat after a crash. Run one scheduler per database (SCHEDULER_DISABLED=1 on
 //    side builds).
 import { db } from "./db";
-import { configFromRow, inHappyHours, parseRiyadhLocal, stampCountOf, stampLife, STAMP_EARN_KINDS } from "./cardModel";
+import { configFromRow, inHappyHours, parseRiyadhLocal, promoPushAt, stampCountOf, stampLife, STAMP_EARN_KINDS } from "./cardModel";
+import { BLOCK_RETRY_MS, canStillWait, pickSendCard, sendBlock, SKIPPED_HINT, skipMessage, waitOrSkip, WAITING_PAUSED } from "./sendGuard";
 import { appleConfig, googleConfig } from "./wallet/env";
 import { queueWalletSync } from "./wallet/sync";
 import { VOIDED_PASS_KEEP_DAYS } from "./wallet/webservice";
@@ -54,11 +55,14 @@ const JOB_TICK_BUDGET_MS = 20_000;
 const JOB_TICK_MAX = 1000;
 /** A PushMessage still "sending" this long after its time was interrupted mid fan-out: it is fanned out again. */
 export const SENDING_STALE_MS = 10 * 60e3;
+/** Due scheduled messages handled per tick: SCHEDULED_PAGES pages of SCHEDULED_PAGE, oldest first (waiting ones excluded from the next page). */
+const SCHEDULED_PAGE = 20;
+const SCHEDULED_PAGES = 5;
 
 type TickResult = {
   at: string;
   reason: string;
-  jobs: { done: number; failed: number; retried: number };
+  jobs: { done: number; failed: number; retried: number; skipped: number };
   runsResumed: number;
   rulesEvaluated: boolean;
   ruleJobs: number;
@@ -119,11 +123,13 @@ export const RETENTION = {
   outboxDays: Math.max(30, Number(process.env.OUTBOX_KEEP_DAYS) || 180),
 } as const;
 const PRUNE_EVERY_MS = 24 * 36e5;
+/** Terminal job statuses: done («تم»), failed («فشل»), cancelled («أُلغي»), skipped («لم تُرسل», round 34). */
+export const FINISHED_JOB = ["done", "failed", "cancelled", "skipped"];
 
 export async function pruneOldRows(now: Date, merchantId?: string) {
   const before = (days: number) => new Date(+now - days * DAY);
   const mWhere = merchantId ? { merchantId } : {};
-  const jobs = await db.scheduledJob.deleteMany({ where: { ...mWhere, status: { in: ["done", "failed", "cancelled"] }, OR: [{ doneAt: { lt: before(RETENTION.jobsDays) } }, { doneAt: null, createdAt: { lt: before(RETENTION.jobsDays) } }] } });
+  const jobs = await db.scheduledJob.deleteMany({ where: { ...mWhere, status: { in: FINISHED_JOB }, OR: [{ doneAt: { lt: before(RETENTION.jobsDays) } }, { doneAt: null, createdAt: { lt: before(RETENTION.jobsDays) } }] } });
   const outbox = await db.outboxLog.deleteMany({ where: { ...mWhere, createdAt: { lt: before(RETENTION.outboxDays) } } });
   // voided Apple passes of deleted cards (round 17C): kept VOIDED_PASS_KEEP_DAYS for iPhones that ask late (global only)
   if (!merchantId) await db.voidedPass.deleteMany({ where: { voidedAt: { lt: before(VOIDED_PASS_KEEP_DAYS) } } });
@@ -180,7 +186,7 @@ export function tick(opts: TickOpts = {}): Promise<TickResult> {
   // private test server opts in with SCHEDULER_MANUAL_TICKS=1 (review 2026-12-12).
   if (process.env.SCHEDULER_DISABLED === "1" && process.env.SCHEDULER_MANUAL_TICKS !== "1") {
     const at = new Date().toISOString();
-    return Promise.resolve({ at, reason: opts.reason ?? "manual", jobs: { done: 0, failed: 0, retried: 0 }, runsResumed: 0, rulesEvaluated: false, ruleJobs: 0, scheduledPushes: 0, promotionJobs: 0, triggerJobs: 0, stampRefresh: 0, stepErrors: [], ms: 0, error: "scheduler disabled on this machine (SCHEDULER_DISABLED=1)" });
+    return Promise.resolve({ at, reason: opts.reason ?? "manual", jobs: { done: 0, failed: 0, retried: 0, skipped: 0 }, runsResumed: 0, rulesEvaluated: false, ruleJobs: 0, scheduledPushes: 0, promotionJobs: 0, triggerJobs: 0, stampRefresh: 0, stepErrors: [], ms: 0, error: "scheduler disabled on this machine (SCHEDULER_DISABLED=1)" });
   }
   if (!opts.merchantId && s.inFlight) return s.inFlight;
   // the marker is cleared inside p's own settle step, so a caller that awaited p and calls tick() again gets a new run,
@@ -214,15 +220,15 @@ async function doTick(opts: TickOpts): Promise<TickResult> {
   const t0 = Date.now();
   const now = new Date();
   const s = state();
-  const res: TickResult = { at: now.toISOString(), reason: opts.reason ?? "manual", jobs: { done: 0, failed: 0, retried: 0 }, runsResumed: 0, rulesEvaluated: false, ruleJobs: 0, scheduledPushes: 0, promotionJobs: 0, triggerJobs: 0, stampRefresh: 0, stepErrors: [], ms: 0 };
+  const res: TickResult = { at: now.toISOString(), reason: opts.reason ?? "manual", jobs: { done: 0, failed: 0, retried: 0, skipped: 0 }, runsResumed: 0, rulesEvaluated: false, ruleJobs: 0, scheduledPushes: 0, promotionJobs: 0, triggerJobs: 0, stampRefresh: 0, stepErrors: [], ms: 0 };
   await runSteps(opts.steps ?? tickSteps(opts, now, res), res);
   if (res.stepErrors.length) res.error = res.stepErrors.map((x) => `${x.step}: ${x.error}`).join(" | ").slice(0, 600);
   res.ms = Date.now() - t0;
   s.ticks++;
   s.lastTick = res;
-  const busy = res.jobs.done + res.jobs.failed + res.jobs.retried + res.runsResumed + res.ruleJobs + res.scheduledPushes + res.promotionJobs + res.triggerJobs;
+  const busy = res.jobs.done + res.jobs.failed + res.jobs.retried + res.jobs.skipped + res.runsResumed + res.ruleJobs + res.scheduledPushes + res.promotionJobs + res.triggerJobs;
   if (busy || res.error || res.reason !== "interval")
-    console.log(`[scheduler] tick(${res.reason}) jobs ${res.jobs.done}✓/${res.jobs.failed}✗/${res.jobs.retried}↻ · runs ${res.runsResumed} · rules ${res.ruleJobs} · scheduled ${res.scheduledPushes} · promos ${res.promotionJobs} · triggers ${res.triggerJobs}${res.stepErrors.length ? ` · ${res.stepErrors.length} step error(s)` : ""} · ${res.ms}ms`);
+    console.log(`[scheduler] tick(${res.reason}) jobs ${res.jobs.done}✓/${res.jobs.failed}✗/${res.jobs.retried}↻/${res.jobs.skipped}⊘ · runs ${res.runsResumed} · rules ${res.ruleJobs} · scheduled ${res.scheduledPushes} · promos ${res.promotionJobs} · triggers ${res.triggerJobs}${res.stepErrors.length ? ` · ${res.stepErrors.length} step error(s)` : ""} · ${res.ms}ms`);
   return res;
 }
 
@@ -297,22 +303,31 @@ async function runDueJobs(mWhere: { merchantId?: string }, res: TickResult) {
       const claimed = await db.scheduledJob.updateMany({ where: { id: j.id, status: "pending" }, data: { status: "running", attempts: { increment: 1 }, runAt: new Date(Date.now() + JOB_LEASE_MS) } });
       if (claimed.count !== 1) continue;
       const attempts = j.attempts + 1;
+      // the completion writes match the row only while it is still ours ("running"): a job deleted meanwhile (a
+      // customer erased, a promotion or card deleted) ends quietly instead of throwing P2025 out of the loop (round 34, L37)
+      const finish = (data: Parameters<typeof db.scheduledJob.updateMany>[0]["data"]) => db.scheduledJob.updateMany({ where: { id: j.id, status: "running" }, data });
       try {
-        await runJob(j.kind, j.merchantId, parse(j.payload), attempts);
-        await db.scheduledJob.update({ where: { id: j.id }, data: { status: "done", doneAt: new Date(), lastError: "", runAt: j.runAt } });
+        await runJob(j.kind, j.merchantId, parse(j.payload), attempts, j.createdAt);
+        await finish({ status: "done", doneAt: new Date(), lastError: "", runAt: j.runAt });
         res.jobs.done++;
       } catch (e) {
         if (e instanceof Postpone) {
-          // the account is stopped for now: the job waits, and this claim does not count as an attempt
-          await db.scheduledJob.update({ where: { id: j.id }, data: { status: "pending", attempts: j.attempts, runAt: new Date(Date.now() + e.ms), lastError: e.message } });
+          // the account is stopped / the card is paused for now: the job waits, and this claim does not count as an attempt
+          await finish({ status: "pending", attempts: j.attempts, runAt: new Date(Date.now() + e.ms), lastError: e.message });
+          continue;
+        }
+        if (e instanceof Skip) {
+          // the send can no longer go out (consent withdrawn, card removed / test / paused too long): a visible «لم تُرسل»
+          await finish({ status: "skipped", doneAt: new Date(), lastError: e.message, runAt: j.runAt });
+          res.jobs.skipped++;
           continue;
         }
         const msg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
         if (attempts < MAX_ATTEMPTS) {
-          await db.scheduledJob.update({ where: { id: j.id }, data: { status: "pending", runAt: new Date(Date.now() + BACKOFF_MS[attempts - 1]), lastError: msg } });
+          await finish({ status: "pending", runAt: new Date(Date.now() + BACKOFF_MS[attempts - 1]), lastError: msg });
           res.jobs.retried++;
         } else {
-          await db.scheduledJob.update({ where: { id: j.id }, data: { status: "failed", doneAt: new Date(), lastError: msg, runAt: j.runAt } });
+          await finish({ status: "failed", doneAt: new Date(), lastError: msg, runAt: j.runAt });
           res.jobs.failed++;
         }
       }
@@ -348,11 +363,14 @@ export class Postpone extends Error {
     super(message);
   }
 }
+/** Thrown by runJob: the send is over without going out; the job ends "skipped" («لم تُرسل») with this reason (round 34). */
+export class Skip extends Error {}
 /** How long a promotion push waits for a stopped account, and how late it may still go out (the promotion window). */
 const PROMO_WAIT_MS = 60 * 60e3;
 const PROMO_LATE_MS = 2 * DAY;
 
-async function runJob(kind: string, merchantId: string, p: Record<string, unknown>, attempt: number) {
+/** `queuedAt`: when the job row was made (the fixed reference the paused-card wait of M12 is measured from). */
+async function runJob(kind: string, merchantId: string, p: Record<string, unknown>, attempt: number, queuedAt: Date) {
   // trial / subscription over and the grace days passed (lib/access.ts), or suspended on /admin: queued sends are
   // dropped, not retried
   const acct = await db.merchant.findUnique({ where: { id: merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } });
@@ -365,7 +383,7 @@ async function runJob(kind: string, merchantId: string, p: Record<string, unknow
   }
   switch (kind) {
     case "push_send":
-      return runPushSend(merchantId, p, attempt);
+      return runPushSend(merchantId, p, attempt, queuedAt);
     case "promotion_push":
       return runPromotionPush(merchantId, p);
     case "automation_trigger":
@@ -375,15 +393,30 @@ async function runJob(kind: string, merchantId: string, p: Record<string, unknow
   }
 }
 
-/** One push to one customer card. Push-service errors are retried; the OutboxLog row is written once, with the final outcome. */
-async function runPushSend(merchantId: string, p: Record<string, unknown>, attempt: number) {
+/**
+ * One push to one customer card. Push-service errors are retried; the OutboxLog row is written once, with the final
+ * outcome. Every push_send is marketing, so the guards of lib/sendGuard.ts run again here, at send time (round 34, L16):
+ * a paused card makes the job wait (up to 48 h after it was queued), everything else ends it as «لم تُرسل», without a
+ * log row (a row would tell the merchant about a withdrawn consent, and a removed card's name must not be re-logged).
+ */
+async function runPushSend(merchantId: string, p: Record<string, unknown>, attempt: number, queuedAt: Date) {
   const customerCardId = String(p.customerCardId ?? "");
+  const cc = customerCardId
+    ? await db.customerCard.findFirst({ where: { id: customerCardId, card: { merchantId } }, select: { id: true, status: true, pushOptIn: true, customer: { select: { marketing: true } }, card: { select: { status: true } } } })
+    : null;
   // deleted / erased since it was queued: nothing to deliver, and no new log row carrying the old name (PDPL)
-  if (customerCardId && !(await db.customerCard.findFirst({ where: { id: customerCardId, card: { merchantId } }, select: { id: true } }))) return;
+  if (!cc) return;
+  const block = sendBlock(cc, cc.customer, cc.card);
+  if (block) {
+    if (waitOrSkip(block, queuedAt) === "wait") throw new Postpone(BLOCK_RETRY_MS, WAITING_PAUSED);
+    throw new Skip(skipMessage(block));
+  }
   const body = String(p.body ?? "");
   // attempt: the wallet pass gets the message once, on the first try (a retry only re-sends the Web Push)
   const r = await deliverPush({ merchantId, customerCardId, body, url: p.url ? String(p.url) : undefined, attempt });
   if (r.status === "failed" && attempt < MAX_ATTEMPTS) throw new Error(r.result?.error || "تعذّر التوصيل إلى خدمة الإشعارات");
+  // erased while the push was on its way: no log row with the old name (round 34, L37)
+  if (!(await db.customerCard.findFirst({ where: { id: customerCardId }, select: { id: true } }))) return;
   await logSend({ merchantId, channel: "push", to: String(p.to ?? ""), subject: String(p.subject ?? ""), body, source: String(p.source ?? ""), customerCardId, status: r.status });
   if (r.status === "failed") throw new Error(r.result?.error || "تعذّر التوصيل إلى خدمة الإشعارات");
 }
@@ -553,53 +586,37 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
 /* ------------------------------------------------------------------ (d) scheduled manual pushes */
 type Row = Awaited<ReturnType<typeof audienceRows>>[number];
 
-/** Deliver a manual push to each recipient (real Web Push for subscribed devices) + one OutboxLog row each (capped). */
-export async function fanOutPush(merchantId: string, brand: string, cardName: string, cardId: string | null, pushId: string, message: string, rows: Row[], subject = "إشعار يدوي") {
-  const base = publicOrigin();
-  const codes = rows.slice(0, LOG_CAP).map((r) => r.serial.split(" ")[0]).filter(Boolean);
-  const ccs = await db.customerCard.findMany({ where: { code: { in: codes }, ...(cardId ? { cardId } : {}) }, select: { id: true, code: true } });
-  const idByCode = new Map(ccs.map((c) => [c.code, c.id]));
-  let sent = 0;
-  for (const r of rows.slice(0, LOG_CAP)) {
-    const code = r.serial.split(" ")[0] ?? "";
-    const row = await logSend({
-      merchantId, channel: "push", to: `${r.name} · ${code || r.phone}`, subject, body: fillTemplate(message, recipientVars(r, brand, cardName, base)),
-      source: `push:${pushId}`, customerCardId: idByCode.get(code), deliver: !!idByCode.get(code),
-    });
-    if (row.status === "sent") sent++;
-  }
-  if (rows.length > LOG_CAP)
-    await logSend({ merchantId, channel: "push", to: `+${rows.length - LOG_CAP} من العملاء الآخرين`, subject: `${subject} (ملخص)`, body: message, source: `push:${pushId}`, deliver: false });
-  return sent;
-}
-
 /**
  * Queue one push_send job per recipient for a mass push (scheduled manual push, promotion push). dedupeKey =
  * `<fanKey>:<customerCardId>`: running the same fan-out again (retry, restart mid-way, a second process) skips everyone
- * already queued, and each recipient's delivery is retried on its own by the job machinery. Rows map to their first
- * card (restricted to cardId when given), as the immediate fanOutPush does.
+ * already queued, and each recipient's delivery is retried on its own by the job machinery. Each row (one customer) is
+ * sent to ONE of their cards: the first still-held card with push on, else the first still-held card
+ * (`pickSendCard`), restricted to cardId when given. Before round 34 the customer's first card was taken even when it
+ * was removed or belonged to another programme, and that customer was then silently dropped (L16).
  */
 export async function enqueuePushFanOut(o: { merchantId: string; fanKey: string; source: string; subject: string; message: string; brand: string; cardName: string; cardId: string | null; rows: Row[]; runAt?: Date }) {
   const base = publicOrigin();
-  const firstCode = (r: Row) => r.serial.split(" ")[0] ?? "";
+  const codesOf = (r: Row) => r.serial.split(" ").filter(Boolean);
   const keyOf = (ccId: string) => `${o.fanKey}:${ccId}`;
   let queued = 0;
   let recipients = 0;
   for (let i = 0; i < o.rows.length; i += 500) {
     const chunk = o.rows.slice(i, i + 500);
-    const codes = chunk.map(firstCode).filter(Boolean);
-    const ccs = codes.length ? await db.customerCard.findMany({ where: { code: { in: codes }, card: { merchantId: o.merchantId }, ...(o.cardId ? { cardId: o.cardId } : {}) }, select: { id: true, code: true } }) : [];
-    const idByCode = new Map(ccs.map((c) => [c.code, c.id]));
+    const codes = chunk.flatMap(codesOf);
+    const ccs = codes.length
+      ? await db.customerCard.findMany({ where: { code: { in: codes }, card: { merchantId: o.merchantId }, ...(o.cardId ? { cardId: o.cardId } : {}) }, select: { id: true, code: true, status: true, pushOptIn: true, customerId: true } })
+      : [];
+    const byCode = new Map(ccs.map((c) => [c.code, c]));
     const data: JobRow[] = [];
     const seen = new Set<string>();
     for (const r of chunk) {
-      const ccId = idByCode.get(firstCode(r));
-      if (!ccId || seen.has(ccId)) continue;
-      seen.add(ccId);
+      const cc = pickSendCard(codesOf(r).map((c) => byCode.get(c)).filter((c): c is NonNullable<typeof c> => !!c));
+      if (!cc || seen.has(cc.customerId)) continue;
+      seen.add(cc.customerId);
       recipients++;
       data.push({
-        merchantId: o.merchantId, kind: "push_send", runAt: o.runAt ?? new Date(), dedupeKey: keyOf(ccId),
-        payload: JSON.stringify({ customerCardId: ccId, to: `${r.name} · ${firstCode(r)}`, subject: o.subject, body: fillTemplate(o.message, recipientVars(r, o.brand, o.cardName, base)), source: o.source }),
+        merchantId: o.merchantId, kind: "push_send", runAt: o.runAt ?? new Date(), dedupeKey: keyOf(cc.id),
+        payload: JSON.stringify({ customerCardId: cc.id, to: `${r.name} · ${cc.code}`, subject: o.subject, body: fillTemplate(o.message, recipientVars({ ...r, serial: cc.code }, o.brand, o.cardName, base)), source: o.source }),
       });
     }
     // already-queued recipients are skipped, the rest inserted in one statement (per-row fallback on a race)
@@ -681,13 +698,19 @@ export async function refreshExpiredStampPasses(now: Date, merchantId?: string, 
  * is retried in 5 min: both re-run the fan-out, which skips every recipient already queued — nobody gets it twice.
  */
 export async function sendDueScheduledPushes(now: Date, merchantId?: string) {
-  const list = await db.pushMessage.findMany({
-    where: { ...(merchantId ? { merchantId } : {}), OR: [{ status: "scheduled", scheduledAt: { lte: now } }, { status: "sending", scheduledAt: { lte: new Date(+now - SENDING_STALE_MS) } }] },
-    orderBy: { scheduledAt: "asc" },
-    take: 20,
-  });
   let n = 0;
+  // pages of 20, oldest first; a message left waiting (paused card, suspended account) keeps its time, so it is excluded
+  // from the next page instead of heading every page and starving the other merchants' due messages (round 34)
+  const seen: string[] = [];
+  for (let page = 0; page < SCHEDULED_PAGES; page++) {
+  const list = await db.pushMessage.findMany({
+    where: { ...(merchantId ? { merchantId } : {}), id: { notIn: seen }, OR: [{ status: "scheduled", scheduledAt: { lte: now } }, { status: "sending", scheduledAt: { lte: new Date(+now - SENDING_STALE_MS) } }] },
+    orderBy: { scheduledAt: "asc" },
+    take: SCHEDULED_PAGE,
+  });
+  if (!list.length) break;
   for (const p of list) {
+    seen.push(p.id);
     const claimed = await db.pushMessage.updateMany({ where: { id: p.id, status: p.status }, data: { status: "sending" } });
     if (claimed.count !== 1) continue;
     try {
@@ -695,36 +718,60 @@ export async function sendDueScheduledPushes(now: Date, merchantId?: string) {
       // a locked account (trial / subscription over) or one suspended on /admin: the message stays scheduled and goes
       // out once the account is active again, instead of showing «sent» while its jobs are dropped (review 2026-12-12)
       if (sendsStopped(m)) {
-        await db.pushMessage.update({ where: { id: p.id }, data: { status: "scheduled" } });
+        await db.pushMessage.updateMany({ where: { id: p.id, status: "sending" }, data: { status: "scheduled" } });
         continue;
       }
       const brand = m.companyName || m.name;
-      const card = p.cardId ? await db.card.findUnique({ where: { id: p.cardId }, select: { id: true, name: true, status: true } }) : null;
+      // the programme: null when the message named a card that is gone, undefined when it was not tied to one
+      const card = p.cardId ? await db.card.findUnique({ where: { id: p.cardId }, select: { id: true, name: true, status: true } }) : undefined;
       let recipients = 0;
       const fan = { merchantId: p.merchantId, fanKey: `push:${p.id}`, source: `push:${p.id}`, subject: "إشعار مجدول", brand };
+      // Round 34 (M12, L13): a send blocked by a PAUSED card stays «مجدول» (scheduledAt untouched, re-checked every
+      // tick) until 48 h after its time, then ends «لم تُرسل»; a withdrawn consent, a removed card or a test card end it
+      // «لم تُرسل» at once, instead of «أُرسل» to nobody (recipients 0). The status is written with updateMany like the
+      // claim: a message deleted meanwhile (customer erased) must not throw (L37).
+      // a waiting message keeps its planned recipient count; only a skipped one shows 0
+      const settle = (status: "scheduled" | "skipped") => db.pushMessage.updateMany({ where: { id: p.id, status: "sending" }, data: status === "skipped" ? { status, recipients: 0 } : { status } });
+      const blocked = async (block: NonNullable<ReturnType<typeof sendBlock>>) => {
+        await settle(waitOrSkip(block, p.scheduledAt) === "wait" ? "scheduled" : "skipped");
+      };
       if (p.audience.startsWith("customer:")) {
-        // single-customer push scheduled from the customer profile (its text is sent as written, no placeholders)
-        const cc = await db.customerCard.findFirst({ where: { customerId: p.audience.slice(9), card: { merchantId: p.merchantId }, ...(p.cardId ? { cardId: p.cardId } : {}) }, include: { customer: true } });
-        // marketing consent is checked again at send time: the customer may have withdrawn it since it was scheduled
-        if (cc && cc.customer.marketing) {
-          const key = `${fan.fanKey}:${cc.id}`;
-          if (!(await db.scheduledJob.findUnique({ where: { dedupeKey: key }, select: { id: true } })))
-            await db.scheduledJob
-              .create({ data: { merchantId: p.merchantId, kind: "push_send", runAt: new Date(), dedupeKey: key, payload: JSON.stringify({ customerCardId: cc.id, to: `${cc.customer.name} · ${cc.code}`, subject: fan.subject, body: p.message, source: fan.source }) } })
-              .catch(() => null); // unique dedupeKey: already queued
-          recipients = 1;
+        // single-customer push scheduled from the customer profile (its text is sent as written, no placeholders); it goes
+        // to the card it was scheduled on, else to the customer's first still-held card with push on (L16)
+        const ccs = await db.customerCard.findMany({
+          where: { customerId: p.audience.slice(9), card: { merchantId: p.merchantId }, ...(p.cardId ? { cardId: p.cardId } : {}) },
+          select: { id: true, code: true, status: true, pushOptIn: true, customer: { select: { name: true, marketing: true } }, card: { select: { status: true } } },
+        });
+        const cc = pickSendCard(ccs);
+        // consent and the card are checked again at send time: the customer may have withdrawn it, the card may be paused
+        const block = sendBlock(cc, cc?.customer, card === null ? null : cc?.card);
+        if (block || !cc) {
+          await blocked(block ?? "removed");
+          continue;
         }
+        const key = `${fan.fanKey}:${cc.id}`;
+        if (!(await db.scheduledJob.findUnique({ where: { dedupeKey: key }, select: { id: true } })))
+          await db.scheduledJob
+            .create({ data: { merchantId: p.merchantId, kind: "push_send", runAt: new Date(), dedupeKey: key, payload: JSON.stringify({ customerCardId: cc.id, to: `${cc.customer.name} · ${cc.code}`, subject: fan.subject, body: p.message, source: fan.source }) } })
+            .catch(() => null); // unique dedupeKey: already queued
+        recipients = 1;
       } else {
-        const rows = card && card.status === "active" ? await audienceRows(p.merchantId, cleanRules(parseAudience(p.audience).rules), "push", card.id) : [];
-        await enqueuePushFanOut({ ...fan, message: p.message, cardName: card?.name ?? "", cardId: card?.id ?? null, rows });
-        recipients = rows.length;
+        const block = card === null ? "card_gone" : card?.status === "paused" ? "card_paused" : card && card.status !== "active" ? "card_test" : null;
+        if (block) {
+          await blocked(block);
+          continue;
+        }
+        const rows = await audienceRows(p.merchantId, cleanRules(parseAudience(p.audience).rules), "push", card?.id);
+        recipients = (await enqueuePushFanOut({ ...fan, message: p.message, cardName: card?.name ?? "", cardId: card?.id ?? null, rows })).recipients;
       }
-      await db.pushMessage.update({ where: { id: p.id }, data: { status: "sent", recipients } });
+      await db.pushMessage.updateMany({ where: { id: p.id, status: "sending" }, data: { status: "sent", recipients } });
       n++;
     } catch (e) {
       console.error("[scheduler] scheduled push failed", p.id, e);
-      await db.pushMessage.update({ where: { id: p.id }, data: { status: "scheduled", scheduledAt: new Date(Date.now() + 5 * 60e3) } }).catch(() => null);
+      await db.pushMessage.updateMany({ where: { id: p.id, status: "sending" }, data: { status: "scheduled", scheduledAt: new Date(Date.now() + 5 * 60e3) } }).catch(() => null);
     }
+  }
+  if (list.length < SCHEDULED_PAGE) break;
   }
   return n;
 }
@@ -733,26 +780,52 @@ export async function sendDueScheduledPushes(now: Date, merchantId?: string) {
 type PromoPush = { at?: string; text?: string; active?: boolean };
 function promoPushes(p: { id: string; config: string; startsAt: Date | null; endsAt: Date | null }) {
   const cfg = parse(p.config) as { pushStart?: PromoPush; pushEnd?: PromoPush };
-  const out: { which: "start" | "end"; at: Date; text: string }[] = [];
+  const out: { which: "start" | "end"; at: Date; text: string; legacyAt?: Date }[] = [];
   for (const [which, v, fallback] of [["start", cfg.pushStart, p.startsAt], ["end", cfg.pushEnd, p.endsAt]] as const) {
     if (!v?.active || !String(v.text ?? "").trim()) continue;
-    // the push time is typed on the Riyadh clock ("2026-12-20T09:00"), not the server's
-    const at = v.at ? parseRiyadhLocal(v.at) : fallback;
+    // the push time is typed on the Riyadh clock ("2026-12-20T09:00"), not the server's; a row saved without a time
+    // (before round 34) goes out at 09:00 of the first day / 17:00 of the last, not at 00:00 / 23:59 (L10)
+    const at = parseRiyadhLocal(promoPushAt(which, v.at, fallback));
     if (!at || isNaN(+at)) continue;
-    out.push({ which, at, text: String(v.text).trim() });
+    // legacyAt: the instant that row's push had before round 34 (its start / end instant); a job already made for it
+    // means the push went out (or is pending) under the old key, and the moved time must not send it again
+    const legacyAt = !String(v.at ?? "").trim() && fallback && !isNaN(+fallback) ? fallback : undefined;
+    out.push({ which, at, text: String(v.text).trim(), legacyAt });
   }
   return out;
+}
+
+/** dedupeKey of a promotion's start / end push job; `promo:<id>:` is the prefix every job of that promotion shares. */
+export const promoJobKey = (promotionId: string, which: "start" | "end", at: Date) => `promo:${promotionId}:${which}:${at.toISOString()}`;
+
+/**
+ * The still-pending jobs of these promotions (their start / end pushes and the per-recipient parts a push already fanned
+ * out): `db.scheduledJob.deleteMany({ where: pendingPromotionJobsOf(merchantId, ids) })` when a promotion or its card is
+ * deleted, so nothing runs for a promotion that is gone (round 34, L12 / L15). Pending only: a running job finishes on
+ * its own (it reads the promotion itself) and its completion write would otherwise find no row.
+ */
+export function pendingPromotionJobsOf(merchantId: string, promotionIds: string[]) {
+  const ids = promotionIds.filter(Boolean);
+  return { merchantId, status: "pending", OR: ids.length ? ids.flatMap((id) => [{ dedupeKey: { startsWith: `promo:${id}:` } }, { dedupeKey: { startsWith: `promo-push:${id}:` } }]) : [{ id: "" }] };
 }
 
 /** Create (once) a promotion_push job for every active promotion push from 2 days ago to 60 days ahead. */
 export async function schedulePromotionPushes(now: Date, merchantId?: string) {
   const promos = await db.promotion.findMany({ where: { ...(merchantId ? { merchantId } : {}), status: "active" }, select: { id: true, merchantId: true, config: true, startsAt: true, endsAt: true } });
   const rows: JobRow[] = [];
+  const legacy = new Map<string, number>(); // legacy-time key → index in rows (a push whose stored time is empty)
   for (const p of promos) {
     for (const x of promoPushes(p)) {
       if (+x.at < +now - 2 * DAY || +x.at > +now + 60 * DAY) continue;
-      rows.push({ merchantId: p.merchantId, kind: "promotion_push", runAt: x.at, dedupeKey: `promo:${p.id}:${x.which}:${x.at.toISOString()}`, payload: JSON.stringify({ promotionId: p.id, which: x.which, at: x.at.toISOString() }) });
+      if (x.legacyAt) legacy.set(promoJobKey(p.id, x.which, x.legacyAt), rows.length);
+      rows.push({ merchantId: p.merchantId, kind: "promotion_push", runAt: x.at, dedupeKey: promoJobKey(p.id, x.which, x.at), payload: JSON.stringify({ promotionId: p.id, which: x.which, at: x.at.toISOString() }) });
     }
+  }
+  // a push saved before round 34 without a time already has (or had) a job under its old 00:00 / 23:59 key: keep it there
+  if (legacy.size) {
+    const had = await db.scheduledJob.findMany({ where: { dedupeKey: { in: [...legacy.keys()] } }, select: { dedupeKey: true } });
+    const drop = new Set(had.map((j) => legacy.get(j.dedupeKey!)));
+    if (drop.size) for (let i = rows.length - 1; i >= 0; i--) if (drop.has(i)) rows.splice(i, 1);
   }
   // one existence check per 500 (not one findUnique per push every minute) and one insert statement
   return createJobsDeduped(rows);
@@ -760,14 +833,26 @@ export async function schedulePromotionPushes(now: Date, merchantId?: string) {
 
 async function runPromotionPush(merchantId: string, p: Record<string, unknown>) {
   const promo = await db.promotion.findFirst({ where: { id: String(p.promotionId ?? ""), merchantId } });
-  if (!promo) throw new Error("العرض لم يعد موجودًا");
+  // deleted since it was queued (its pending jobs are deleted with it since round 34; this is the running-job race): over
+  if (!promo) return;
   const x = promoPushes(promo).find((y) => y.which === p.which && y.at.toISOString() === p.at);
-  if (promo.status !== "active" || !x) return; // edited / paused since: the new time gets its own job
+  if (!x) return; // edited since: the new time gets its own job
+  const at = new Date(String(p.at ?? ""));
+  // a paused promotion or a paused card waits for its re-activation up to 48 h after the push time, then ends «لم تُرسل»;
+  // a test card or a deleted card ends it at once, visibly, instead of a silent «تم» (round 34, L13 / M12)
+  if (promo.status !== "active") {
+    if (canStillWait(at)) throw new Postpone(BLOCK_RETRY_MS, "العرض موقوف: ينتظر إعادة تفعيله");
+    throw new Skip("لم تُرسل: العرض موقوف");
+  }
   const m = await db.merchant.findUniqueOrThrow({ where: { id: merchantId }, select: { companyName: true, name: true } });
   const card = promo.cardId ? await db.card.findUnique({ where: { id: promo.cardId }, select: { id: true, name: true, status: true } }) : null;
   // a promotion tied to a card that was deleted since must not fall back to the whole customer base
-  if (promo.cardId && !card) return;
-  if (card && card.status !== "active") return;
+  if (promo.cardId && !card) throw new Skip(skipMessage("card_gone"));
+  if (card && card.status !== "active") {
+    const block = card.status === "paused" ? "card_paused" : "card_test";
+    if (waitOrSkip(block, at) === "wait") throw new Postpone(BLOCK_RETRY_MS, WAITING_PAUSED);
+    throw new Skip(skipMessage(block));
+  }
   const rows = await audienceRows(merchantId, [], "push", card?.id);
   // per-recipient jobs: a retry of this job (or a crash mid-way) never re-sends to customers already queued
   await enqueuePushFanOut({
@@ -822,7 +907,7 @@ export type ScheduledItem = {
   kind: string; // push_send | promotion_push | automation | scheduled_push
   label: string;
   detail: string;
-  status: string; // pending | running | waiting | done | failed | cancelled | scheduled | sent
+  status: string; // pending | running | waiting | done | failed | cancelled | skipped | scheduled | sending | sent
   dueAt: string | null;
   doneAt: string | null;
   error: string;
@@ -839,8 +924,8 @@ export async function listScheduled(merchantId: string, o: { take?: number } = {
 
     const [pending, finished, pushes] = await Promise.all([
       db.scheduledJob.findMany({ where: { merchantId, status: { in: ["pending", "running"] } }, orderBy: { runAt: "asc" }, take }),
-      db.scheduledJob.findMany({ where: { merchantId, status: { in: ["done", "failed", "cancelled"] }, doneAt: { gte: recent } }, orderBy: { doneAt: "desc" }, take: 10 }),
-      db.pushMessage.findMany({ where: { merchantId, OR: [{ status: { in: ["scheduled", "sending"] } }, { status: "sent", scheduledAt: { not: null, gte: recent } }] }, orderBy: { scheduledAt: "asc" }, take }),
+      db.scheduledJob.findMany({ where: { merchantId, status: { in: FINISHED_JOB }, doneAt: { gte: recent } }, orderBy: { doneAt: "desc" }, take: 10 }),
+      db.pushMessage.findMany({ where: { merchantId, OR: [{ status: { in: ["scheduled", "sending"] } }, { status: { in: ["sent", "skipped"] }, scheduledAt: { not: null, gte: recent } }] }, orderBy: { scheduledAt: "asc" }, take }),
     ]);
     for (const j of [...pending, ...finished]) {
       const p = parse(j.payload);
@@ -854,7 +939,7 @@ export async function listScheduled(merchantId: string, o: { take?: number } = {
     for (const p of pushes)
       items.push({
         id: p.id, type: "push", kind: "scheduled_push", label: KIND_LABEL.scheduled_push, detail: p.message.slice(0, 80),
-        status: p.status, dueAt: p.scheduledAt?.toISOString() ?? null, doneAt: p.status === "sent" ? (p.scheduledAt?.toISOString() ?? null) : null, error: "", attempts: 0,
+        status: p.status, dueAt: p.scheduledAt?.toISOString() ?? null, doneAt: p.status === "sent" || p.status === "skipped" ? (p.scheduledAt?.toISOString() ?? null) : null, error: p.status === "skipped" ? SKIPPED_HINT : "", attempts: 0,
       });
   }
   const open = (s: string) => ["pending", "running", "waiting", "scheduled", "sending"].includes(s);

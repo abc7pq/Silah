@@ -456,7 +456,7 @@ model ScheduledJob {
   runAt      DateTime
   payload    String    @default("{}")
   dedupeKey  String?   @unique
-  status     String    @default("pending") // pending | running | done | failed | cancelled
+  status     String    @default("pending") // pending | running | done | failed | cancelled | skipped («لم تُرسل», round 34)
   attempts   Int       @default(0)
   lastError  String    @default("")
   createdAt  DateTime  @default(now())

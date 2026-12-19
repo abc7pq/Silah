@@ -15,6 +15,7 @@ import { notifyOwner } from "@/lib/notifyOwner";
 import { jsonObject } from "@/lib/jsonObject";
 import { storedPhone } from "@/lib/phone";
 import { cleanBusinessType } from "@/config/cardTypes";
+import { pendingPromotionJobsOf } from "@/lib/scheduler";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
 
@@ -32,7 +33,8 @@ export async function promotionStatus(fd: FormData) {
   const m = await requireMerchant();
   const p = await db.promotion.findFirst({ where: { id: str(fd, "id"), merchantId: m.id } });
   if (!p) return;
-  if (str(fd, "op") === "delete") await db.promotion.delete({ where: { id: p.id } });
+  // deleting takes the promotion's pending push jobs with it (round 34, L12)
+  if (str(fd, "op") === "delete") await db.$transaction([db.promotion.delete({ where: { id: p.id } }), db.scheduledJob.deleteMany({ where: pendingPromotionJobsOf(m.id, [p.id]) })]);
   else await db.promotion.update({ where: { id: p.id }, data: { status: p.status === "active" ? "paused" : "active" } });
   revalidatePath("/dashboard/cards/promotions");
 }

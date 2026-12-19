@@ -23,6 +23,7 @@ import { CONSENT_KIND_LABEL, CONSENT_SOURCE_LABEL, listConsents } from "@/lib/co
 import { customerFootprint } from "./data";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { referralCfg } from "@/components/customer/lib";
+import { SKIPPED_HINT } from "@/lib/sendGuard";
 
 const KIND: Record<string, string> = {
   issue: "تثبيت البطاقة",
@@ -356,7 +357,7 @@ export default async function Customer({
                     <td className="en" dir="ltr" style={{ textAlign: "right" }}>{dt(p.createdAt)}</td>
                     <td className="max-w-[360px] whitespace-normal">{p.message}</td>
                     <td>{allCards.find((k) => k.id === p.cardId)?.name ?? "—"}</td>
-                    <td>{p.status === "scheduled" ? <span className="bd bd-am">مجدول {p.scheduledAt ? dt(p.scheduledAt) : ""}</span> : <span className="bd bd-ok">أُرسل</span>}</td>
+                    <td>{p.status === "scheduled" || p.status === "sending" ? <span className="bd bd-am">مجدول {p.scheduledAt ? dt(p.scheduledAt) : ""}</span> : p.status === "skipped" ? <span className="bd bd-gr" title={SKIPPED_HINT}>لم تُرسل</span> : <span className="bd bd-ok">أُرسل</span>}</td>
                   </tr>
                 ))}
               </tbody>
