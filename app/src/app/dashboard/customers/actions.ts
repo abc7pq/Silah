@@ -100,9 +100,16 @@ export async function addCustomerAction(input: { name: string; phone: string; em
   if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: "البريد الإلكتروني غير صحيح" };
   if (input.birthday && !normBirthday(input.birthday)) return { error: BIRTHDAY_ERROR };
   if (await db.customer.findUnique({ where: { merchantId_phone: { merchantId: m.id, phone } } })) return { error: "يوجد عميل بنفس رقم الجوال" };
-  const c = await db.customer.create({
-    data: { merchantId: m.id, name, phone, email, birthday: normBirthday(input.birthday ?? ""), gender: normGender(input.gender ?? ""), marketing: !!input.marketing, utm: "dashboard|manual|", device: "" },
-  });
+  let c;
+  try {
+    c = await db.customer.create({
+      data: { merchantId: m.id, name, phone, email, birthday: normBirthday(input.birthday ?? ""), gender: normGender(input.gender ?? ""), marketing: !!input.marketing, utm: "dashboard|manual|", device: "" },
+    });
+  } catch (e) {
+    // a double click: the other submit saved the same phone a moment ago (merchantId_phone is unique; review 2026-12-19, M8)
+    if (isUniqueViolation(e)) return { error: "يوجد عميل بنفس رقم الجوال" };
+    throw e;
+  }
   if (input.marketing) await recordConsents(m.id, c.id, [{ kind: "marketing", granted: true }], "dashboard");
   let warning = "";
   let activate = "";
@@ -347,7 +354,9 @@ export async function sendCustomerPush(input: { customerId: string; cardId: stri
   const p = await db.pushMessage.create({
     data: { merchantId: m.id, cardId: cc.cardId, audience: `customer:${c.id}`, message, recipients: 1, status: when ? "scheduled" : "sent", scheduledAt: when },
   });
-  await logSend({ merchantId: m.id, channel: "push", customerCardId: cc.id, to: `${c.name} · ${cc.code}`, subject: when ? `مجدول ${when.toISOString()}` : cc.card.name, body: message, source: `push:${p.id}` });
+  // a scheduled message is sent (and logged) only by the scheduler at its time (sendDueScheduledPushes). Logging it here
+  // delivered it at once as well, so the customer got it twice (review 2026-12-19, H1)
+  if (!when) await logSend({ merchantId: m.id, channel: "push", customerCardId: cc.id, to: `${c.name} · ${cc.code}`, subject: cc.card.name, body: message, source: `push:${p.id}` });
   revalidatePath(`/dashboard/customers/${c.id}`);
   return { ok: true, scheduled: !!when };
 }
@@ -380,10 +389,16 @@ export async function updateCustomer(fd: FormData) {
   for (const [k, v] of fd.entries()) if (k.startsWith("x_")) extra[k.slice(2)] = String(v).slice(0, 200);
   const g = String(fd.get("gender") ?? "");
   const marketing = fd.get("marketing") === "on";
-  await db.customer.update({
-    where: { id },
-    data: { name, phone, email, birthday: normBirthday(bdRaw), gender: ["m", "f"].includes(g) ? g : "", marketing, extra: JSON.stringify(extra) },
-  });
+  try {
+    await db.customer.update({
+      where: { id },
+      data: { name, phone, email, birthday: normBirthday(bdRaw), gender: ["m", "f"].includes(g) ? g : "", marketing, extra: JSON.stringify(extra) },
+    });
+  } catch (e) {
+    // the same phone saved on another customer at the same moment (review 2026-12-19, M8)
+    if (isUniqueViolation(e)) fail("يوجد عميل آخر بنفس رقم الجوال");
+    throw e;
+  }
   if (marketing !== c.marketing) await recordConsents(m.id, id, [{ kind: "marketing", granted: marketing }], "dashboard");
   // the name is printed on the wallet pass: refresh the passes of this customer that are in a wallet
   if (name !== c.name) for (const cc of await db.customerCard.findMany({ where: { customerId: id }, select: { id: true } })) syncWallets(cc.id, { reason: "customer renamed" });

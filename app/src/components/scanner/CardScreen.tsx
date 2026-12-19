@@ -211,7 +211,8 @@ export function CardScreen({
 }) {
   const sp = card.spec;
   const block = card.block;
-  const mayEarn = perms.includes("earn");
+  // using a coupon hands out the reward: it needs «صرف المكافآت» like the server (review 2026-12-19, M4)
+  const mayEarn = perms.includes(card.type === "coupon" ? "redeem" : "earn");
   const mayRedeem = perms.includes("redeem");
   const canAdd = mayEarn && (!block || block.allow.includes("add"));
   const canRedeem = mayRedeem && !!sp.redeem && (!block || block.allow.includes("redeem"));
@@ -264,7 +265,7 @@ export function CardScreen({
 
   // explicit, never-silent reasons the current action cannot run
   let reason = "";
-  const denied = mode === "add" ? (mayEarn ? null : "earn") : mayRedeem ? null : "redeem";
+  const denied = mode === "add" ? (mayEarn ? null : card.type === "coupon" ? "redeem" : "earn") : mayRedeem ? null : "redeem";
   if (denied) reason = deniedMessage(denied);
   else if (block && !(mode === "add" ? canAdd : canRedeem)) reason = block.title;
   else if (mode === "add" && card.daily) reason = card.daily.title;

@@ -20,7 +20,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ passType: strin
   }
   if (notModifiedSince(auth.walletUpdatedAt, req.headers.get("if-modified-since"))) return new NextResponse(null, { status: 304 });
   const cc = await db.customerCard.findUnique({ where: { id: auth.id }, include: { card: { include: { merchant: true } }, customer: true } });
-  if (!cc) return new NextResponse(null, { status: 404 });
+  // a card / account deleted between Prisma's include queries comes back as null: not found (review 2026-12-19, L13)
+  if (!cc || !cc.card?.merchant || !cc.customer) return new NextResponse(null, { status: 404 });
   const locations = await passLocationRows(cc.card.merchantId);
   try {
     const { buffer, lastModified } = await buildPkpass(cc, locations, await origin());

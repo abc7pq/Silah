@@ -51,6 +51,8 @@ export async function POST(req: Request) {
   if (!cc0) return fail("البطاقة غير موجودة", 404);
   const cfg = configFromRow(cc0.card);
   const perms = scannerPerms(s);
+  // the kiosk is a customer-facing tablet: no undo there, as its permissions promise (review 2026-12-19, L6)
+  if (s.kiosk) return NextResponse.json({ ok: false, denied: "kiosk", error: "التراجع غير متاح في الكشك. اطلب من الموظف." }, { status: 403 });
   const view = async (c: NonNullable<typeof cc0>) => viewFor(perms)(describe(c, await loadStampLife(c, cfg), await dailyBlock(c, cfg)));
   // undo needs the permission of the original action: a redeem / renewal needs «صرف المكافآت», everything else «إضافة»
   const need = tx.kind === "redeem" || tx.kind === "adjust" ? "redeem" : "earn";

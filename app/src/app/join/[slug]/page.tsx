@@ -18,7 +18,11 @@ import { DEFAULT_OG_IMAGE, usableLogo } from "@/lib/ogImage";
 const TEST_LIMIT = 10;
 
 // one query per request: generateMetadata, generateViewport and the page all call load() for the same slug
-const load = cache(async (slug: string) => db.card.findUnique({ where: { slug }, include: { merchant: true, _count: { select: { customerCards: true } } } }));
+// a card / account deleted between Prisma's include queries comes back as null: not found (review 2026-12-19, L13)
+const load = cache(async (slug: string) => {
+  const c = await db.card.findUnique({ where: { slug }, include: { merchant: true, _count: { select: { customerCards: true } } } });
+  return c && c.merchant ? c : null;
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = await load((await params).slug);

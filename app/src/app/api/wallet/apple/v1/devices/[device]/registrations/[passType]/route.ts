@@ -14,7 +14,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ device: string;
   const cfg = appleConfig();
   if (!cfg || passType !== cfg.passTypeId) return new NextResponse(null, { status: 404 });
   const since = Number(new URL(req.url).searchParams.get("passesUpdatedSince") || 0) || 0;
-  const regs = await db.appleDeviceRegistration.findMany({ where: { deviceLibraryId: device, passTypeId: passType }, include: { customerCard: { select: { code: true, walletUpdatedAt: true } } } });
+  // a card / account deleted between Prisma's include queries comes back as null: not found (review 2026-12-19, L13)
+  const regs = (await db.appleDeviceRegistration.findMany({ where: { deviceLibraryId: device, passTypeId: passType }, include: { customerCard: { select: { code: true, walletUpdatedAt: true } } } })).filter((r) => !!r.customerCard);
   // passes of deleted cards this device still holds (round 17C): reported once as updated so the phone fetches the void
   const voided = (await db.voidedPass.findMany({ where: { passTypeId: passType, devices: { contains: JSON.stringify(device) } }, select: { serial: true, voidedAt: true, devices: true } })).filter((v) =>
     voidedDevices(v.devices).some((x) => x.d === device),

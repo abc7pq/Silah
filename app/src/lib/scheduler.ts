@@ -28,7 +28,7 @@
 //    parked node, so steps after it can repeat after a crash. Run one scheduler per database (SCHEDULER_DISABLED=1 on
 //    side builds).
 import { db } from "./db";
-import { configFromRow, stampLife, STAMP_EARN_KINDS } from "./cardModel";
+import { configFromRow, parseRiyadhLocal, stampLife, STAMP_EARN_KINDS } from "./cardModel";
 import { appleConfig, googleConfig } from "./wallet/env";
 import { queueWalletSync } from "./wallet/sync";
 import { VOIDED_PASS_KEEP_DAYS } from "./wallet/webservice";
@@ -681,7 +681,8 @@ function promoPushes(p: { id: string; config: string; startsAt: Date | null; end
   const out: { which: "start" | "end"; at: Date; text: string }[] = [];
   for (const [which, v, fallback] of [["start", cfg.pushStart, p.startsAt], ["end", cfg.pushEnd, p.endsAt]] as const) {
     if (!v?.active || !String(v.text ?? "").trim()) continue;
-    const at = v.at ? new Date(v.at) : fallback;
+    // the push time is typed on the Riyadh clock ("2026-12-20T09:00"), not the server's
+    const at = v.at ? parseRiyadhLocal(v.at) : fallback;
     if (!at || isNaN(+at)) continue;
     out.push({ which, at, text: String(v.text).trim() });
   }

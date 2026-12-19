@@ -221,7 +221,9 @@ export const DAY_SEND_HOUR = 10;
  */
 export function ruleDueAt(at: Date, c: Pick<RuleConfig, "unit" | "amount">, dir: Direction = "after"): Date {
   const off = offsetMs(c);
-  if (c.unit !== "days" || off === 0) return new Date(dir === "before" ? at.getTime() - off : at.getTime() + off);
+  // 0 days «after» = at once; 0 days «before» = on the day at DAY_SEND_HOUR, like every other day-based «before»
+  // (a birthday greeting at 10:00, not at midnight; review 2026-12-19, M3)
+  if (c.unit !== "days" || (off === 0 && dir !== "before")) return new Date(dir === "before" ? at.getTime() - off : at.getTime() + off);
   const n = Math.max(0, Math.round(Number(c.amount) || 0));
   const p = riyadhParts(at);
   return riyadhTime(p.y, p.m, p.d + (dir === "before" ? -n : n), DAY_SEND_HOUR);
@@ -284,7 +286,10 @@ export function dueRules(rules: EvalRule[], events: PushEvent[], now: Date, opts
       const at = ev.at.getTime();
       const due = ruleDueAt(ev.at, rule.config, dir).getTime();
       if (due > t || due <= t - lookback) continue;
-      if (dir === "before" && at < t) continue; // the moment already passed — too late for a "before" message
+      // the moment already passed: too late for a "before" message. A 0 "before" («فورًا», e.g. on the birthday itself)
+      // is due at the moment or on its day, so it still goes out that day (review 2026-12-19, M3: it never went out)
+      const sameDay = !(Number(rule.config.amount) > 0);
+      if (dir === "before" && (sameDay ? at + DAY <= t : at < t)) continue;
       const key = `${rule.id}|${ev.customerCardId}`;
       const prev = best.get(key);
       if (!prev || prev.dueAt.getTime() < due) best.set(key, { rule, event: ev, dueAt: new Date(due) });

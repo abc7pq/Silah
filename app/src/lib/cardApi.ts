@@ -1,4 +1,4 @@
-import type { CardConfig, FormField } from "./cardModel";
+import { parseRiyadhLocal, type CardConfig, type FormField } from "./cardModel";
 import { CARD_TYPES } from "@/config/cardTypes";
 
 const MAX_UPLOAD = 450_000;
@@ -271,9 +271,6 @@ export function serializePromotion(b: Record<string, unknown>) {
   };
   // only what a promotion really does: its start and end pushes (round 17 removed the image, custom fields and limits)
   const cfg: PromotionConfig = { pushStart: push(b.pushStart), pushEnd: push(b.pushEnd) };
-  const d = (v: unknown) => {
-    const x = new Date(String(v ?? ""));
-    return Number.isNaN(x.getTime()) ? null : x;
-  };
-  return { name: s(b.name, 80), description: s(b.description, 300), startsAt: d(b.startsAt), endsAt: d(b.endsAt), config: cfg };
+  // dates and push times are typed on the Riyadh clock
+  return { name: s(b.name, 80), description: s(b.description, 300), startsAt: parseRiyadhLocal(b.startsAt), endsAt: parseRiyadhLocal(b.endsAt), config: cfg };
 }

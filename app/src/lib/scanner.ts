@@ -411,7 +411,9 @@ export function describe(cc: Row, life?: StampLifeInfo | null, daily?: DailyBloc
 export type ScanCard = ReturnType<typeof describe>;
 
 export async function findById(merchantId: string, id: string) {
-  return db.customerCard.findFirst({ where: { id, card: { merchantId } }, include });
+  const cc = await db.customerCard.findFirst({ where: { id, card: { merchantId } }, include });
+  // a card / account deleted between Prisma's include queries comes back as null: not found (review 2026-12-19, L13)
+  return cc && cc.card && cc.customer ? cc : null;
 }
 
 /* ---------- atomic balance writes (optimistic concurrency on CustomerCard.version) ---------- */

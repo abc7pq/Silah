@@ -152,6 +152,9 @@ export async function POST(req: Request) {
       const cc = await findById(s.merchant.id, String(b.id ?? ""));
       if (!cc) return { done: NextResponse.json({ ok: false, error: "البطاقة غير موجودة" }, { status: 404 }) };
       const cfg = configFromRow(cc.card);
+      // using a coupon is sent as «add» but hands out the reward: it needs «صرف المكافآت», as the permission's hint says
+      // (review 2026-12-19, M4). The kiosk has «earn» only, so it cannot use coupons either
+      if (cfg.type === "coupon" && !perms.includes("redeem")) return { done: NextResponse.json({ ok: false, denied: "redeem", error: deniedMessage("redeem") }, { status: 403 }) };
       // a card that is not active yet (test mode) accepts every action; its transactions are marked test and kept out of stats
       const test = isTestMode(cc.card.status);
 

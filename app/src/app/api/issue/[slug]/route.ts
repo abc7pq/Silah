@@ -231,9 +231,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   // ---- create the card ----
   // self-join: a gift balance / membership is granted only when the merchant turned it on (settings.selfJoinValue)
   const init = initialState(cfg, new Date(), { selfJoin: true });
-  const bonus = utmBonus(cfg, u.source ?? "");
+  const bonus = utmBonus(cfg, String(u.source ?? ""));
   let expiresAt = init.expiresAt;
-  if (bonus?.expiryDays) expiresAt = new Date(Date.now() + bonus.expiryDays * 864e5);
+  // a campaign link's own validity never grants a membership the merchant did not give to self-joins: that membership
+  // stays «بانتظار التفعيل» until staff renew it (review 2026-12-19, M1)
+  const notGranted = cfg.type === "membership" && !cfg.settings.selfJoinValue;
+  if (bonus?.expiryDays && !notGranted) expiresAt = new Date(Date.now() + bonus.expiryDays * 864e5);
   let st = { stamps: init.stamps ?? 0, points: init.points ?? 0, rewardsAvailable: 0, rewardsRedeemed: 0 };
   const welcome = bonus?.stamps ? bonusUpdate(cfg, st, bonus.stamps) : null;
   if (welcome) st = { ...st, ...welcome };

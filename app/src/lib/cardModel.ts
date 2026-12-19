@@ -628,6 +628,19 @@ export function endOfRiyadhDay(ymd: string): Date {
   return Number.isNaN(d.getTime()) ? new Date(ymd) : d;
 }
 
+/**
+ * A time the merchant typed on the Riyadh clock ("2026-12-20", "2026-12-20T09:00", "2026-12-20T23:59:59") as the
+ * instant. `new Date()` reads a string without a zone as the server's time (UTC), which put a promotion's start at
+ * 03:00 Riyadh and its 09:00 push at 12:00 (review 2026-12-19, L4). A string with its own zone (Z / ±hh:mm) is kept.
+ */
+export function parseRiyadhLocal(v: unknown): Date | null {
+  const raw = String(v ?? "").trim();
+  if (!raw) return null;
+  const s = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00+03:00` : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(raw) ? `${raw}+03:00` : raw;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /** Full date in the card's date format (default DD/MM/YYYY). "—" for empty / invalid input. */
 export function fmtDate(d: Date | string | null | undefined, o?: FmtSource): string {
   if (!d) return "—";

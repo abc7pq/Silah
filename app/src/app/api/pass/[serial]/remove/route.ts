@@ -13,7 +13,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ serial: string
   if (!cc) return NextResponse.json({ error: "البطاقة غير موجودة" }, { status: 404 });
   if (cc.status === "removed") return NextResponse.json({ ok: true, status: "removed" });
   await db.pushSubscription.deleteMany({ where: { customerCardId: cc.id } });
-  await db.customerCard.update({ where: { id: cc.id }, data: { status: "removed", pushOptIn: false } });
+  await db.customerCard.update({ where: { id: cc.id }, data: { status: "removed", pushOptIn: false, version: { increment: 1 } } });
   // push the voided pass to the phones first, then forget the devices (deleting them first meant the iPhone was never
   // told and kept a live-looking pass)
   await walletSync(cc.id, { reason: "removed" }).catch(() => null);

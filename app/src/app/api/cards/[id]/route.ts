@@ -16,9 +16,13 @@ async function own(id: string) {
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const o = await own((await ctx.params).id);
   if (!o) return NextResponse.json({ error: "not found" }, { status: 404 });
+  const b = await jsonBody(req);
+  // like POST: an empty / non-object body is a client bug, never a request to reset the card to «بطاقة جديدة» (review
+  // 2026-12-19, L3)
+  if (!Object.keys(b).length) return NextResponse.json({ error: "أرسل إعدادات البطاقة" }, { status: 400 });
   let cfg: ReturnType<typeof serializeConfig>;
   try {
-    cfg = serializeConfig(await jsonBody(req));
+    cfg = serializeConfig(b);
   } catch (e) {
     if (e instanceof CardInputError) return NextResponse.json({ error: e.message }, { status: 400 });
     throw e;

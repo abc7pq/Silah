@@ -13,7 +13,8 @@ www.silah.win {
 	redir https://silah.win{uri} permanent
 }
 
-# the bare IP keeps answering over plain http (no certificate is possible for an IP here)
+# the bare IP over plain http (no certificate is possible for an IP here) sends visitors to the real site instead of
+# serving the app unencrypted (review 2026-12-19, L15; only bots used it)
 http://167.235.253.163 {
-	reverse_proxy 127.0.0.1:3000
+	redir https://silah.win{uri} permanent
 }

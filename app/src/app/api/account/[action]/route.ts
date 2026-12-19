@@ -6,6 +6,7 @@ import { COOKIE_SECURE, currentMerchant, purposeKey, refreshMerchantSession, ver
 import { hit } from "@/lib/rateLimit";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
+import { latinDigits } from "@/lib/digits";
 import { checkSmsCode, isSaudiMobile, sendSmsCode, smsConfigured } from "@/lib/sms";
 import { rememberDevice, sealTotpSecret, smsUsable } from "@/lib/twoFactor";
 import { makeBackupCodes, seal, unseal } from "@/lib/twoFactorCore";
@@ -34,6 +35,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const b = await jsonBody(req);
   const passwordOk = async () => !!b.password && hit(`acct-pw:${m.id}`, 10, 15 * 60e3).ok && (await verifyPassword(String(b.password).slice(0, 200), m.passwordHash));
 
+  // an Arabic keypad types «١٢٣٤٥٦»: codes are read in Latin digits, as at sign-in (review 2026-12-19, M9)
+  const code = latinDigits(String(b.code ?? "")).replace(/\s+/g, "");
   switch (action) {
     case "phone-send": {
       if (!smsConfigured()) return err("رسائل التحقق غير مفعّلة بعد.", 503);
@@ -45,7 +48,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     }
     case "phone-confirm": {
       if (!hit(`phone-try:${m.id}`, 10, 15 * 60e3).ok) return err("محاولات كثيرة. انتظر 15 دقيقة.", 429);
-      if (!(await checkSmsCode(m.phone, String(b.code ?? "")))) return err("الرمز غير صحيح أو انتهت صلاحيته.", 400, "code");
+      if (!(await checkSmsCode(m.phone, code))) return err("الرمز غير صحيح أو انتهت صلاحيته.", 400, "code");
       // only the number the code went to: a phone changed in between stays unconfirmed
       await db.merchant.updateMany({ where: { id: m.id, phone: m.phone }, data: { phoneVerifiedAt: new Date() } });
       return NextResponse.json({ ok: true });
@@ -66,7 +69,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       const raw = unseal(setupKey(), (await cookies()).get(SETUP_COOKIE)?.value ?? "");
       const setup = raw ? (JSON.parse(raw) as { id: string; secret: string; exp: number }) : null;
       if (!setup || setup.id !== m.id || setup.exp < Date.now()) return err("انتهت مهلة الإعداد. ابدأ من جديد.", 400);
-      const step = verifyTotp(setup.secret, String(b.code ?? ""));
+      const step = verifyTotp(setup.secret, code);
       if (step === null) return err("الرمز غير صحيح. تأكد من ضبط الوقت في جوالك وأدخل الرمز الحالي.", 400, "code");
       const { codes, stored } = makeBackupCodes();
       const u = await db.merchant.update({

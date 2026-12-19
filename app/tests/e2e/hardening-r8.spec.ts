@@ -137,8 +137,10 @@ test("a null / primitive body is a 400, never a 500; an empty object does not cr
     const r = await page.request.post(path, { data: "null", headers: json });
     expect(r.status(), path).toBeLessThan(500);
   }
-  // PUT with a primitive body keeps the card (coerced to an empty config) rather than crashing
-  expect((await page.request.put(`/api/cards/${c.id}`, { data: "7", headers: json })).status()).toBe(200);
+  // PUT with a primitive / empty body is refused and keeps the card. Until round 27 it answered 200 and reset the card
+  // to «بطاقة جديدة» (coerced to an empty config; review 2026-12-19, L3)
+  for (const body of ["7", "null", "{}"]) expect((await page.request.put(`/api/cards/${c.id}`, { data: body, headers: json })).status(), `PUT ${body}`).toBe(400);
+  expect((await db.card.findUniqueOrThrow({ where: { id: c.id } })).name).toBe("بطاقة");
 });
 
 test("a cross-site POST is refused by the proxy (403) while same-origin and no-Origin requests pass", async ({ page, baseURL }) => {

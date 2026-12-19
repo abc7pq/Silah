@@ -132,7 +132,8 @@ export type PassLoad = PassRow & { card: PassRow["card"] & { merchantId: string 
 /** Load everything a pass needs by serial (null when unknown). */
 export async function loadPassRow(serial: string) {
   const cc = await db.customerCard.findUnique({ where: { code: serial }, include: { card: { include: { merchant: true } }, customer: true } });
-  if (!cc) return null;
+  // a card / account deleted between Prisma's include queries comes back as null: not found (review 2026-12-19, L13)
+  if (!cc || !cc.card?.merchant || !cc.customer) return null;
   const locations: LocationRow[] = await passLocationRows(cc.card.merchantId);
   return { cc, locations };
 }
