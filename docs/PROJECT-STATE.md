@@ -1,7 +1,10 @@
 # Silah: project state and knowledge base
 
-Last updated: **2026-12-14** (round 24: Prisma 7.10.1 deployed; round 23: a lighter home page; round 22: sign-up, dashboard and design rules; round 21: a shorter landing page; support@silah.win is the public address). Where we stopped and what is left: `CLAUDE.md` §10 › «Resume here». One page that lets a new session (or person) pick up Silah without asking the owner
-again. Keep it current: when infrastructure, a decision, or an open finding changes, edit this file in the same PR.
+Last updated: **2026-12-19 (evening)**. Rounds 26–32 deployed that day (round 32 = cc098ae). Two flow reviews written and
+fixed: review 1 (`REVIEW-2026-12-19-FLOWS.md`, all 26 fixed in rounds 27–30) and review 2 (`REVIEW-2026-12-19B-FLOWS.md`, 64
+findings; fix plan v2 `PLAN-2026-12-REVIEW2-FIXES.md` approved; rounds 31–32 live, 33–38 next). Where we stopped and
+what is left: `CLAUDE.md` §10 › «Resume here». One page that lets a new session (or person) pick up Silah without asking the
+owner again. Keep it current: when infrastructure, a decision, or an open finding changes, edit this file in the same PR.
 
 > The repository is **public**. This file names where secrets live, never their values.
 
@@ -240,3 +243,25 @@ opens print dialog at once.
   home → «API keys & auth tokens». SendGrid calls restricted keys "Custom Access". New secrets are shown once: the owner
   pastes them straight into `deploy/set-sendgrid-key.sh` / `deploy/set-twilio-keys.sh`.
 - Phone screenshots from the QA pass are on the PC in `Desktop\Silah\qa-2026-12-07\mobile\` (untracked; don't commit).
+
+
+### Added 2026-12-19 (rounds 26–32, two reviews)
+
+- **Reviews as workflows.** Review 2 ran as a multi-agent workflow: 8 finders (one per flow), a verifier per finder that
+  tried to refute each finding, and a completeness critic over the files nobody read; 71 findings → 1 refuted → 64 after
+  dedup. The fix plan was then critiqued by 4 independent critics (product, engineering, fix correctness, gaps) and a
+  verifier (116 claims: 91 held, 23 opinion, 2 refuted) before the owner approved v2. Every implementation round since 31
+  had an adversarial review of the diff (3 lenses + verifier) in parallel with the server run; each time it found a real
+  problem before deploy (a broken existing test, a stuck-builder edge case, a customer lock-out after a deleted program).
+- **Showcase protection.** `npm run showcase:check` (read-only) prints: one owner of the demo cards, `trial = false`,
+  `paidUntil = null`, not suspended, 8 demo cards active, `demo-coupon` by duration, 0 `@silah.test`. The admin
+  «تفعيل الآن» button can no longer give a no-end account an end date (round 31, L27).
+- **Time-bound item closed.** `demo-coupon` carried a fixed expiry 2026-12-31 (template, landing samples and the live
+  row): from 1 January every «جرّبها» coupon would have been born expired. Fixed in code (round 31) and in production
+  through /admin impersonation (owner signed in, Claude in Chrome changed the card to «مدة» 365).
+- **Decisions of the day** (CLAUDE.md §10 lists them): test cards lock the type; refuse undo of a referral-paid visit;
+  suspended merchants send nothing and (round 37) stop new joins; refuse a stamp-count decrease; M1 refuse for
+  merchant-made profiles / fresh self-join for join-made ones; join limits 40 per card / 100 per hour; rules fire once per
+  lap (M9); scheduled messages on a paused card wait 48 h then show «لم تُرسل».
+- **Gotchas** are in CLAUDE.md §9 (server-only modules in Playwright, dispose before reading a body, stale
+  `.next/dev/types`, sed-derived scripts, the scanner timing flake, the phone-only default join form).

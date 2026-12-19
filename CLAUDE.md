@@ -92,7 +92,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   - `journalctl -u silah --since -1h | grep -ci warn`;
   - `curl https://silah.win/api/health` gives `{"ok":true,…}`; `systemctl is-active silah-watch.timer`.
 
-## 5. Current state (2026-12-14)
+## 5. Current state (2026-12-19)
 
 - PC = GitHub = VPS on `main` (cc098ae after round 32, deployed 2026-12-19; later docs-only commits need no deploy). Check `git log -1` on each.
 - Public contact: `support@silah.win` is the only address that receives mail (Cloudflare Email Routing → the Silah
@@ -279,6 +279,16 @@ On the server (full; procedure in `app/docs/DEPLOY.md` › "Running the test sui
 - How rounds 16–17 were tested without touching the live checkout: `cp -a /opt/silah/repo /opt/silah/<name>`, apply
   the PC's `git diff HEAD --binary` there with `sudo -u silah git apply`, then run the unit + e2e script **detached on
   the server** (`nohup bash /tmp/run.sh > /tmp/results.log 2>&1 < /dev/null &`) and read the log; delete the copy after.
+- **Per-round server procedure (rounds 26–32):** on the PC `git add -N <new files>`; `git diff HEAD --binary -- app >
+  rNN.patch`; `git reset <new files>`. On the server (detached, `nohup bash /tmp/rNN-run.sh > /tmp/rNN.log 2>&1 < /dev/null &`):
+  `cp -a /opt/silah/repo /opt/silah/rNN`, `git apply` the patch as user silah, `npm run test:unit`, throw-away wallet keys
+  (`npx tsx scripts/wallet-dev-keys.ts > /tmp/wallet-dev.env`), `next dev -p 3101` with `NEXT_DIST_DIR=.next-review
+  SCHEDULER_DISABLED=1 SCHEDULER_MANUAL_TICKS=1` and every secret blanked (`TELEGRAM_* RESEND_API_KEY SENDGRID_API_KEY
+  TWILIO_*` = empty), Playwright `--project=desktop` with `E2E_CHANNEL=chromium E2E_BASE_URL=http://127.0.0.1:3101`
+  (focused specs, then the full suite), kill the :3101 pid, count `@silah.test` merchants (must be 0), `npm run
+  showcase:check`, delete the copy and the /tmp files. Poll the log for «=== END» from the PC in a background Bash.
+  Before the server run, an adversarial review of the diff (Workflow: 3 reviewers + 1 verifier) is cheap and has paid
+  for itself every time.
 - Wallets: `npm run wallet:selftest` (46 checks) and `npm run wallet:preflight -- --live`.
 - Google Wallet saves (read-only): `npm run wallet:google-status` on the server shows, per card, Google's `hasUsers`,
   the save callbacks received and each class's review status.
@@ -317,57 +327,77 @@ After a deploy, check:
 - In the owner's Chrome an extension (probably AdGuard) hides the `/admin/login` 6-digit code box (`display:none`,
   not from our CSS), so sign-in fails with «البيانات غير صحيحة». Sign in from an incognito window, or pause the
   extension on silah.win (2026-12-14).
+- Playwright specs cannot import `server-only` modules (scheduler, weekly, outbox): the import crashes the whole run
+  before any test. Run such code in a child process with `npx tsx --conditions=react-server` (`tests/e2e/tick-merchant.ts`,
+  `tests/e2e/visits-probe.ts`) and parse its stdout.
+- Read an `APIResponse` body before `dispose()` of its request context, or `json()` throws «Response has been disposed».
+- Deleting a route leaves a stale `app/.next/dev/types/validator.ts` that breaks `tsc`: `rm -rf app/.next/dev/types`.
+- Server test scripts derived with `sed` from an older one went wrong twice on 2026-12-19 (an old patch path, the wrong
+  spec list). Write the spec list and the copy name explicitly and `grep` them before starting the run.
+- `scanner-counter.spec.ts` «continuous scan» has a timing assertion (< 5500 ms) that flakes under load in a focused
+  phase; it passed in every full run. Re-run before suspecting a change.
+- Production data changes (e.g. a showcase card setting) go through /admin «فتح لوحة التاجر كأنك هو» with the owner
+  signed in; Claude in Chrome then works in a new tab of the same Chrome profile (the admin cookie is shared). Computer
+  use sees browsers read-only (screenshots only): use it just to look at what the owner opened.
+- The default join form has only a phone field: a `name` in an API join body is ignored (the profile name becomes
+  «عميل»); tests that need a name set it in the database.
+- `serializeConfig()` returns row-shaped fields (`design` is a JSON string): read numbers through `configFromRow()`.
+- `.next/dev/types` aside, the PC dev server on :3000 may be running; never start a second one with Bash.
 
 ## 10. Where we left off (rewrite at the end of every session)
 
-Last session: **2026-12-19**. PC = GitHub = VPS on cc098ae (rounds 27–32, deployed; plus a docs commit). Every finding of the first 2026-12-19 flow review is fixed and live; of review 2, rounds 31–32 are live and rounds 33–38 are planned in `docs/PLAN-2026-12-REVIEW2-FIXES.md`. Nothing uncommitted except the local `qa-2026-12-07/` folder
-(never committed on purpose). Production: 1 merchant (the showcase), 3 customer cards, 0 `@silah.test` merchants.
-The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PATCH fix) is in `docs/PROJECT-STATE.md`
-§4 and the round reports.
+Last session: **2026-12-19 (evening)**. PC = GitHub = VPS on **cc098ae** (round 32) + docs commit 3db87f9. Nothing
+uncommitted except the local `qa-2026-12-07/` folder (never committed on purpose). Production: 1 merchant (the
+showcase, `trial = false`, `paidUntil = null`), 3 customer cards, 8 `demo-*` cards active, `demo-coupon` now expires
+by **duration** (changed 2026-12-19 through /admin impersonation), 0 `@silah.test` merchants. `npm run showcase:check`
+(read-only) prints exactly these invariants: run it after every round's tests and after every deploy.
 
 **Resume here (a new session starts with this block)**
-- Plan v2 approved («اعتمد», all nine defaults). Round 31 deployed 2026-12-19 (80ae3c6). Round 32 deployed 2026-12-19 (cc098ae; 3 adversarial
-  reviewers + verifier, server e2e green). **Next: round 33 (rules fire once: H1, L19, M9, M10, L18)** on the owner's «ابدأ». The `demo-coupon` data change is already done
-  in production. Next rounds: 32 (first café week) … 38 (deploy script), per `docs/PLAN-2026-12-REVIEW2-FIXES.md`. Every round up to 32 is deployed; next is round 33 of plan v2 (owner's «ابدأ»); the
-  working tree is clean except `qa-2026-12-07/` (never committed).
-- 2026-12-14 at a glance: rounds 21, 22 (+ phone, location, walkthrough follow-ups), 23 and 24 deployed; the
-  walkthrough test merchant deleted through `/admin`; the showcase merchant's e-mail confirmed by hand; round 11 leftovers
-  re-checked (most gone); the owner's `/admin` sign-in problem traced to a browser extension (§9); the «1» badge on
-  الاشتراكات was a stale count (0 requests in the database; a reload clears it).
-- The owner's way of working: one item at a time, easiest first («وحدة وحدة… في الاسهل»), each as a plan file in
-  `docs/` → approval → build → server tests → «ارفع» (commit + push) / «انشر» (deploy). Reports in `docs/rounds/`.
-- What is left, all small or waiting on the owner (details further down in this section):
-  1. Done 2026-12-18: account e-mail moved to Resend (test e-mail delivered to support@). Still to see: a real sign-up
-     confirmation through Resend (item 2 covers it).
-  2. A live e-mail confirmation test: the owner signs up at silah.win/signup with support@silah.win; Claude checks
-     and deletes it on their yes.
-  3. A real Google Wallet save from an Android phone (owner has none yet), then `npm run wallet:google-status`.
-  4. Launch gaps the owner decides on: legal identity, WhatsApp number, bank/invoice process (the uptime alert is round
-     25; an outside check for a whole-server outage is still the owner's call).
-  5. Google Maps for the location picker (waiting on Google Cloud billing via CNTXT).
-  6. Engineering, not started: a separate development database (the PC and tests use production today). The small
-     round 11 items are done: round 26, deployed 2026-12-19 (41a2171, «اعتمد» → «ارفع و انشر»), report
-     `docs/rounds/CHANGES-ROUND26.md`. Then (owner: «صلحها ودور على تفاصيل في الوورك فلو عندنا اخطاء»): the
-     `/app/[serial]` 500 fixed and deployed (498133f) and a full flow review written to
-     `docs/REVIEW-2026-12-19-FLOWS.md` (H1 = a scheduled one-customer push is sent twice). Next: the owner picks
-     which findings to fix (suggested order at the end of that file). The owner said «ابدأ الجولة السريعة»: **round 27**
-     built, server-tested (unit 12/12, e2e 110 + fixes) and **deployed 2026-12-19** (9950ba2, «ارفع وانشر»), with the
-     new Caddyfile on the server (raw IP → 301 to https://silah.win). Report `docs/rounds/CHANGES-ROUND27.md`. Then M5 (owner:
-     «ايه اكيد» = stop a suspended merchant's sends): **round 28** built, server-tested (e2e 112/0/2) and **deployed
-     2026-12-19** (6393bbc, «ارفع وانشر»), report `docs/rounds/CHANGES-ROUND28.md`. Then (owner: «نبدا بالصغيرة»): **round 29** = L1, L9, L11, L12, L14, L16, built, server-tested and
-     **deployed 2026-12-19** (a0de61d, «ارفع وانشر»), report `docs/rounds/CHANGES-ROUND29.md`. Then (owner: «ابدأ» → plan `docs/PLAN-2026-12-REVIEW-LARGER.md` → «اعتمد»): **round 30** = the larger group (L5, L2, L8, M2, L7,
-     M6, M7), built, server-tested (e2e 124/0/2) and **deployed 2026-12-19** (0d894e2, «ارفع وانشر»), report
-     `docs/rounds/CHANGES-ROUND30.md`. With it, every finding of the 2026-12-19 review is fixed. Then (owner: «دور على
-     تفاصيل في الوورك فلو عندنا اخطاء فيها عشان نصلحها بعد», ultracode): **a second review**,
-     `docs/REVIEW-2026-12-19B-FLOWS.md`, 64 findings (1 high, 21 medium, 42 low), nothing fixed yet; **M8 is
-     time-bound (demo coupon expires 2026-12-31)**; the owner asked «evaluate and critique the plan… improve» → 4 critics + a verifier (116
-     claims, 91 held, 2 refuted) → **plan v2 `docs/PLAN-2026-12-REVIEW2-FIXES.md`**, rounds 31–38, **waiting for «اعتمد»**.
-  7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
-- **Round 25 (2026-12-18, owner: «خلنا نسوي 1 و2»): watchdog + PC backup catch-up, deployed** (9e2e9c0, «ارفع وانشر»);
-  `silah-watch.timer` installed and quiet; PC task runs at log on + every 3 h. Report
-  `docs/rounds/CHANGES-ROUND25.md`. The owner also asked to move account e-mail to Resend (another session).
-- Deploy output since round 24 shows a Prisma "update available" box during `migrate deploy`: harmless (7.10.1 is
-  pinned on purpose; upgrade only as its own round).
+- **Where we are:** every round up to **32** is built, reviewed, server-tested and deployed. The first 2026-12-19 flow
+  review (`docs/REVIEW-2026-12-19-FLOWS.md`, 26 findings) is fully fixed (rounds 27–30). The second review
+  (`docs/REVIEW-2026-12-19B-FLOWS.md`, 64 findings) has its fix plan **v2 approved** with all nine defaults
+  (`docs/PLAN-2026-12-REVIEW2-FIXES.md`): rounds 31 and 32 are live; **next is round 33 «القواعد تطلق مرة وحدة»**
+  (H1, L19, M9, M10, L18), then 34 (send-time guards), 35 (wallet state; needs the owner's iPhone after deploy), 36
+  (scanner + kiosk), 37 (admin + account), 38 (deploy script, server only, owner present), then the after-launch list.
+  Each round's items, tests and owner steps are in that plan file §3. The owner said «نبي نبدأ» round 33 right after
+  this save.
+- **Round 33 design, already decided in the plan:** stateless. `buildEvents` compares the RFM segment before the last
+  visit (visits − 1, previous visit) with the current one and emits the segment event only on a change; the scheduler
+  loads visit-kind transactions (not only stamp/redeem/points); RFM per customer (sum of cards), one event per customer
+  (L19); M9: fix `prev` (previous stamp row's balance, only when the counter wrapped) so «بلوغ عدد من الأختام» fires once
+  per lap; M10: ordinals anchored on the card totals (rewards used = total − k; rewards reached = available + redeemed),
+  `prev = value − 1`; L18: birthday preset text. A NEW unit file `tests/unit/pushRules.test.ts` (buildEvents has none
+  today) + one e2e tick through `tests/e2e/tick-merchant.ts`. No migration. Reject «store the last segment in extra».
+- **How a round runs now (do the same for 33):** read the code → build → `tsc`, `eslint`, the unit file on the PC →
+  **an adversarial review of the diff with a Workflow (3 lenses: correctness vs the plan, regressions/tests, project
+  rules/privacy/copy + 1 verifier)** in parallel with the server run → fix what it confirms → server run again (unit,
+  focused specs, full e2e, `showcase:check`) → report `docs/rounds/CHANGES-ROUND<n>.md` → update this file and
+  `docs/PROJECT-STATE.md` → ask «ارفع وانشر». Rounds 31 and 32 each had the review catch a real problem (a broken
+  existing test; the M1 lock-out of customers whose program was deleted), so keep it. Procedure details in §8.
+- **Owner decisions taken 2026-12-19 (do not reopen):** test cards lock the card type (R30 M2); undoing a first visit
+  that paid referral rewards is refused (R30 L7); a suspended merchant sends nothing (R28 M5); the nine plan-v2
+  defaults (R31/R32: refuse a stamp-count decrease; M1 refuse for merchant-made profiles, a join-made profile with no
+  card left is a fresh self-join; join limits 40 / 100; suspended merchant stops new joins (R37); audit log keeps id +
+  masked e-mail (R37); 30-day voided-pass disclosure sentence (R35); M9 once per lap; M12 waits 48 h then «لم تُرسل»).
+- **The owner's words:** «ابدأ» = start the next round; «اعتمد» = plan approved; «ارفع» = commit + push; «انشر» =
+  deploy; «ارفع وانشر» = both; «علمني اذا خلص كل شي وتأكد ان مافيه شي معلق واذا فيه صلحه» = keep going without asking,
+  fix what fails, report at the end; «ابدأ الجولة السريعة» = the quick group of a review. They review a plan file before
+  a build, correct it, then approve. Ultracode was on in this session: substantive work (reviews, plan critiques, diff
+  reviews) ran as Workflows with adversarial verification; plain implementation stays with the main session.
+- **2026-12-19 in order:** round 26 (41a2171) → card-page 404 fix + review 1 (498133f) → round 27 quick fixes (9950ba2)
+  → round 28 suspended-merchant sends (6393bbc) → round 29 small items (a0de61d) → round 30 larger group (0d894e2) →
+  review 2 (8 finders + 8 verifiers + critic, 136 files) → plan v2 after a 4-critic panel (116 claims, 91 held) →
+  round 31 before-1-January + showcase protection (80ae3c6; the owner signed in to /admin and Claude changed
+  `demo-coupon` in the browser) → round 32 first café week (cc098ae).
+- **Still waiting on the owner (unchanged):** a live sign-up e-mail confirmation test through Resend (owner signs up
+  with support@silah.win; Claude checks, then deletes on their yes); a real Google Wallet save from an Android phone
+  (then `npm run wallet:google-status`); launch gaps (legal identity, WhatsApp number, bank/invoice process, an
+  outside uptime check); Google Maps billing via CNTXT; a separate development database (engineering, not started);
+  HSTS preload; TikTok tutorial ideas (their notes). **Calendar:** soft-launch merchants must be activated from /admin
+  before day 14 of their trial (14 + 3 grace days); 2027-02-11 delete `SENDGRID_API_KEY`; 2028-01-06 Apple pass
+  certificate (round 38 adds a 60-day watchdog alert).
+- The older history below (2026-12-13 and 2026-12-14) is kept for reference; `docs/PROJECT-STATE.md` §4 has the
+  timeline table with one row per round.
 
 **What happened on 2026-12-13, in order**
 1. **Twilio:** Verify service «صلة» created in the owner's main account "My first Twilio account" (Arabic-first naming,
