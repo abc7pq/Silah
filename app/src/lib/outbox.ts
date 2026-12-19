@@ -63,6 +63,22 @@ export const maskRecipient = (to: string | undefined) => (to && to.trim().length
  * `attempt` (a retried push_send job passes 2, 3): the wallet pass gets the message on the first attempt only — a retry
  * after a Web Push failure must not queue a second pass update carrying the same text.
  */
+/** How long a scheduled message waits for its wallet pass update before the job goes on. */
+export const WALLET_WAIT_MS = 15_000;
+/** Resolves when `p` settles or after `ms`, whichever is first (`p` keeps running). Never rejects. */
+export function waitAtMost(p: Promise<unknown>, ms: number): Promise<void> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p.then(
+      () => undefined,
+      () => undefined,
+    ),
+    new Promise<void>((r) => {
+      t = setTimeout(r, ms);
+    }),
+  ]).finally(() => clearTimeout(t));
+}
+
 export async function deliverPush(p: { merchantId?: string; customerCardId?: string; serial?: string; title?: string; body: string; url?: string; source?: string; attempt?: number }): Promise<{ status: PushStatus; result?: WebPushResult }> {
   try {
     if (p.source?.startsWith("push:")) {
@@ -78,8 +94,10 @@ export async function deliverPush(p: { merchantId?: string; customerCardId?: str
     if (!t) return { status: "logged" };
     if (t.cc.status !== "removed" && (p.attempt ?? 1) <= 1) {
       // a scheduler job (attempt given) waits for the wallet update, so the job is not "done" before the message reached
-      // the pass (review 2026-12-12); a direct call stays fire-and-forget
-      if (p.attempt !== undefined) await queueWalletSync(ccId, { message: p.body, reason: "push" });
+      // the pass (review 2026-12-12), but at most WALLET_WAIT_MS: behind a long queue (a design edit on a card with
+      // thousands of passes) one message held every scheduled job for minutes (review 2026-12-19, L8). The update
+      // stays queued and finishes on its own. A direct call stays fire-and-forget
+      if (p.attempt !== undefined) await waitAtMost(queueWalletSync(ccId, { message: p.body, reason: "push" }), WALLET_WAIT_MS);
       else syncWallets(ccId, { message: p.body, reason: "push" });
     }
     if (t.cc.status === "removed" || !t.cc.pushOptIn) return { status: "no_subscription" };

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { currentScanner } from "@/lib/auth";
+import { KIOSK_CARD_TYPES } from "@/config/cardTypes";
 import { applyScan, configFromRow, fmtNum, type CardConfig, type CardState, type ScanInput } from "@/lib/cardModel";
 import {
   balanceOf,
@@ -43,6 +44,7 @@ import { arCount } from "@/components/dashboard/plural";
 // a refused operation (rule, limit, balance) is 422 with the Arabic reason, so monitoring can tell it from success
 // (QA 2026-12-08); the scanner shows data.error for any status below 500, and its offline queue retries only 409 busy
 const fail = (error: string, field?: string) => NextResponse.json({ ok: false, error, field }, { status: 422 });
+const KIOSK_UNSUPPORTED = "هذه البطاقة لا تُسجَّل من الكشك. اطلب من الموظف.";
 /** The kiosk never redeems (a walk-up customer must not spend someone else's reward). */
 const KIOSK_NO_REDEEM = "الصرف غير متاح في الكشك. اطلب من الموظف إتمام الصرف.";
 
@@ -162,6 +164,10 @@ export async function POST(req: Request) {
       if (block && !block.allow.includes(action)) return { done: fail(`${block.title} — ${block.hint}`) };
 
       const req2 = requirements(cfg);
+      // the kiosk records only what its screen offers: one stamp / visit on a stamp, multipass or membership card with
+      // nothing to type. The screen hid the rest, the server did not check (review 2026-12-19, L5)
+      if (kiosk && (!KIOSK_CARD_TYPES.includes(cfg.type) || req2.purchaseRequired || req2.commentRequired))
+        return { done: NextResponse.json({ ok: false, denied: "kiosk", error: KIOSK_UNSUPPORTED }, { status: 403 }) };
       if (action === "add" && req2.commentRequired && !comment) return { done: fail("التعليق مطلوب لهذه البطاقة", "comment") };
       if (action === "add" && req2.purchaseRequired && purchase <= 0) return { done: fail("أدخل مبلغ الشراء (مطلوب لهذه البطاقة)", "purchase") };
       // "one visit a day" uses the business day in Riyadh (not the server's local midnight)

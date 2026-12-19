@@ -113,7 +113,12 @@ test("L16: a code redeemed on an account with no end date keeps it without an en
     await page.goto("/dashboard/settings");
     await page.locator("#act-code").fill(body);
     await page.getByTestId("code-send").click();
-    await expect(page.getByText("بلا تاريخ انتهاء").first()).toBeVisible();
+    // the success line itself (the settings page already says «بلا تاريخ انتهاء» for such an account: waiting for those
+    // words alone passed before the code was redeemed, and the cleanup then deleted it mid-redeem)
+    const ok = page.getByTestId("code-form").getByRole("status");
+    await expect(ok).toContainText("تم تفعيل اشتراكك");
+    await expect(ok).toContainText("بلا تاريخ انتهاء");
+    expect((await db.activationCode.findUniqueOrThrow({ where: { codeHash: codeHash(body) } })).usedBy).toBe(m.id);
     const after = await db.merchant.findUniqueOrThrow({ where: { id: m.id } });
     expect([after.trial, after.paidUntil]).toEqual([false, null]);
   } finally {

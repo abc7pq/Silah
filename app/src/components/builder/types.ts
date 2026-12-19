@@ -17,4 +17,6 @@ export type Ctx = {
   origin: string;
   brand: string;
   locations: LocationLite[];
+  /** a card was issued from it: the type step shows the other types disabled */
+  typeLocked?: boolean;
 };

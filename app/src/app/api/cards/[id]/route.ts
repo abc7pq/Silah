@@ -13,6 +13,8 @@ async function own(id: string) {
   return card ? { m, card } : null;
 }
 
+const TYPE_LOCKED = "لا يمكن تغيير نوع البطاقة بعد إصدار أول بطاقة منها. أنشئ بطاقة جديدة بالنوع الآخر.";
+
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const o = await own((await ctx.params).id);
   if (!o) return NextResponse.json({ error: "not found" }, { status: 404 });
@@ -27,6 +29,10 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     if (e instanceof CardInputError) return NextResponse.json({ error: e.message }, { status: 400 });
     throw e;
   }
+  // the type is fixed once a card was issued from it (test cards count): the balances and every pass in a wallet were
+  // made for this type (review 2026-12-19, M2; owner: test cards count too)
+  if (cfg.type !== o.card.type && (await db.customerCard.count({ where: { cardId: o.card.id } })) > 0)
+    return NextResponse.json({ error: TYPE_LOCKED, code: "type_locked" }, { status: 409 });
   // plan gates: on plans without custom_fields / referral the saved field names / referral settings are kept as they were
   const { data, dropped } = gateCardConfig(o.m, cfg, o.card);
   const card = await db.card.update({ where: { id: o.card.id }, data });

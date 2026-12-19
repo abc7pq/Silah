@@ -36,9 +36,11 @@ export async function POST(req: Request, ctx: Ctx) {
     if (isUniqueViolation(e)) return new NextResponse(null, { status: 200 });
     throw e;
   }
-  // the first registration is the proof that the pass is in Apple Wallet
+  // the first registration is the proof that the pass is in Apple Wallet. A card the customer removed stays removed: a
+  // pass coming back on another device (iCloud sync, an iPad) is not the customer asking for it again; they restore it
+  // themselves from the phone that held it (review 2026-12-19, M6; Google keeps "removed" the same way)
   if (cc.installedVia !== "apple") {
-    await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: "apple", installedAt: cc.installedAt ?? new Date(), status: "active" } });
+    await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: "apple", installedAt: cc.installedAt ?? new Date(), status: cc.status === "removed" ? "removed" : "active" } });
   }
   await walletLog(cc.id, "apple", "register", true, 201, `device ${device.slice(0, 8)}…`);
   return new NextResponse(null, { status: 201 });

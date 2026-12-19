@@ -57,6 +57,7 @@ export function CardBuilder({
   brand,
   initialStep,
   locations = [],
+  typeLocked = false,
 }: {
   initial: CardConfig;
   cardId: string | null;
@@ -65,6 +66,8 @@ export function CardBuilder({
   brand: string;
   initialStep?: BuilderStep;
   locations?: LocationLite[];
+  /** a card was issued from it: the type cannot change any more */
+  typeLocked?: boolean;
 }) {
   const [cfg, setCfg] = useState<CardConfig>(initial);
   const [step, setStep] = useState<BuilderStep>(initialStep && ORDER.includes(initialStep) ? initialStep : initialId ? "design" : "type");
@@ -293,7 +296,7 @@ export function CardBuilder({
   }
 
   function changeType(t: CardType) {
-    if (t === cfg.type) return;
+    if (t === cfg.type || typeLocked) return;
     const base = defaultConfig(t, cfg.name);
     upd({
       ...cfg,
@@ -316,6 +319,7 @@ export function CardBuilder({
     origin,
     brand,
     locations,
+    typeLocked,
   };
 
   const d = cfg.design;

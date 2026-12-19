@@ -8,6 +8,10 @@ export type CardType =
   | "multipass"
   | "gift";
 
+/** Card types the kiosk can record (one tap, nothing to type). The kiosk screen and the server use the same list
+ *  (review 2026-12-19, L5). */
+export const KIOSK_CARD_TYPES: readonly CardType[] = ["stamp", "multipass", "membership"];
+
 /** What the type does for the merchant: keeps customers coming back, brings new ones, or is paid up front. */
 export type CardGroup = "retention" | "acquisition" | "prepaid";
 

@@ -29,6 +29,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   return NextResponse.json({ status: o.card.status, ...(await testCounts(o.card.id)) });
 }
 
+const MOVE_REFUSED = "لا يمكن نقل البطاقة إلى هذه الحالة. البطاقة التجريبية تُفعَّل أولًا، والإيقاف المؤقت للبطاقة المفعّلة فقط.";
+/** Allowed status moves (same status = no change, allowed). */
+function canMove(from: string, to: string) {
+  if (from === to) return true;
+  if (to === "active") return from === "inactive" || from === "paused";
+  if (to === "paused") return from === "active";
+  return false; // never back to test mode
+}
+
 /**
  * body { status: "active" | "inactive" | "paused", wipeTest?: boolean }.
  * Activating with wipeTest deletes the card's test transactions and zeroes the balances of the customer cards that were
@@ -41,6 +50,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const b = await jsonBody(req);
   const status = b.status;
   if (!["active", "inactive", "paused"].includes(status)) return NextResponse.json({ error: "حالة غير صحيحة" }, { status: 400 });
+  // the only moves: test → active (first activation: confirmed e-mail, optional test wipe), active ⇄ paused. A direct
+  // request used to go test → paused → active and skip both first-activation checks (review 2026-12-19, L2)
+  if (!canMove(card.status, status)) return NextResponse.json({ error: MOVE_REFUSED, status: card.status }, { status: 400 });
   if (status === "active") {
     const cfg = configFromRow(card);
     // the pass falls back to the merchant's company name, so an empty card-level name is not a blocker
@@ -66,9 +78,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   // round 26: the fair-use count and the status change commit together under the merchant's "cards" lock, so two
   // activations at the same moment cannot both pass the count
   const r = await withMerchantLock(m.id, "cards", async (tx) => {
+    // read again under the lock: another request may have moved the card since it was read above
+    const now = await tx.card.findUnique({ where: { id: card.id }, select: { status: true } });
+    if (!now || now.status !== card.status) return { err: "تغيّرت حالة البطاقة للتو. حدّث الصفحة وأعد المحاولة.", code: 409 };
     if (status === "active") {
       const err = await canActivateCard(m, card.id, tx);
-      if (err) return { err };
+      if (err) return { err, code: 403 };
     }
     let wiped: { transactions: number; cards: number } | undefined;
     if (wipe) {
@@ -84,7 +99,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     await tx.card.update({ where: { id: card.id }, data: { status } });
     return { wiped };
   });
-  if ("err" in r) return NextResponse.json({ error: r.err }, { status: 403 });
+  if ("err" in r) return NextResponse.json({ error: r.err }, { status: r.code });
   // the zeroed balances must reach passes already in Apple/Google Wallet
   if (r.wiped) for (const id of testIds) syncWallets(id, { reason: "activation reset" });
   return NextResponse.json({ ok: true, status, ...(r.wiped ? { wiped: r.wiped } : {}) });

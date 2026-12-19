@@ -30,6 +30,7 @@ import {
 import { deniedMessage } from "@/lib/permissions";
 
 const fail = (error: string, status = 422) => NextResponse.json({ ok: false, error }, { status });
+const REFERRAL_PAID = "دُفعت على هذه الزيارة مكافأة إحالة، لذلك لا يمكن التراجع عنها. عدّل الرصيد يدويًا من ملف العميل في لوحة التحكم إن لزم.";
 const LATER = "لا يمكن التراجع: تمت عملية أخرى على هذه البطاقة بعدها. عدّل الرصيد من ملف العميل في لوحة التحكم إن لزم.";
 
 /**
@@ -62,6 +63,12 @@ export async function POST(req: Request) {
   if ((tx.managerId ?? null) !== (s.manager?.id ?? null)) return fail("لا يمكن التراجع عن عملية سجّلها موظف آخر");
   if (Date.now() > tx.createdAt.getTime() + UNDO_WINDOW_MS + UNDO_GRACE_MS)
     return fail("انتهت مهلة التراجع (دقيقتان). عدّل الرصيد من ملف العميل في لوحة التحكم إن لزم.");
+
+  // a first visit that paid the referral rewards (the newcomer's and the referrer's, requestIds referral:new / referral:by
+  // <newcomer card>) is not undone: undoing only the visit left both rewards in place, a free reward for the referrer
+  // (review 2026-12-19, L7; owner: refuse, the balance can be adjusted by hand)
+  if (await db.transaction.count({ where: { requestId: { in: [`referral:new:${tx.customerCardId}`, `referral:by:${tx.customerCardId}`] }, createdAt: { gte: tx.createdAt } } }))
+    return fail(REFERRAL_PAID, 409);
 
   const label = opLabel(cfg.type, tx.kind, tx.amount);
   // ONE guarded write (CustomerCard.version): the restore, the reverse row and the "undone" mark commit together, and

@@ -91,6 +91,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   // Otherwise typing a phone number must not open or change the profile behind it, on this card or on another card
   // of the same merchant (name, e-mail, birthday, custom fields, marketing consent): the link goes to the phone by SMS.
   const held = deviceSerials(req.headers.get("cookie"));
+  const joinKey = typeof b.joinKey === "string" && /^[A-Za-z0-9_-]{22,64}$/.test(b.joinKey) ? b.joinKey : "";
   const sameDevice = !!customer && (await db.customerCard.findMany({ where: { customerId: customer.id }, select: { code: true } })).some((c) => held.includes(c.code));
   // SMS pacing: one per 2 minutes and LINK_SMS_PER_DAY a day per phone (SMS cost / harassment once SMS is real)
   const smsWhere = (ms: number) => ({ merchantId: card.merchantId, channel: "sms", to: phone, source: "card-link", createdAt: { gt: new Date(Date.now() - ms) } });
@@ -120,6 +121,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       { status: 409 },
     );
   };
+  // a retry of a join whose answer never arrived (weak network): the card was issued and handed to this browser, but the
+  // answer, and with it the device cookie, was lost. The browser sends the same random join key again; the card issued
+  // under that key, for this phone, is answered as if for the first time (review 2026-12-19, M7). Only a card handed to
+  // this device carries the key (never one sent by SMS), so the key cannot open anyone else's card.
+  if (joinKey && customer) {
+    const prior = await db.transaction.findUnique({ where: { requestId: `join:${joinKey}` }, select: { customerCardId: true } });
+    const mine = prior ? await db.customerCard.findFirst({ where: { id: prior.customerCardId, cardId: card.id, customerId: customer.id } }) : null;
+    if (mine) {
+      const res = NextResponse.json({ id: mine.id, serial: mine.code, existing: false, retried: true, test: card.status !== "active", pushOptIn: mine.pushOptIn });
+      res.headers.append("set-cookie", deviceCookie(req.headers.get("cookie"), mine.code));
+      return res;
+    }
+  }
   if (customer) {
     const existing = await db.customerCard.findFirst({ where: { cardId: card.id, customerId: customer.id } });
     if (existing) {
@@ -298,9 +312,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     }
   }
   const startAmt = cfg.type === "reward" ? st.points : cfg.type === "gift" ? (init.balance ?? 0) : st.stamps;
-  await db.transaction.create({
-    data: { merchantId: card.merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: startAmt, balance: startAmt, device: "customer", note: "إصدار البطاقة", test: card.status !== "active" },
-  });
+  const issueRow = { merchantId: card.merchantId, customerCardId: cc.id, kind: "issue", isNew: true, amount: startAmt, balance: startAmt, device: "customer", note: "إصدار البطاقة", test: card.status !== "active" };
+  // the join key goes only on a card handed to this device (not one sent by SMS); a key seen before is not kept again
+  try {
+    await db.transaction.create({ data: { ...issueRow, requestId: joinKey && !viaSms ? `join:${joinKey}` : null } });
+  } catch (e) {
+    if ((e as { code?: string }).code !== "P2002") throw e;
+    await db.transaction.create({ data: issueRow });
+  }
 
   // referrer reward (trigger: card issue)
   // one guarded write on the referrer card with its Transaction row, once per newcomer, capped per referrer

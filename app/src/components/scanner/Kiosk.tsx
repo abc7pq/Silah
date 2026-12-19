@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Brand";
 import type { ScanCard } from "@/lib/scanner";
+import { KIOSK_CARD_TYPES } from "@/config/cardTypes";
 import { CameraView } from "./Camera";
 import { ChangeText, StampStrip, type ActionResult } from "./CardScreen";
 import { SIcon } from "./icons";
@@ -14,7 +15,7 @@ import { feedback, newRequestId, post, type KioskPrefs, type Prefs } from "./pre
 
 export type Program = { id: string; name: string; type: string; status: string };
 
-const AUTO_TYPES = ["stamp", "multipass", "membership"];
+const AUTO_TYPES: readonly string[] = KIOSK_CARD_TYPES;
 const TYPE_AR: Record<string, string> = {
   stamp: "الأختام",
   reward: "النقاط",

@@ -115,6 +115,28 @@ async function resizePhoto(file: File): Promise<string> {
   }
 }
 
+/** One random key per join attempt, kept in this tab until the join succeeds: when the answer is lost (weak network)
+ *  and «انضم» is pressed again, the server recognises the retry and answers the same card (review 2026-12-19, M7). */
+function joinKeyFor(slug: string): string {
+  const k = `silah-join:${slug}`;
+  try {
+    const kept = sessionStorage.getItem(k);
+    if (kept && /^[A-Za-z0-9_-]{22,64}$/.test(kept)) return kept;
+  } catch {}
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const key = Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join("");
+  try {
+    sessionStorage.setItem(k, key);
+  } catch {}
+  return key;
+}
+function forgetJoinKey(slug: string) {
+  try {
+    sessionStorage.removeItem(`silah-join:${slug}`);
+  } catch {}
+}
+
 export function JoinForm(p: JoinFormProps) {
   const router = useRouter();
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -192,13 +214,15 @@ export function JoinForm(p: JoinFormProps) {
       return;
     }
     setBusy(true);
+    const joinKey = joinKeyFor(p.slug);
     const r = await fetch(`/api/issue/${p.slug}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ fields: vals, dial, privacy: terms, marketing: p.marketing && mkt, utm: p.utm, ref: p.refCode, device: p.device }),
+      body: JSON.stringify({ fields: vals, dial, privacy: terms, marketing: p.marketing && mkt, utm: p.utm, ref: p.refCode, device: p.device, joinKey }),
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (r?.ok && j.serial) {
+      forgetJoinKey(p.slug);
       if (j.existing) {
         setFound({ serial: j.serial, restored: !!j.restored });
         setBusy(false);
