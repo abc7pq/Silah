@@ -111,3 +111,5 @@ moves when a newer row arrives. Custom-rule hints are per trigger: «مرة في
 
 - None before deploy. After deploy nothing to configure: the presets keep their settings. Worth a look in the
   dashboard: the RFM preset descriptions and the custom-rule hint under «بلوغ عدد معيّن من الأختام».
+
+**Deployed 2026-12-20** (0cd424f, together with round 34 e5ee072): live checks and `showcase:check` OK.

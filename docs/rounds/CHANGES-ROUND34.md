@@ -110,4 +110,4 @@ Apple-device ones.
 
 ## 4. Owner steps
 
-None. No migration, no env change. After the deploy, `npm run showcase:check` as after every round.
+None. **Deployed 2026-12-20** (e5ee072, with round 33 = 0cd424f): pages 200, /dashboard 307 → /login, cross-site POST 403, health ok, 0 journal warnings after the first ticks, `showcase:check` OK. No migration, no env change. After the deploy, `npm run showcase:check` as after every round.
