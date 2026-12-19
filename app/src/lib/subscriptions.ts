@@ -21,12 +21,14 @@ export const codeHash = (body: string) => createHash("sha256").update(`silah-cod
  * Put the merchant on `plan` as a subscriber. `months` are added to the time the merchant already has (the rest of the
  * trial or of the current subscription, so paying early loses nothing); `months` null = active with no end date.
  * The write is guarded on the values it read, so two activations at the same moment cannot lose one of them.
+ * `keepNoEnd`: an account already active with no end date stays so (a code redeemed on it must not give it an end).
  */
-export async function activate(merchantId: string, plan: PlanId, months: number | null, now = Date.now()) {
+export async function activate(merchantId: string, plan: PlanId, months: number | null, now = Date.now(), opts: { keepNoEnd?: boolean } = {}) {
   for (let i = 0; i < 4; i++) {
     const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true } });
     if (!m) throw new Error("التاجر غير موجود");
-    const paidUntil = months === null ? null : extendPaidUntil(m, months, now);
+    const noEnd = !m.trial && !m.paidUntil;
+    const paidUntil = months === null || (opts.keepNoEnd && noEnd) ? null : extendPaidUntil(m, months, now);
     const r = await db.merchant.updateMany({
       where: { id: merchantId, trial: m.trial, trialEndsAt: m.trialEndsAt, paidUntil: m.paidUntil },
       data: { plan, trial: false, paidUntil },
@@ -78,7 +80,8 @@ export async function redeemCode(merchantId: string, raw: string, now = new Date
   const code = await db.activationCode.findUniqueOrThrow({ where: { codeHash: hash } });
   try {
     const plan = PLAN.id; // codes made before round 20 named start / grow / business: all are the one plan now
-    const { paidUntil } = await activate(merchantId, plan, code.months, now.getTime());
+    // an account with no end date keeps it: the code used to turn it into «months from now» (review 2026-12-19, L16)
+    const { paidUntil } = await activate(merchantId, plan, code.months, now.getTime(), { keepNoEnd: true });
     await closeOpenRequests(merchantId, now);
     return { ok: true as const, plan: getPlan(plan), months: code.months, paidUntil, tail: code.tail };
   } catch (e) {

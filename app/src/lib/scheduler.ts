@@ -302,6 +302,11 @@ async function runDueJobs(mWhere: { merchantId?: string }, res: TickResult) {
         await db.scheduledJob.update({ where: { id: j.id }, data: { status: "done", doneAt: new Date(), lastError: "", runAt: j.runAt } });
         res.jobs.done++;
       } catch (e) {
+        if (e instanceof Postpone) {
+          // the account is stopped for now: the job waits, and this claim does not count as an attempt
+          await db.scheduledJob.update({ where: { id: j.id }, data: { status: "pending", attempts: j.attempts, runAt: new Date(Date.now() + e.ms), lastError: e.message } });
+          continue;
+        }
         const msg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
         if (attempts < MAX_ATTEMPTS) {
           await db.scheduledJob.update({ where: { id: j.id }, data: { status: "pending", runAt: new Date(Date.now() + BACKOFF_MS[attempts - 1]), lastError: msg } });
@@ -337,11 +342,27 @@ function parse(s: string): Record<string, unknown> {
 }
 
 /* ------------------------------------------------------------------ jobs */
+/** Thrown by runJob: the job is not run now and waits `ms` without using an attempt. */
+export class Postpone extends Error {
+  constructor(readonly ms: number, message: string) {
+    super(message);
+  }
+}
+/** How long a promotion push waits for a stopped account, and how late it may still go out (the promotion window). */
+const PROMO_WAIT_MS = 60 * 60e3;
+const PROMO_LATE_MS = 2 * DAY;
+
 async function runJob(kind: string, merchantId: string, p: Record<string, unknown>, attempt: number) {
   // trial / subscription over and the grace days passed (lib/access.ts), or suspended on /admin: queued sends are
   // dropped, not retried
   const acct = await db.merchant.findUnique({ where: { id: merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } });
-  if (acct && sendsStopped(acct)) return;
+  if (acct && sendsStopped(acct)) {
+    // a promotion push waits, like a scheduled message, while it is still near its time (review 2026-12-19, L9);
+    // everything else (rule sends, fan-out parts) is dropped
+    const at = Date.parse(String(p.at ?? ""));
+    if (kind === "promotion_push" && at > Date.now() - PROMO_LATE_MS) throw new Postpone(PROMO_WAIT_MS, "الحساب متوقف: ينتظر إعادة التفعيل");
+    return;
+  }
   switch (kind) {
     case "push_send":
       return runPushSend(merchantId, p, attempt);

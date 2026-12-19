@@ -10,7 +10,7 @@ export function RemovedState({ brand, slug, cardName }: { brand: string; slug: s
       </span>
       <h1 className="mt-5 text-[20px] font-bold">تمت إزالة البطاقة</h1>
       <p className="mt-2 text-[14px] leading-7 text-white/70">
-        أزلت بطاقة «<bdi>{cardName}</bdi>» من <bdi>{brand}</bdi>. رصيدك محفوظ، ويمكنك استعادة البطاقة بالتسجيل من جديد برقم جوالك نفسه.
+        أزلت بطاقة «<bdi>{cardName}</bdi>» من <bdi>{brand}</bdi>. رصيدك محفوظ، ويمكنك استعادة البطاقة من هذا الجوال بالتسجيل من جديد برقم جوالك نفسه.
       </p>
       <Link href={`/join/${slug}`} className="mt-6 w-full rounded-2xl bg-amber py-3.5 text-[15px] font-semibold text-navy">
         استعادة البطاقة

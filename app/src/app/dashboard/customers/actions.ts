@@ -55,6 +55,8 @@ async function issueCard(merchantId: string, customerId: string, cardId: string,
   const card = await db.card.findFirst({ where: { id: cardId, merchantId } });
   if (!card) return { ok: false, error: "البطاقة غير موجودة" };
   if (await db.customerCard.findFirst({ where: { cardId, customerId } })) return { ok: true, created: false };
+  // a paused card issues nothing (as on the join page); it is not a test card either (review 2026-12-19, L1)
+  if (card.status === "paused") return { ok: false, error: `«${card.name}» موقوفة مؤقتًا. أعد تفعيلها لإصدار بطاقات جديدة.` };
   const cfg = configFromRow(card);
   const init = initialState(cfg);
   let code = serialCode();

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { jsonBody } from "@/lib/http";
+import { isUniqueViolation } from "@/lib/scanner";
 import { authorizedPass, voidedDevices, voidedPassFor, walletLog } from "@/lib/wallet/webservice";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,14 @@ export async function POST(req: Request, ctx: Ctx) {
     if (existing.pushToken !== pushToken) await db.appleDeviceRegistration.update({ where: key, data: { pushToken } });
     return new NextResponse(null, { status: 200 });
   }
-  await db.appleDeviceRegistration.create({ data: { deviceLibraryId: device, pushToken, passTypeId: passType, customerCardId: cc.id } });
+  try {
+    await db.appleDeviceRegistration.create({ data: { deviceLibraryId: device, pushToken, passTypeId: passType, customerCardId: cc.id } });
+  } catch (e) {
+    // the same device registered a moment ago in a parallel request: already registered (200), not a 500 that Wallet
+    // keeps retrying (review 2026-12-19, L16)
+    if (isUniqueViolation(e)) return new NextResponse(null, { status: 200 });
+    throw e;
+  }
   // the first registration is the proof that the pass is in Apple Wallet
   if (cc.installedVia !== "apple") {
     await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: "apple", installedAt: cc.installedAt ?? new Date(), status: "active" } });

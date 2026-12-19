@@ -9,6 +9,7 @@ import { cardTypeInfo } from "@/config/cardTypes";
 import { arCount } from "@/components/dashboard/plural";
 import { hasFeature } from "./limits";
 import { ALL_PERMISSIONS, effectivePermissions, type PermissionKey } from "./permissions";
+import { guardSerial } from "./serialGuard";
 import type { ScannerUser } from "./auth";
 
 /* ---------- per-manager permissions (Business «صلاحيات مخصصة لكل موظف») ---------- */
@@ -585,10 +586,14 @@ export async function findReferrer(cardId: string, ref: unknown) {
   const rc = cleanRefCode(raw);
   const serial = !rc && /^[\d\s-]+$/.test(raw) && raw.replace(/\D/g, "").length === 12 ? normalizeSerial(raw) : null;
   if (!rc && !serial) return null;
-  return db.customerCard.findFirst({
-    where: { ...(rc ? { refCode: rc } : { code: serial! }), cardId, status: "active" },
-    include: { card: true, customer: { select: { name: true } } },
-  });
+  // a public lookup that answers with a first name: wrong guesses count against the address like any serial lookup
+  // (review 2026-12-19, L12)
+  return guardSerial(() =>
+    db.customerCard.findFirst({
+      where: { ...(rc ? { refCode: rc } : { code: serial! }), cardId, status: "active" },
+      include: { card: true, customer: { select: { name: true } } },
+    }),
+  );
 }
 
 /**

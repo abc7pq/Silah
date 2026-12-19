@@ -237,7 +237,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   // stays «بانتظار التفعيل» until staff renew it (review 2026-12-19, M1)
   const notGranted = cfg.type === "membership" && !cfg.settings.selfJoinValue;
   if (bonus?.expiryDays && !notGranted) expiresAt = new Date(Date.now() + bonus.expiryDays * 864e5);
-  let st = { stamps: init.stamps ?? 0, points: init.points ?? 0, rewardsAvailable: 0, rewardsRedeemed: 0 };
+  // a campaign link's own welcome stamps replace the card's welcome stamps instead of adding to them (review 2026-12-19, L16)
+  const linkOwnStamps = cfg.type === "stamp" && !!bonus?.own;
+  let st = { stamps: linkOwnStamps ? 0 : (init.stamps ?? 0), points: init.points ?? 0, rewardsAvailable: 0, rewardsRedeemed: 0 };
   const welcome = bonus?.stamps ? bonusUpdate(cfg, st, bonus.stamps) : null;
   if (welcome) st = { ...st, ...welcome };
   const ref = referralCfg(cfg);

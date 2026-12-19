@@ -226,7 +226,7 @@ export function termsLink(cfg: CardConfig) {
 }
 
 /** Welcome-bonus UTM links from the builder (settings.utmLinks), tolerant of field naming. */
-export function utmBonus(cfg: CardConfig, source: string): { stamps: number; expiryDays: number } | null {
+export function utmBonus(cfg: CardConfig, source: string): { stamps: number; expiryDays: number; own: boolean } | null {
   const s = cfg.settings as unknown as Loose;
   const links = Array.isArray(s.utmLinks) ? (s.utmLinks as Loose[]) : [];
   const src = source.trim().toLowerCase();
@@ -234,7 +234,10 @@ export function utmBonus(cfg: CardConfig, source: string): { stamps: number; exp
   const l = links.find((x) => String(x.source ?? x.name ?? "").trim().toLowerCase() === src);
   if (!l) return null;
   const n = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
-  return { stamps: n(l.stamps ?? l.welcomeStamps ?? l.bonus), expiryDays: n(l.expiryDays ?? l.expiry ?? l.days) };
+  const raw = l.stamps ?? l.welcomeStamps ?? l.bonus;
+  // own: the link sets its own welcome stamps (0 included) instead of «افتراضي البطاقة» (-1 / unset)
+  const own = raw !== undefined && raw !== null && raw !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+  return { stamps: n(raw), expiryDays: n(l.expiryDays ?? l.expiry ?? l.days), own };
 }
 
 /** Referral settings, tolerant of the builder adding a trigger ("issue" | "first_visit"). */

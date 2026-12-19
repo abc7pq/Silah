@@ -11,6 +11,16 @@ import { Modal } from "./Modal";
 import type { CardOpt } from "./CustomerTable";
 import { ACTION_FAILED, attempt } from "@/components/ui/States";
 
+/** A file saved by Excel as "CSV" on an Arabic Windows is Windows-1256, not UTF-8: read it as UTF-8 when it is valid
+ *  UTF-8, otherwise as Windows-1256, so the names are not garbled (review 2026-12-19, L16). */
+export function decodeCsv(buf: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder("windows-1256").decode(buf);
+  }
+}
+
 /* ---------- CSV parsing (RFC 4180-ish: quotes, escaped quotes, , ; or tab) ---------- */
 export function parseCsv(text: string): string[][] {
   const t = text.replace(/^﻿/, "");
@@ -66,7 +76,7 @@ function ImportModal({ open, onClose, cards }: { open: boolean; onClose: () => v
     setErr(""); setRes(null);
     if (!f) return;
     if (f.size > 2_000_000) return setErr("حجم الملف أكبر من 2 ميغابايت");
-    const rows = parseCsv(await f.text());
+    const rows = parseCsv(decodeCsv(await f.arrayBuffer()));
     if (rows.length < 2) return setErr("الملف فارغ أو لا يحتوي على صف عناوين وبيانات");
     setFile(f.name);
     setData(rows);

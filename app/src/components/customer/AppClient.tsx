@@ -526,7 +526,7 @@ export function RemoveCard({ serial }: { serial: string }) {
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="إزالة البطاقة؟" labelledBy="sh-remove" dark>
         <p className="text-[13.5px] leading-7 text-white/80">
-          ستُزال البطاقة من جوالك ولن تصلك إشعاراتها. يبقى رصيدك محفوظًا لدى النشاط التجاري، ويمكنك استعادة البطاقة لاحقًا بالتسجيل من جديد برقم جوالك نفسه.
+          ستُزال البطاقة من جوالك ولن تصلك إشعاراتها. يبقى رصيدك محفوظًا لدى النشاط التجاري، ويمكنك استعادة البطاقة لاحقًا من هذا الجوال بالتسجيل من جديد برقم جوالك نفسه.
         </p>
         {err && <p className="mt-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">{err}</p>}
         <button

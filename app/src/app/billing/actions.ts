@@ -51,8 +51,8 @@ export async function redeemActivationCode(code: string): Promise<RedeemResult> 
   if (!hit(`code-redeem:${m.id}`, 10, 60 * 60e3).ok) return { ok: false, error: "محاولات كثيرة. انتظر ساعة ثم أعد المحاولة، أو تواصل معنا." };
   const r = await redeemCode(m.id, String(code ?? ""));
   if (!r.ok) return r;
-  after(() => notifyOwner(`✅ تم تفعيل اشتراك بالرمز …${r.tail}\n${m.companyName || m.name} (${m.email})\n${requestSummary({ plan: r.plan.id, months: r.months })} · حتى ${fmtDateRiyadh(r.paidUntil)}`));
+  after(() => notifyOwner(`✅ تم تفعيل اشتراك بالرمز …${r.tail}\n${m.companyName || m.name} (${m.email})\n${requestSummary({ plan: r.plan.id, months: r.months })} · ${r.paidUntil ? `حتى ${fmtDateRiyadh(r.paidUntil)}` : "بلا تاريخ انتهاء"}`));
   revalidatePath("/dashboard", "layout");
   revalidatePath("/billing");
-  return { ok: true, message: `تم تفعيل اشتراكك في ${r.plan.name} حتى ${fmtDateRiyadh(r.paidUntil)}. شكرًا لك!` };
+  return { ok: true, message: `تم تفعيل اشتراكك في ${r.plan.name} ${r.paidUntil ? `حتى ${fmtDateRiyadh(r.paidUntil)}` : "بلا تاريخ انتهاء"}. شكرًا لك!` };
 }

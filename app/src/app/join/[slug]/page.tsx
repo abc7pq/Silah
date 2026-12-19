@@ -91,11 +91,16 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
     q.set("ref", referrerCode);
     redirect(`/join/${encodeURIComponent(card.slug)}?${q.toString()}`);
   }
+  // «التثبيت عبر رابط مشارك» off: /api/issue refuses a join through a customer's share link, so the page says so
+  // before the form instead of after it, and shows no «دعاك» (review 2026-12-19, L11)
+  const sharedOff = s.installViaLink === false && !!referrerCode;
+  if (!blocked && sharedOff) blocked = `الانضمام عبر رابط مشاركة من عميل غير متاح لهذه البطاقة. اطلب رابط الانضمام من ${brand} مباشرة.`;
   const utm = { source: one(sp.utm_source), medium: one(sp.utm_medium), campaign: one(sp.utm_campaign) };
   const bonus = utmBonus(cfg, utm.source);
   let welcome = cfg.type === "stamp" ? s.welcomeStamps : 0;
-  if (bonus?.stamps && cfg.type === "stamp") welcome += bonus.stamps;
-  if (referrer && ref.enabled && ref.onIssue && cfg.type === "stamp") welcome += ref.newcomer;
+  // a campaign link's own welcome stamps replace the card's (they were added on top; review 2026-12-19, L16)
+  if (bonus?.own && cfg.type === "stamp") welcome = bonus.stamps;
+  if (referrer && !sharedOff && ref.enabled && ref.onIssue && cfg.type === "stamp") welcome += ref.newcomer;
   // self-join grants a gift balance only when the merchant turned it on (cardModel initialState, settings.selfJoinValue)
   const preview = { ...EMPTY_STATE, stamps: welcome, balance: cfg.type === "gift" && s.selfJoinValue ? s.giftBalance : 0 };
 
@@ -141,7 +146,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
               {blocked}
             </div>
           )}
-          {referrer && (
+          {referrer && !sharedOff && (
             <div className="mb-4 rounded-xl bg-ok-soft px-3 py-2.5 text-[12.5px] leading-6 text-ok">
               دعاك {referrer.customer.name.split(" ")[0] || "صديقك"} للانضمام
               {ref.enabled && ref.newcomer > 0 && (cfg.type === "stamp" || cfg.type === "reward")

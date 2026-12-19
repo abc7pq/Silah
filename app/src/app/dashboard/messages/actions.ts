@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
-import { requireFeature } from "@/lib/limits";
+import { requireFeature, withMerchantLock } from "@/lib/limits";
 import { audienceRows, cleanRules } from "@/components/messages/audience";
 import { enqueuePushFanOut, enqueueRuleSends, tick } from "@/lib/scheduler";
 import { fixTanween } from "@/lib/cardModel";
@@ -31,6 +31,8 @@ const revalidateAll = () => {
 };
 
 /* ================================================================ Send push */
+/** The same «إرسال الآن» message within this window counts as a double click, not a second send. */
+const DUP_SEND_MS = 60_000;
 export async function sendPushAction(input: { cardId: string; audience: "all" | "segment"; rules: unknown; scheduledAt?: string; message: string }): Promise<ActionResult> {
   const m = await requireMerchant();
   const message = clean(input.message);
@@ -51,17 +53,15 @@ export async function sendPushAction(input: { cardId: string; audience: "all" | 
   }
   const rows = await audienceRows(m.id, rules, "push", card.id);
   if (rows.length === 0) return fail("لا يوجد عملاء مطابقون لهذا الجمهور، لذلك لم يُرسل شيء.");
-  const push = await db.pushMessage.create({
-    data: {
-      merchantId: m.id,
-      cardId: card.id,
-      audience: rules.length ? JSON.stringify({ type: "segment", rules }) : "all",
-      message,
-      recipients: rows.length,
-      status: when ? "scheduled" : "sent",
-      scheduledAt: when,
-    },
+  const audience = rules.length ? JSON.stringify({ type: "segment", rules }) : "all";
+  // a double click on «إرسال الآن»: the same message to the same audience within a minute is sent once. The check and
+  // the insert run under one lock per card, so two requests at the same moment cannot both pass (review 2026-12-19, L16)
+  const push = await withMerchantLock(m.id, `push-now:${card.id}`, async (tx) => {
+    if (!when && (await tx.pushMessage.findFirst({ where: { merchantId: m.id, cardId: card.id, audience, message, status: "sent", scheduledAt: null, createdAt: { gt: new Date(Date.now() - DUP_SEND_MS) } }, select: { id: true } })))
+      return null;
+    return tx.pushMessage.create({ data: { merchantId: m.id, cardId: card.id, audience, message, recipients: rows.length, status: when ? "scheduled" : "sent", scheduledAt: when } });
   });
+  if (!push) return ok("أُرسل هذا الإشعار قبل لحظات، فلم يُرسل مرة أخرى.");
   if (!when) {
     // every recipient gets a push_send job (dedupeKey push:<id>:<card>): nobody is cut off at a cap, a crash mid-way
     // resumes where it stopped, and the request returns at once. The first tick runs now for this merchant; the rest
