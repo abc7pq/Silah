@@ -42,4 +42,5 @@ M7. No database change.
     تاريخ انتهاء» and checks that the code was used by this account.
   - `round29.spec.ts` + `round30.spec.ts`: **12/12, twice**; dev log clean (only connections closed by the tests).
   - 0 `@silah.test` merchants left; this session's test files removed from the server.
-- Not deployed yet: waiting for «ارفع وانشر».
+- **Deployed 2026-12-19** (0d894e2, owner: «ارفع وانشر»). Live: `/`, `/login`, `/admin/login`, `/join/demo-stamp` 200;
+  `/dashboard` 307; cross-site POST 403; `/api/health` ok (scheduler running); 0 warnings or errors.
