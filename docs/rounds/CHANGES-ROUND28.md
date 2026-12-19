@@ -39,4 +39,5 @@ dashboard cannot send anything while suspended (no session).
 - Server (copy `/opt/silah/r28`, secrets blanked, deleted afterwards): unit **13/13 files**; round28 + lockout +
   hardening-r6d + wallet-lifecycle **17/17**; full desktop e2e **112 passed / 0 failed / 2 skipped**; 0 `@silah.test`
   merchants left. Dev-log errors were only aborted test connections and the e2e's own Apple log line.
-- Not deployed yet: waiting for «ارفع وانشر».
+- **Deployed 2026-12-19** (6393bbc, owner: «ارفع وانشر»). Live: `/`, `/login`, `/admin/login`, `/join/demo-stamp` 200;
+  `/dashboard` 307; cross-site POST 403; `/api/health` ok (scheduler running, ticking); 0 warnings or errors.
