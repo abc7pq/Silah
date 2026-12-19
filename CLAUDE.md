@@ -173,8 +173,13 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 - From round 11 (`CHANGES-ROUND11.md` §4): all closed or decided. Round 26 (2026-12-19) fixed the limit race, the
   global card-write lock and `WALLET_ADMIN_EMAILS`; the automation re-run risk went with the engine (17C); sign-up
   e-mail enumeration stays by decision; stateless logout is covered by «تسجيل الخروج من كل الأجهزة الأخرى».
-- Low, found in round 26: `/app/[serial]` answers 500 instead of 404 if the card is deleted while the page loads
-  (one-line fix recorded in `CHANGES-ROUND26.md` §3).
+- **Flow review 2026-12-19: `docs/REVIEW-2026-12-19-FLOWS.md`** (Arabic, for the owner): 1 high, 9 medium, 16 low
+  findings from the server logs and three code reviews (customer, merchant, scanner + scheduler), with a suggested
+  fix order. Nothing in it is fixed yet except the first item below; M5 (stop a suspended merchant's sends?) needs the
+  owner's decision.
+- Fixed on the PC, **not committed or deployed yet** (2026-12-19): `loadPass` / `findPass` treat a half-deleted row
+  as not found (`app/src/components/customer/server.ts`), so `/app/[serial]` answers 404 instead of 500 while a card
+  or account is being deleted. Server: unit 11/11, the customer e2e specs 39 passed / 2 skipped.
 - Google Maps for the location picker: waiting on Google Cloud billing through CNTXT (Saudi accounts can't add a card
   directly; request sent 2026-12-07). Details in `docs/PROJECT-STATE.md` §7.
 - Public contact e-mail is `support@silah.win` (2026-12-13, owner); no WhatsApp or phone yet. The landing «تواصل معنا»
@@ -326,8 +331,10 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
   5. Google Maps for the location picker (waiting on Google Cloud billing via CNTXT).
   6. Engineering, not started: a separate development database (the PC and tests use production today). The small
      round 11 items are done: round 26, deployed 2026-12-19 (41a2171, «اعتمد» → «ارفع و انشر»), report
-     `docs/rounds/CHANGES-ROUND26.md`. Two low leftovers recorded there (§3): `/app/[serial]` 500 on a card deleted
-     mid-load; a join and a dashboard add racing for the very last place on a card's «حد الإصدار».
+     `docs/rounds/CHANGES-ROUND26.md`. Then (owner: «صلحها ودور على تفاصيل في الوورك فلو عندنا اخطاء»): the
+     `/app/[serial]` 500 fixed on the PC (not committed yet) and a full flow review written to
+     `docs/REVIEW-2026-12-19-FLOWS.md` (H1 = a scheduled one-customer push is sent twice). Next: the owner picks
+     which findings to fix (suggested order at the end of that file).
   7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
 - **Round 25 (2026-12-18, owner: «خلنا نسوي 1 و2»): watchdog + PC backup catch-up, deployed** (9e2e9c0, «ارفع وانشر»);
   `silah-watch.timer` installed and quiet; PC task runs at log on + every 3 h. Report

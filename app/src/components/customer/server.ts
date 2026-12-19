@@ -4,9 +4,20 @@ import { normalizeSerial, safeDecode } from "@/lib/ids";
 import { guardSerial } from "@/lib/serialGuard";
 import { STAMP_EARN_KINDS, stampLife, type CardConfig, type StampLifeInfo } from "@/lib/cardModel";
 
+/**
+ * Prisma reads an include in a separate query, so a card (or its merchant / customer) deleted between the two reads
+ * comes back as null although the types say it cannot. Such a half-deleted row is "not found" (round 27: the card page
+ * answered 500 instead of 404 while an account was being deleted).
+ */
+function whole<T extends { card: unknown; customer: unknown } | null>(cc: T): T | null {
+  if (!cc || !cc.card || !cc.customer) return null;
+  const merchant = (cc.card as { merchant?: unknown }).merchant;
+  return merchant === null ? null : cc;
+}
+
 /** Load a customer card by its public serial (NNNNNN-NNN-NNN). Every lookup by serial is guarded (lib/serialGuard). */
-export function loadPass(serial: string) {
-  return guardSerial(() =>
+export async function loadPass(serial: string) {
+  const cc = await guardSerial(() =>
     db.customerCard.findUnique({
       where: { code: normalizeSerial(safeDecode(serial)) },
       include: {
@@ -16,10 +27,11 @@ export function loadPass(serial: string) {
       },
     }),
   );
+  return whole(cc);
 }
 
-export function findPass(serial: string) {
-  return guardSerial(() => db.customerCard.findUnique({ where: { code: normalizeSerial(safeDecode(serial)) }, include: { card: true, customer: true } }));
+export async function findPass(serial: string) {
+  return whole(await guardSerial(() => db.customerCard.findUnique({ where: { code: normalizeSerial(safeDecode(serial)) }, include: { card: true, customer: true } })));
 }
 
 /**
