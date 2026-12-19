@@ -18,6 +18,7 @@
     "wallet:install": "tsx --conditions=react-server scripts/wallet-install.ts",
     "wallet:preflight": "tsx --conditions=react-server scripts/wallet-preflight.ts",
     "wallet:google-status": "tsx --conditions=react-server scripts/wallet-google-status.ts",
+    "showcase:check": "tsx --conditions=react-server scripts/showcase-check.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

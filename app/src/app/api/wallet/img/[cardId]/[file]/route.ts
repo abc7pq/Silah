@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeSerial } from "@/lib/ids";
+import { guardSerial } from "@/lib/serialGuard";
 import { configFromRow, offerText, passView, type CardState } from "@/lib/cardModel";
 import { loadStampLife } from "@/components/customer/server";
 import { renderIcon, renderStrip } from "@/lib/wallet/images";
@@ -36,7 +37,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ cardId: string;
     const serial = sp.get("serial");
     let state: CardState | undefined;
     if (serial) {
-      const cc = await db.customerCard.findUnique({ where: { code: normalizeSerial(serial) } });
+      // the serial is the card's bearer key: a serial that exists nowhere counts as a guess for this address like every
+      // other public serial lookup (review 2026-12-19B, L8). A serial of another card is not counted (Google fetches real
+      // serials); it just renders the empty grid
+      const cc = await guardSerial(() => db.customerCard.findUnique({ where: { code: normalizeSerial(serial) } }));
       if (cc && cc.cardId === card.id) state = { ...cc, stampLife: await loadStampLife(cc, cfg) };
     }
     const v = passView(cfg, state);

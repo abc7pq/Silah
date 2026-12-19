@@ -43,10 +43,12 @@ export const SAMPLE_STATE: Record<CardType, Partial<CardState>> = {
   reward: { points: 240 },
   // Riyadh instants (+03:00): a zone-less ISO string is parsed in the machine's local zone, so a UTC server and a
   // Riyadh browser printed different days for the same sample and React reported a hydration mismatch (deploy, 2026-12-06)
-  membership: { expiresAt: "2027-01-15T12:00:00+03:00", createdAt: "2026-09-15T12:00:00+03:00" },
+  // far-off expiries: a sample must never show «منتهية» on the landing page (review 2026-12-19B, M8: the coupon sample
+  // carried 2026-12-31)
+  membership: { expiresAt: "2031-01-15T12:00:00+03:00", createdAt: "2026-09-15T12:00:00+03:00" },
   discount: { totalSpend: 1200 },
   cashback: { balance: 37.5, lastVisitAt: "2026-12-01T18:00:00+03:00" },
-  coupon: { expiresAt: "2026-12-31T23:59:59+03:00" },
-  multipass: { visits: 3, expiresAt: "2027-06-05T12:00:00+03:00", lastVisitAt: "2026-11-28T18:00:00+03:00" },
-  gift: { balance: 250, expiresAt: "2027-12-05T12:00:00+03:00" },
+  coupon: { expiresAt: "2031-12-31T23:59:59+03:00" },
+  multipass: { visits: 3, expiresAt: "2031-06-05T12:00:00+03:00", lastVisitAt: "2026-11-28T18:00:00+03:00" },
+  gift: { balance: 250, expiresAt: "2031-12-05T12:00:00+03:00" },
 };

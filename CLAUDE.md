@@ -35,7 +35,7 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
 | `app/docs/WALLETS.md` | Apple / Google Wallet setup and renewal |
 | `docs/SPEC.md`, `FEATURES.md`, `SCREENS.md`, `HOW-THEY-WORK.md`, `GAPS.md` | Product spec, feature list, screens, how each piece works, what is still open |
 | `docs/BRAND.md`, `LANDING-SPEC.md`, `GLOSSARY-AR.md` | Brand v2 (teal `#0E3B43`, gold `#D9A441`, Readex Pro), landing page, Arabic wording rules |
-| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 30**, the larger group of the flow review (L5, L2, L8, M2, L7, M6, M7), deployed 2026-12-19; round 29 = the small items of the flow review (L1, L9, L11, L12, L14, L16), deployed 2026-12-19; round 28 = a suspended merchant sends nothing to customers (review M5), deployed 2026-12-19; round 27 = quick fixes from the 2026-12-19 flow review, deployed 2026-12-19; round 26 = round 11 leftovers: confirmed e-mail for wallet admins, limit lock, card-write slots, deployed 2026-12-19; round 25 = server watchdog + PC backup catch-up, deployed 2026-12-18; round 24 = Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
+| `docs/rounds/CHANGES-ROUND<n>.md` | One report per work round (latest: **round 31**, review 2's urgent group (M8 + L42 past fixed expiry, M7 builder errors, M16 /p/ removed, L8, M20, L27) + `showcase:check`, built and server-tested, not deployed yet; round 30 = the larger group of the flow review (L5, L2, L8, M2, L7, M6, M7), deployed 2026-12-19; round 29 = the small items of the flow review (L1, L9, L11, L12, L14, L16), deployed 2026-12-19; round 28 = a suspended merchant sends nothing to customers (review M5), deployed 2026-12-19; round 27 = quick fixes from the 2026-12-19 flow review, deployed 2026-12-19; round 26 = round 11 leftovers: confirmed e-mail for wallet admins, limit lock, card-write slots, deployed 2026-12-19; round 25 = server watchdog + PC backup catch-up, deployed 2026-12-18; round 24 = Prisma 6 → 7.10.1, deployed 2026-12-14; round 23 = a lighter home page (live JS 238 → 212.5 KB gzipped), deployed 2026-12-14; round 22 = sign-up / dashboard / the owner's design rules, deployed 2026-12-14; round 21 = a shorter landing page, deployed 2026-12-14; round 20 = one plan with every feature (69.99 / 499.99), no «قريبًا», account deletion request, deployed 2026-12-13; round 19 = phone confirmation + optional two-step sign-in, deployed 2026-12-13, SMS live; round 18 = real e-mail through SendGrid, deployed 2026-12-13, live; round 17C = the owner's decisions from the review: kiosk session, scan code, voided Apple passes, engine removed, scanner amount field, 2026-12-12; round 17B = full review + fixes; round 17 = finish honesty (birthday, promotions, membership wording, no notifications pre-screen); round 16 = removed what only pretended to work; round 15 = small UX items from the QA report; round 14 = QA report fixes; round 13 = manual subscriptions; round 12 = admin area, PRs #1 and #2) |
 | `deploy/` | Copies of the server scripts (`deploy.sh`, `silah.service`, backup, `pull-backups.ps1`) |
 | `compare/` | Before/after screenshots |
 | `restart-dev.cmd` | Restarts the local dev server (frees :3000, `prisma generate`, `npm run dev`) |
@@ -177,6 +177,15 @@ An Arabic-first (RTL) SaaS for digital loyalty cards, aimed at Saudi merchants s
   findings from the server logs and three code reviews (customer, merchant, scanner + scheduler), with a suggested
   fix order. **All fixed:** rounds 27 (quick group), 28 (M5, owner: stop a suspended merchant's sends), 29 (small
   items) and 30 (larger group), all deployed 2026-12-19.
+- **Flow review 2, 2026-12-19 evening: `docs/REVIEW-2026-12-19B-FLOWS.md`** (Arabic, for the owner): 18 review agents
+  (8 finders by flow, a verifier per finder, a completeness critic) over 136 files + clean server logs. 64 findings after
+  dedup: 1 high (RFM segment rules re-fire every visit), 21 medium, 42 low. **Nothing fixed yet.** Time-bound: the
+  landing demo coupon `demo-coupon` has a fixed expiry 2026-12-31 in production (M8): from 1 Jan the «جرّبها» coupon
+  issues expired cards. **Fix plan v2 after a critique panel:**
+  `docs/PLAN-2026-12-REVIEW2-FIXES.md` (Arabic): rounds 31–38 by theme (31 = before 1 Jan + showcase protection), nine
+  decisions with defaults, tests per round, owner steps, a showcase-invariants check, a calendar. Approved («اعتمد»). **Round 31 built** (report `docs/rounds/CHANGES-ROUND31.md`): the production
+  `demo-coupon` row was changed to a 365-day duration on 2026-12-19 through /admin impersonation (owner signed in, Claude
+  in Chrome edited it); `npm run showcase:check` (new, read-only) prints the showcase invariants. Waiting for «ارفع وانشر».
 - Fixed and **deployed 2026-12-19** (498133f): `loadPass` / `findPass` treat a half-deleted row
   as not found (`app/src/components/customer/server.ts`), so `/app/[serial]` answers 404 instead of 500 while a card
   or account is being deleted. Server: unit 11/11, the customer e2e specs 39 passed / 2 skipped.
@@ -312,7 +321,9 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
 §4 and the round reports.
 
 **Resume here (a new session starts with this block)**
-- Nothing is in progress and nothing waits on Claude. Every round up to 30 is built, tested and deployed (the 2026-12-19 flow review is fully fixed); the
+- Plan v2 approved («اعتمد», all nine defaults). **Round 31 is built, reviewed (3 adversarial reviewers + verifier) and
+  server-tested; waiting for «ارفع وانشر»** (must be live before 1 Jan). The `demo-coupon` data change is already done
+  in production. Next rounds: 32 (first café week) … 38 (deploy script), per `docs/PLAN-2026-12-REVIEW2-FIXES.md`. Every round up to 30 is built, tested and deployed (the first 2026-12-19 flow review is fully fixed); the
   working tree is clean except `qa-2026-12-07/` (never committed).
 - 2026-12-14 at a glance: rounds 21, 22 (+ phone, location, walkthrough follow-ups), 23 and 24 deployed; the
   walkthrough test merchant deleted through `/admin`; the showcase merchant's e-mail confirmed by hand; round 11 leftovers
@@ -341,7 +352,11 @@ The 2026-12-12 story (rounds 16, 17, 17B, 17C, the join fix, the Google class PA
      2026-12-19** (6393bbc, «ارفع وانشر»), report `docs/rounds/CHANGES-ROUND28.md`. Then (owner: «نبدا بالصغيرة»): **round 29** = L1, L9, L11, L12, L14, L16, built, server-tested and
      **deployed 2026-12-19** (a0de61d, «ارفع وانشر»), report `docs/rounds/CHANGES-ROUND29.md`. Then (owner: «ابدأ» → plan `docs/PLAN-2026-12-REVIEW-LARGER.md` → «اعتمد»): **round 30** = the larger group (L5, L2, L8, M2, L7,
      M6, M7), built, server-tested (e2e 124/0/2) and **deployed 2026-12-19** (0d894e2, «ارفع وانشر»), report
-     `docs/rounds/CHANGES-ROUND30.md`. With it, every finding of the 2026-12-19 review is fixed.
+     `docs/rounds/CHANGES-ROUND30.md`. With it, every finding of the 2026-12-19 review is fixed. Then (owner: «دور على
+     تفاصيل في الوورك فلو عندنا اخطاء فيها عشان نصلحها بعد», ultracode): **a second review**,
+     `docs/REVIEW-2026-12-19B-FLOWS.md`, 64 findings (1 high, 21 medium, 42 low), nothing fixed yet; **M8 is
+     time-bound (demo coupon expires 2026-12-31)**; the owner asked «evaluate and critique the plan… improve» → 4 critics + a verifier (116
+     claims, 91 held, 2 refuted) → **plan v2 `docs/PLAN-2026-12-REVIEW2-FIXES.md`**, rounds 31–38, **waiting for «اعتمد»**.
   7. Owner-only choices: HSTS preload; TikTok tutorial ideas (waiting for their notes).
 - **Round 25 (2026-12-18, owner: «خلنا نسوي 1 و2»): watchdog + PC backup catch-up, deployed** (9e2e9c0, «ارفع وانشر»);
   `silah-watch.timer` installed and quiet; PC task runs at log on + every 3 h. Report

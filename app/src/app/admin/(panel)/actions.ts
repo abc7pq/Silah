@@ -12,7 +12,7 @@ import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from 
 import { clearLoginGuard, createResetToken, hashPassword, RESET_TTL_MS } from "@/lib/auth";
 import { PLAN } from "@/config/plans";
 import { fmtDateRiyadh, monthsText } from "@/lib/access";
-import { activate, closeOpenRequests, createCode } from "@/lib/subscriptions";
+import { activate, closeOpenRequests, createCode, wouldEndOpenAccount } from "@/lib/subscriptions";
 import { publicUrl } from "@/lib/publicUrl";
 import { voidWalletPasses } from "@/lib/wallet/sync";
 
@@ -48,7 +48,12 @@ export async function activateMerchant(fd: FormData) {
   const from = str(fd, "from") === "subs" ? "subs" : "merchant";
   const fail = (): never => (from === "subs" ? subsBack("bad") : back(id, "bad"));
   if (Number.isNaN(months)) fail();
-  await merchantOr404(id);
+  const m = await merchantOr404(id);
+  // an account with no end date keeps it: months would give it one (review 2026-12-19B, L27)
+  if (wouldEndOpenAccount(m, months)) {
+    if (from === "subs") subsBack("no_end");
+    back(id, "no_end");
+  }
   const { paidUntil, before } = await activate(id, PLAN.id, months || null);
   await closeOpenRequests(id);
   await adminAudit("activate", id, `${months ? monthsText(months) : "no end"} → ${fmtDateRiyadh(paidUntil)} (was ${before.trial ? "trial" : "paid"} until ${fmtDateRiyadh(before.trial ? before.trialEndsAt : before.paidUntil)})`);

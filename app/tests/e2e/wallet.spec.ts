@@ -75,8 +75,9 @@ test("pkpass, Google save link, Apple web service cycle, callback, buttons", asy
   expect((await db.customerCard.findUniqueOrThrow({ where: { id: cc.id } })).installedVia).toBe("apple");
 
   // manual sync from the dashboard (merchant cookie): the pass version moves, so the conditional GET is 200 again
+  // (a sync with a message is a consent-checked test push since round 31: tests/e2e/round31.spec.ts)
   await new Promise((r) => setTimeout(r, 1100)); // Last-Modified has whole-second resolution
-  const sync = await request.post("/api/wallet/admin", { data: { serial: cc.serial, message: "اختبار e2e" } });
+  const sync = await request.post("/api/wallet/admin", { data: { serial: cc.serial } });
   expect(sync.status(), await sync.text()).toBe(200);
   const report = (await sync.json()) as { report: { apple?: { sent: number; failed: number } } };
   expect(report.report.apple, "APNs was attempted for the registered device").toBeTruthy();

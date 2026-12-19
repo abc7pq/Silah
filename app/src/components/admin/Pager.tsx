@@ -42,6 +42,7 @@ const NOTICES: Record<string, string> = {
   bad_email: "البريد الإلكتروني غير صحيح، لم يتغير شيء.",
   email_taken: "هذا البريد مستخدم لحساب آخر، لم يتغير شيء.",
   suspended_open: "الحساب موقوف: أعد تفعيله أولًا لفتح لوحته.",
+  no_end: "الحساب بلا تاريخ انتهاء، لم يتغير شيء. من صفحة التاجر اختر «بلا انتهاء»، أو أنهِ الاشتراك أولًا إن أردت تاريخًا.",
   bad: "قيمة غير صحيحة، لم يتغير شيء.",
   missing: "العنصر غير موجود.",
   deleted: "تم حذف الحساب وكل بياناته.",
@@ -51,7 +52,7 @@ const NOTICES: Record<string, string> = {
 export function Notice({ done }: { done: string }) {
   const text = NOTICES[done];
   if (!text) return null;
-  const bad = ["bad", "delete_confirm", "missing", "pw_short", "pw_weak", "bad_email", "email_taken", "suspended_open"].includes(done);
+  const bad = ["bad", "delete_confirm", "missing", "pw_short", "pw_weak", "bad_email", "email_taken", "suspended_open", "no_end"].includes(done);
   return (
     <p role="status" className={`mb-4 rounded-lg px-3 py-2 text-sm ${bad ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}>
       {text}

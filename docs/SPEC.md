@@ -94,7 +94,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Cards → promotions table (created from a card's settings since the 2026-12-12 review; the quick form made promotions with no card and no pushes). Cards → settings (birthday-bonus rule): removed in round 16
 
 ## 5. Customer side
-- [x] Short link `/c/{slug}` → `/join/{slug}?utm_source=qr`; old `/p/{id}` → `/app/{serial}`
+- [x] Short link `/c/{slug}` → `/join/{slug}?utm_source=qr` (the old `/p/{id}` redirect was removed in round 31: it exposed the serial)
 - [x] Issue page `/join/{slug}`:
   - card-colour background, description title, strip with stamps
   - form fields from the builder; phone country picker; dd/mm/yyyy segmented date of birth; amber border on filled fields

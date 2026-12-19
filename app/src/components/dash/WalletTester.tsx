@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-type Report = { ok?: boolean; error?: string; serial?: string; installedVia?: string; appleDevices?: number; report?: { apple?: { sent: number; failed: number; removed: number; error?: string }; google?: { ok: boolean; status: number; detail: string }[]; skipped?: string } };
+type Report = { ok?: boolean; error?: string; serial?: string; installedVia?: string; appleDevices?: number; logged?: string; report?: { apple?: { sent: number; failed: number; removed: number; error?: string }; google?: { ok: boolean; status: number; detail: string }[]; skipped?: string } };
 
 /** Runs a wallet sync for one customer card (APNs push + Google patch) and shows what each provider answered. */
 export function WalletTester({ serials }: { serials: { serial: string; label: string }[] }) {
@@ -29,17 +29,26 @@ export function WalletTester({ serials }: { serials: { serial: string; label: st
         </select>
       </label>
       <label className="block text-[13px]">
-        <span className="kl">رسالة اختيارية (تظهر إشعارًا على البطاقة)</span>
+        <span className="kl">رسالة اختيارية: تُرسل كإشعار تسويقي (تحتاج موافقة العميل وتُسجَّل في سجل الإرسال)</span>
         <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="مثال: مكافأتك جاهزة ☕" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-[13.5px]" />
       </label>
       <button type="button" onClick={run} disabled={busy || !serial} className="btn">
-        {busy ? "جاري المزامنة…" : "مزامنة البطاقة الآن"}
+        {busy ? (message.trim() ? "جاري الإرسال…" : "جاري المزامنة…") : message.trim() ? "أرسل الرسالة" : "مزامنة البطاقة الآن"}
       </button>
       {out && (
         <div className="rounded-lg bg-slate-50 p-3 text-[12.5px] leading-6 ring-1 ring-line" role="status">
           {out.error && <div className="text-bad">{out.error}</div>}
           {out.report?.skipped && <div>تم تخطي المزامنة: {out.report.skipped}</div>}
-          {out.ok && !out.report?.apple && !out.report?.google && !out.report?.skipped && (
+          {out.ok && out.logged && (
+            <div>
+              {out.logged === "sent"
+                ? "أُرسلت الرسالة إلى الجوال وسُجّلت في «سجل الإرسال»."
+                : out.logged === "no_subscription"
+                  ? "سُجّلت الرسالة في «سجل الإرسال»، لكن العميل لم يفعّل الإشعارات على الجوال (تصل إلى بطاقة المحفظة إن كانت مضافة)."
+                  : "سُجّلت الرسالة في «سجل الإرسال»، ولم يُتمّ الإرسال."}
+            </div>
+          )}
+          {out.ok && !out.logged && !out.report?.apple && !out.report?.google && !out.report?.skipped && (
             <div>
               حُدِّث إصدار البطاقة. لا توجد أجهزة Apple مسجّلة ولم تُحفظ في Google Wallet بعد (installedVia: <span className="en">{out.installedVia || "—"}</span>)، فلا يوجد ما يُرسل.
             </div>

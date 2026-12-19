@@ -136,7 +136,7 @@ above; no code changes are needed.
 | `POST /api/wallet/apple/v1/log` | Wallet error logs → server console; a message that names a serial is also kept as a `device-log` row on that card (30/min per address, 50/hour per card) |
 | `GET /api/wallet/img/{cardId}/logo.png|icon.png|strip.png?serial=` | Public PNGs rendered from the card design |
 | `POST /api/wallet/google/callback` | Google's signed save/delete callback (ECv2SigningOnly) |
-| `POST /api/wallet/admin` | Merchant-only: `{ serial, message? }` manual sync of one card; `{ op: "preflight", live? }` readiness checklist |
+| `POST /api/wallet/admin` | Merchant-only: `{ serial }` manual sync of one card; `{ serial, message }` a test message to that customer (consent-checked, written to the send log, 10 per merchant per 10 min, delivered through the outbox like any push); `{ op: "preflight", live? }` readiness checklist |
 
 ## Behaviour worth knowing
 

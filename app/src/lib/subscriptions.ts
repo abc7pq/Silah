@@ -38,6 +38,10 @@ export async function activate(merchantId: string, plan: PlanId, months: number 
   throw new Error("تعذّر التفعيل، أعد المحاولة");
 }
 
+/** Activating with months on an account that is active with no end date would give it an end date (review 2026-12-19B,
+ *  L27; the showcase merchant is such an account): the admin gets a notice instead, and chooses «بلا انتهاء» explicitly. */
+export const wouldEndOpenAccount = (m: { trial: boolean; paidUntil: Date | null }, months: number) => months > 0 && !m.trial && !m.paidUntil;
+
 /** Mark the merchant's open request (new / contacted) as paid once the account is activated. */
 export async function closeOpenRequests(merchantId: string, now = new Date()) {
   await db.subscriptionRequest.updateMany({ where: { merchantId, status: { in: ["new", "contacted"] } }, data: { status: "paid", handledAt: now } });

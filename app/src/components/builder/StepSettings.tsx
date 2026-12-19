@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { FIELD_KINDS, fieldKind, fmtDate, fmtSar, type FieldKind, type FormField, type RewardTier, type Settings } from "@/lib/cardModel";
+import { FIELD_KINDS, fieldKind, fmtDate, fmtSar, riyadhYmd, type FieldKind, type FormField, type RewardTier, type Settings } from "@/lib/cardModel";
 import { Chips, EText, Err, LockIcon, Num, Sec, Tg, errCls } from "./ui";
 import { PromotionModal, type PromotionRow } from "./PromotionModal";
 import type { Ctx } from "./types";
@@ -114,6 +114,8 @@ function Promotions({ cardId, brand, cfgName }: { cardId: string | null; brand: 
 const freshFieldKey = () => `f${Date.now().toString(36)}`;
 
 export function StepSettings({ ctx }: { ctx: Ctx }) {
+  // «today» for the fixed expiry date picker, on the Riyadh clock (review 2026-12-19B, M8); a past date is also refused by validateConfig
+  const [today] = useState(() => riyadhYmd(new Date()));
   const { cfg, setS, setF, err } = ctx;
   // round 22: the advanced part is folded; it opens by itself (and stays open) when one of its fields has an error
   const [advOpen, setAdvOpen] = useState(false);
@@ -291,7 +293,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         {type !== "stamp" && <Sec title="زيارة واحدة فقط في اليوم" right={<Tg on={s.oncePerDay} onChange={(v) => setS("oncePerDay", v)} label="زيارة واحدة في اليوم" />} />}
         <Sec title="صلاحية البطاقة">
           <Chips value={s.expiry.mode} onChange={(v) => setS("expiry", { ...s.expiry, mode: v })} options={[["unlimited", "غير محدودة"], ["date", "تاريخ ثابت"], ["days", "مدة ثابتة بعد الإصدار"]]} />
-          {s.expiry.mode === "date" && <DateField className="mt-2" label="تاريخ الانتهاء" invalid={!!err("settings.expiry.date")} value={s.expiry.date} onChange={(v) => setS("expiry", { ...s.expiry, date: v })} />}
+          {s.expiry.mode === "date" && <DateField className="mt-2" label="تاريخ الانتهاء" min={today} invalid={!!err("settings.expiry.date")} value={s.expiry.date} onChange={(v) => setS("expiry", { ...s.expiry, date: v })} />}
           {s.expiry.mode === "days" && <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" label="صلاحية البطاقة بالأيام" value={s.expiry.days} min={1} onChange={(n) => setS("expiry", { ...s.expiry, days: n })} err={err("settings.expiry.days")} /> يومًا بعد الإصدار</div>}
           <Err msg={err("settings.expiry.date") || err("settings.expiry.days")} />
         </Sec>

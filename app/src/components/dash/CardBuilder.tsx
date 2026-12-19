@@ -49,6 +49,9 @@ const serverOrigin = () => PUBLIC_APP_URL;
 type Toast = { kind: "warn" | "ok" | "err"; title: string; items?: string[] } | null;
 type SaveState = "idle" | "saving" | "saved" | "error";
 
+/** The fields a type change rewrites (changeType); kept per saved config so a refused change can be undone precisely. */
+const typeFields = (c: CardConfig) => ({ type: c.type, labelLeft: c.design.labelLeft, labelRight: c.design.labelRight, offerText: c.design.offerText, description: c.info.description, howToEarn: c.info.howToEarn });
+
 export function CardBuilder({
   initial,
   cardId: initialId,
@@ -76,6 +79,14 @@ export function CardBuilder({
   const [status, setStatus] = useState(initialStatus);
   const [variant, setVariant] = useState<"apple" | "google" | "push">("apple");
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  // the server refused a type change (409 type_locked) while this builder was open: lock the type step from now on
+  const [lockedByServer, setLockedByServer] = useState(false);
+  // the server's Arabic reason for the last failed save, shown instead of a generic connection message (review 2026-12-19B, M7)
+  const lastSaveError = useRef("");
+  // the type-dependent fields as the server last stored them: put back onto the CURRENT config when the server refuses a
+  // type change, so edits typed in between are kept and two quick type clicks still end on the stored type
+  const savedType = useRef(typeFields(initial));
+  const cfgRef = useRef(initial);
   const [submitted, setSubmitted] = useState<Set<BuilderStep>>(new Set());
   // a card opened from a template starts on «التصميم»: its type is already chosen
   const [done, setDone] = useState<Set<BuilderStep>>(new Set(initialId || (initialStep && initialStep !== "type") ? ["type"] : []));
@@ -120,6 +131,7 @@ export function CardBuilder({
 
   const upd = useCallback((c: CardConfig) => {
     setCfg(c);
+    cfgRef.current = c;
     version.current++;
   }, []);
 
@@ -131,7 +143,20 @@ export function CardBuilder({
         try {
           const r = await fetch(`/api/cards/${id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: fixTanween(JSON.stringify(c)) });
           const j = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(j.error || "تعذّر الحفظ");
+          if (!r.ok) {
+            lastSaveError.current = j.error || "تعذّر الحفظ";
+            if (j.code === "type_locked") {
+              setLockedByServer(true);
+              const s = savedType.current;
+              const cur = cfgRef.current;
+              if (cur.type !== s.type)
+                upd({ ...cur, type: s.type, design: { ...cur.design, labelLeft: s.labelLeft, labelRight: s.labelRight, offerText: s.offerText }, info: { ...cur.info, description: s.description, howToEarn: s.howToEarn } });
+            }
+            setToast({ kind: "err", title: lastSaveError.current });
+            throw new Error(lastSaveError.current);
+          }
+          lastSaveError.current = "";
+          savedType.current = typeFields(c);
           saved.current = Math.max(saved.current, v);
           setSlug(j.slug);
           setStatus(j.status);
@@ -145,7 +170,7 @@ export function CardBuilder({
       chain.current = p;
       return p as Promise<boolean>;
     },
-    [],
+    [upd],
   );
 
   // debounced autosave
@@ -166,7 +191,7 @@ export function CardBuilder({
     if (version.current !== saved.current) {
       const ok = await put(cfg, version.current, cardId);
       if (!ok) {
-        setToast({ kind: "err", title: "تعذّر حفظ البطاقة. تحقق من الاتصال وحاول مجددًا." });
+        setToast({ kind: "err", title: lastSaveError.current || "تعذّر حفظ البطاقة. تحقق من الاتصال وحاول مجددًا." });
         return null;
       }
     } else await chain.current;
@@ -296,7 +321,7 @@ export function CardBuilder({
   }
 
   function changeType(t: CardType) {
-    if (t === cfg.type || typeLocked) return;
+    if (t === cfg.type || typeLocked || lockedByServer) return;
     const base = defaultConfig(t, cfg.name);
     upd({
       ...cfg,
@@ -319,7 +344,7 @@ export function CardBuilder({
     origin,
     brand,
     locations,
-    typeLocked,
+    typeLocked: typeLocked || lockedByServer,
   };
 
   const d = cfg.design;

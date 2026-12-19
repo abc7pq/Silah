@@ -60,7 +60,7 @@ Demo cards:
 | Settings | `/dashboard/settings` (plan), `/personal`, `/rfm`, `/wallets` (round 16 removed integrations, services, webhooks and notifications: none of them did anything) |
 | Customer short link | `/c/{cardSlug}` → `/join/{cardSlug}?utm_source=qr` |
 | Issue page | `/join/{cardSlug}` (`?ref={serial}` for referrals, `utm_*` params stored) |
-| Customer card (PWA) | `/app/{serial}`, `/app/{serial}/details` (old `/p/{id}` redirects; `/app/{serial}/push`, the removed opt-in step, redirects to the card since round 17) |
+| Customer card (PWA) | `/app/{serial}`, `/app/{serial}/details` (the old `/p/{id}` redirect was removed in round 31; `/app/{serial}/push`, the removed opt-in step, redirects to the card since round 17) |
 | Scanner (staff PWA) | `/scanner` (search, card screen, settings, kiosk mode) |
 
 Customer card serials use the format `NNNNNN-NNN-NNN`. The serial is the card's bearer key, so every public lookup by serial counts misses per address (`src/lib/serialGuard.ts`): after 40 unknown serials in 15 minutes that address gets "not found" for every serial until the window ends.

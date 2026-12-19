@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { db } from "@/lib/db";
 import { ensureRefCode, findReferrer } from "@/lib/scanner";
-import { configFromRow, EMPTY_STATE } from "@/lib/cardModel";
+import { configFromRow, EMPTY_STATE, fixedExpiryPassed } from "@/lib/cardModel";
 import { BrandMark, PassStrip } from "@/components/customer/Pass";
 import { JoinForm } from "@/components/customer/JoinForm";
 import { JoinFooter } from "@/components/customer/JoinFooter";
@@ -74,6 +74,8 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   let blocked: string | null = null;
   if (paused) blocked = "هذه البطاقة متوقفة مؤقتًا من قِبل النشاط التجاري، ولا يمكن إصدار بطاقات جديدة حاليًا.";
   else if (isLocked(card.merchant)) blocked = JOIN_LOCKED;
+  // a fixed expiry date that passed: the card would be born expired (review 2026-12-19B, M8)
+  else if (fixedExpiryPassed(s)) blocked = `انتهت صلاحية هذه البطاقة، ولا يمكن إصدار بطاقات جديدة منها. تواصل مع ${brand}.`;
   else if (test && issued >= TEST_LIMIT)
     blocked = `لا يمكن إصدار بطاقة الآن: هذه البطاقة ما زالت تجريبية ولم يفعّلها النشاط التجاري بعد، وقد اكتمل عدد البطاقات التجريبية المسموح (${TEST_LIMIT} بطاقات). اطلب من صاحب المتجر تفعيلها ثم أعد المحاولة.\nلصاحب النشاط: فعّل البطاقة من لوحة التحكم لإصدار المزيد.`;
   else if (s.maxCards > 0 && issued >= s.maxCards) blocked = `اكتمل العدد المتاح من هذه البطاقة (الحد الأقصى: ${s.maxCards}). تواصل مع ${brand} لمزيد من المعلومات.`;

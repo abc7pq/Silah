@@ -443,7 +443,19 @@ export function errorStep(path: string): BuilderStep {
 const isUrl = (v: string) => /^https?:\/\/\S+\.\S+/.test(v.trim());
 const isEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v.trim());
 
-export function validateConfig(cfg: CardConfig): ValidationErrors {
+/** A fixed expiry date («تاريخ ثابت») that is already over on the Riyadh clock: the card issues nothing new and cannot be
+ *  activated (review 2026-12-19B, M8). A pending membership (expiresAt = now by design) is not this case. */
+export const fixedExpiryPassed = (s: Pick<Settings, "expiry">, now = new Date()) => s.expiry.mode === "date" && !!s.expiry.date && endOfRiyadhDay(s.expiry.date) < now;
+
+/** YYYY-MM-DD of an instant on the Riyadh clock (the date pickers' «today»). */
+export function riyadhYmd(d: Date) {
+  const c = riyadhClock(d);
+  return `${c.y}-${String(c.m + 1).padStart(2, "0")}-${String(c.d).padStart(2, "0")}`;
+}
+
+export const EXPIRY_PASSED = "تاريخ الانتهاء قد مضى، حدّد تاريخًا قادمًا";
+
+export function validateConfig(cfg: CardConfig, now = new Date()): ValidationErrors {
   const e: ValidationErrors = {};
   const s = cfg.settings;
   const i = cfg.info;
@@ -480,6 +492,7 @@ export function validateConfig(cfg: CardConfig): ValidationErrors {
     if (!(s.happyHours.multiplier > 1)) e["settings.happyHours.multiplier"] = "المضاعف أكبر من 1";
   }
   if (s.expiry.mode === "date" && !s.expiry.date) e["settings.expiry.date"] = "حدد تاريخ الانتهاء";
+  else if (fixedExpiryPassed(s, now)) e["settings.expiry.date"] = EXPIRY_PASSED;
   if (s.expiry.mode === "days" && !(s.expiry.days > 0)) e["settings.expiry.days"] = "أدخل عدد الأيام";
   req("settings.privacyText", s.privacyText, "نص الموافقة على الخصوصية");
   req("settings.privacyFullText", s.privacyFullText, "نص سياسة الخصوصية الكامل");

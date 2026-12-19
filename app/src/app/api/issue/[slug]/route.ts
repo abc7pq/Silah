@@ -1,7 +1,7 @@
 import { syncWallets } from "@/lib/wallet/sync";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { configFromRow, initialState } from "@/lib/cardModel";
+import { configFromRow, fixedExpiryPassed, initialState } from "@/lib/cardModel";
 import { newScanCode, serialCode } from "@/lib/ids";
 import { latinDigits } from "@/lib/digits";
 import { cleanName } from "@/lib/phone";
@@ -166,6 +166,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   // customer path above still answers), but no new card is issued until the account is activated again
   const acct = await db.merchant.findUnique({ where: { id: card.merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true } });
   if (!acct || isLocked(acct)) return err(JOIN_LOCKED, 403);
+  // a fixed expiry date that passed: nothing new is issued (review 2026-12-19B, M8). A pending membership (expiresAt = now
+  // by design, «بانتظار التفعيل») is not this case and still issues
+  if (fixedExpiryPassed(cfg.settings)) return err("انتهت صلاحية هذه البطاقة، ولا يمكن إصدار بطاقات جديدة منها. تواصل مع النشاط التجاري.", 403);
   const issued = await db.customerCard.count({ where: { cardId: card.id } });
   if (card.status !== "active" && issued >= TEST_LIMIT)
     return err(`هذه البطاقة ما زالت في الوضع التجريبي، وقد صدرت منها ${TEST_LIMIT} بطاقات تجريبية (الحد الأقصى). يجب على النشاط التجاري تفعيل البطاقة من لوحة التحكم لإصدار المزيد.`, 403);

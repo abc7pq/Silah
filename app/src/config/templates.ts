@@ -58,7 +58,7 @@ export const TEMPLATES: Template[] = [
   t("bakery-coupon", "خصم أول طلب", "مخبز وحلويات", "coupon", {
     // light card: cream background, dark text
     design: { bg: "#FFF4E0", text: "#4A2A0A", stripBg: "#F3D9A8", stampOn: "#B45309", outline: "#B45309", stripImage: "/samples/bakery.svg", offerText: "خصم 20% على أول طلب" },
-    settings: { couponValue: "خصم 20% على أول طلب", expiry: { mode: "date", date: "2026-12-31", days: 365 } },
+    settings: { couponValue: "خصم 20% على أول طلب", expiry: { mode: "days", date: "", days: 365 } },
     info: { description: "كوبون ترحيبي من {brandName} لعملائنا الجدد.", rewardDetails: "خصم 20% على أول طلب بحد أدنى 30 ر.س." },
   }),
   t("barber-multipass", "باقة 10 حلاقات", "صالون حلاقة", "multipass", {
