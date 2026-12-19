@@ -53,4 +53,6 @@ with the approved defaults for M1 (refuse, no hidden card) and M6 (refuse a decr
   `round32.spec.ts` **7/7 twice**; 0 `@silah.test` merchants left; `showcase:check` OK; copies and temp files deleted.
   (`scanner-counter`'s continuous-scan timing assertion flaked once in a focused phase under load, «< 5500 ms, got
   6168–7070»; it passed in both full runs.)
-- Not deployed yet: waiting for «ارفع وانشر».
+- **Deployed 2026-12-19** (cc098ae, owner: «ارفع و انشر»). Live: `/`, `/login`, `/admin/login`, `/join/demo-stamp`,
+  `/join/demo-coupon`, `/scanner` 200; `/dashboard` 307; cross-site POST 403; `/api/health` ok; 0 warnings;
+  `showcase:check` on the live checkout: showcase OK.
