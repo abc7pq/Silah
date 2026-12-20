@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { PhoneFrame, WalletPass } from "@/components/WalletPass";
 import { configFromRow, EMPTY_STATE, initialState, validateConfig } from "@/lib/cardModel";
 import { CardActions } from "@/components/dash/CardActions";
+import { RefreshOnReturn } from "@/components/dash/RefreshOnReturn";
 import { arCount } from "@/components/dashboard/plural";
 import { EmptyState } from "@/components/ui/States";
 import { devProbe } from "@/lib/devProbe";
@@ -30,6 +31,7 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <Main>
+      <RefreshOnReturn />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="h1">البطاقات</h1>

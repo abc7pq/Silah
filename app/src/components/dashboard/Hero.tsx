@@ -13,7 +13,7 @@ type Point = { label: string; full: string; gross: number; loyalty: number; retu
 type HeroData = { gross: number; loyalty: number; returning: number; referral: number; newOnly: number; newVisits: number; repeatVisits: number; referrals: number };
 
 const HELP =
-  "إيرادات الولاء = إيرادات العملاء العائدين (زيارتهم الثانية فأكثر) + إيرادات الإحالات (كل مشتريات من انضم برابط عميل آخر). إجمالي الإيرادات = إيرادات الولاء + إيرادات العملاء الجدد (أول زيارة).";
+  "إيرادات الولاء = إيرادات العملاء العائدين (زيارتهم الثانية فأكثر على البطاقة نفسها) + إيرادات الإحالات (كل مشتريات من انضم برابط عميل آخر). إجمالي الإيرادات = إيرادات الولاء + إيرادات العملاء الجدد (أول زيارة على البطاقة نفسها).";
 
 export function Hero({ title, hero, chart, emptyAction }: { title: string; hero: HeroData; chart: Point[]; emptyAction?: StateAction }) {
   const [metric, setMetric] = useState<"revenue" | "visits">("revenue");

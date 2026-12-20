@@ -64,6 +64,14 @@ async function audit(page: Page) {
       const cs = getComputedStyle(el);
       if (parseFloat(cs.fontSize) < 16 && Number(cs.fontWeight) < 400) out.push(`thin small text (${cs.fontSize}, ${cs.fontWeight}): ${name(el)}`);
     }
+    // 4b. every visible button has an accessible name (QA 2026-12-20 SIL-11: nameless progress bars in the tour)
+    for (const b of document.querySelectorAll("button")) {
+      if (!vis(b) || b.closest('[aria-hidden="true"]')) continue;
+      const label = b.getAttribute("aria-label") || b.getAttribute("title") || (b.textContent || "").trim() || b.querySelector("img[alt]")?.getAttribute("alt") || "";
+      const byId = b.getAttribute("aria-labelledby");
+      const byFor = b.id ? document.querySelector(`label[for="${CSS.escape(b.id)}"]`)?.textContent?.trim() : "";
+      if (!label && !byFor && !(byId && document.getElementById(byId)?.textContent?.trim())) out.push(`button without a name: ${name(b)} (class ${b.className.toString().slice(0, 40)})`);
+    }
     // 5. dialogs fit the screen
     for (const d of document.querySelectorAll('[role="dialog"]')) {
       if (!vis(d)) continue;

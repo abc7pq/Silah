@@ -170,7 +170,7 @@ export async function DashBody({
 
       <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <Tile v={<Money v={s.kpi.gross[0]} />} l="إجمالي الإيرادات" pill={s.kpi.gross[1]} hint="كل المشتريات المسجلة عبر البطاقات خلال الفترة = إيرادات الولاء + إيرادات العملاء الجدد" />
-        <Tile v={<Money v={s.kpi.loyalty[0]} />} l="إيرادات الولاء" pill={s.kpi.loyalty[1]} hint="إيرادات العملاء العائدين (الزيارة الثانية فأكثر) + إيرادات الإحالات (كل مشتريات من انضم برابط عميل آخر)" />
+        <Tile v={<Money v={s.kpi.loyalty[0]} />} l="إيرادات الولاء" pill={s.kpi.loyalty[1]} hint="إيرادات العملاء العائدين (الزيارة الثانية فأكثر على البطاقة نفسها) + إيرادات الإحالات (كل مشتريات من انضم برابط عميل آخر)" />
         <Tile v={<Money v={s.kpi.clv[0]} exact />} l="قيمة العميل على المدى الطويل" pill={s.kpi.clv[1]} hint="إجمالي المشتريات منذ البداية ÷ عدد العملاء حتى نهاية الفترة" />
         <Tile compact v={roiText} l="العائد على الاستثمار" pill={f.loyalty > 0 ? s.kpi.roi[1] : undefined} hint={roiHint} />
       </div>
@@ -301,8 +301,8 @@ export async function DashBody({
         {s.members.total ? (
           <>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <Tile v={fmtN(s.members.total)} l="إجمالي العملاء" />
-              <Tile v={fmtN(s.members.newMembers)} l="عملاء انضموا خلال الفترة" hint="بطاقات أُصدرت لعملاء جدد خلال الفترة" />
+              <Tile v={fmtN(s.members.total)} l="إجمالي العملاء" hint="أشخاص: من يحمل بطاقتين يُعدّ مرة واحدة (بنود الزيارات والإيرادات تُحسب على كل بطاقة)" />
+              <Tile v={fmtN(s.members.newMembers)} l="عملاء انضموا خلال الفترة" hint="بطاقات أُصدرت لمن انضم خلال الفترة (كل بطاقة تُعدّ)" />
             </div>
             <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
               <div className="box">

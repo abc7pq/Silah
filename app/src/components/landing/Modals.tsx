@@ -229,17 +229,21 @@ const VIDEO_FRAMES: [string, React.ReactNode][] = [
 
 function VideoModal({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0);
+  // starts paused for people who asked for less motion; the controls below name every step (QA 2026-12-20 SIL-11)
+  const [paused, setPaused] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const n = VIDEO_FRAMES.length;
   useEffect(() => {
-    const id = window.setTimeout(() => setI((i + 1) % VIDEO_FRAMES.length), 3200);
+    if (paused) return;
+    const id = window.setTimeout(() => setI((i + 1) % n), 3200);
     return () => window.clearTimeout(id);
-  }, [i]);
+  }, [i, paused, n]);
   return (
     <Modal onClose={onClose} title="جولة سريعة في صِلة" wide>
       <div className="flex gap-1.5" aria-hidden="true">
         {VIDEO_FRAMES.map((_, k) => (
-          <button key={k} tabIndex={-1} onClick={() => setI(k)} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
-            <span key={`${k}-${i}`} className={`block h-full bg-navy ${k < i ? "w-full" : k === i ? "lp-prog" : "w-0"}`} />
-          </button>
+          <span key={k} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+            <span key={`${k}-${i}-${paused}`} className={`block h-full bg-navy ${k < i ? "w-full" : k === i ? (paused ? "w-full" : "lp-prog") : "w-0"}`} />
+          </span>
         ))}
       </div>
       <div className="relative mt-4 grid h-[340px] overflow-hidden rounded-[20px] bg-mint-50">
@@ -249,10 +253,22 @@ function VideoModal({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </div>
-      <p className="mt-4 text-center text-[16px] font-semibold text-navy" aria-live="polite">
-        <span className="en mx-2 inline-block px-1 text-mut" dir="ltr">{i + 1} / {VIDEO_FRAMES.length}</span>
+      {/* announced only while paused: an auto-advancing caption would talk every 3 seconds */}
+      <p className="mt-4 text-center text-[16px] font-semibold text-navy" aria-live={paused ? "polite" : "off"}>
+        <span className="en mx-2 inline-block px-1 text-mut" dir="ltr">{i + 1} / {n}</span>
         {VIDEO_FRAMES[i][0]}
       </p>
+      <div className="mt-3 flex items-center justify-center gap-2" data-testid="tour-controls">
+        <button type="button" onClick={() => setI((i - 1 + n) % n)} aria-label="الخطوة السابقة" className="lp-btn grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink hover:bg-line">
+          <Icon name="prev" size={16} />
+        </button>
+        <button type="button" onClick={() => setPaused((p) => !p)} className="lp-btn min-h-11 rounded-full bg-canvas px-4 text-[14px] font-semibold text-navy hover:bg-line">
+          {paused ? "تشغيل" : "إيقاف مؤقت"}
+        </button>
+        <button type="button" onClick={() => setI((i + 1) % n)} aria-label="الخطوة التالية" className="lp-btn grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink hover:bg-line">
+          <Icon name="next" size={16} />
+        </button>
+      </div>
       <div className="mt-4 flex justify-center">
         <Link href="/signup" className="lp-btn rounded-full bg-amber px-8 py-3 text-[15px] font-bold text-navy hover:bg-amber-300">ابدأ مجانًا</Link>
       </div>

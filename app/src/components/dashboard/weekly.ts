@@ -19,6 +19,7 @@ export type Weekly = { state: "empty"; visits: number } | { state: "ok"; insight
 const DAY = 864e5;
 const RIYADH = 3 * 3600e3;
 const CUSTOMERS: [string, string, string, string] = ["عميل واحد", "عميلان", "عملاء", "عميلا"];
+const CARDS: [string, string, string, string] = ["بطاقة واحدة", "بطاقتان", "بطاقات", "بطاقة"];
 const VISITS: [string, string, string, string] = ["زيارة واحدة", "زيارتان", "زيارات", "زيارة"];
 const MIN_VISITS = 10; // last 28 days — below this the summary would be noise
 
@@ -183,8 +184,9 @@ export async function weeklySummary(merchantId: string, cardId: string | null, n
       tone: diff !== null && diff < 0 ? "down" : "up",
       icon: "users",
       score: 1 + (diff === null ? 0.3 : Math.min(1, Math.abs(diff) / 50)),
-      text: `انضم ${arCount(newCur, CUSTOMERS)} ${newCur === 1 ? "جديد" : newCur === 2 ? "جديدان" : newCur % 100 >= 3 && newCur % 100 <= 10 ? "جدد" : "جديدًا"} هذا الأسبوع${newPrev ? ` مقابل ${newPrev} الأسبوع الماضي` : ""}.`,
-      action: { label: "اعرض العملاء الجدد", href: customersLink([{ field: "createdAt", op: "inLastDays", value: "7" }, ...cardRule]) },
+      // counts customer cards, not people (a person who joined two cards is two here): say «بطاقة» (QA 2026-12-20 SIL-04)
+      text: `صدرت ${arCount(newCur, CARDS)} لعملاء انضموا هذا الأسبوع${newPrev ? ` مقابل ${newPrev} الأسبوع الماضي` : ""}.`,
+      action: { label: "اعرض من انضم هذا الأسبوع", href: customersLink([{ field: "createdAt", op: "inLastDays", value: "7" }, ...cardRule]) },
     });
   }
 

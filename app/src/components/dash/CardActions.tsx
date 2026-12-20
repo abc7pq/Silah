@@ -107,11 +107,13 @@ export async function postStatus(id: string, status: "active" | "paused", wipeTe
   return { ok: true, status: j.status };
 }
 
-/** Number of test transactions on a card (for the activation dialog). */
-export async function fetchTestTx(id: string): Promise<number> {
+/** Number of test transactions on a card (for the activation dialog); null when the read failed (the caller decides). */
+export async function fetchTestTx(id: string): Promise<number | null> {
   const r = await fetch(`/api/cards/${id}/status`).catch(() => null);
-  const j = r && r.ok ? await r.json().catch(() => ({})) : {};
-  return Number(j.testTx) || 0;
+  if (!r || !r.ok) return null;
+  const j = await r.json().catch(() => null);
+  if (!j || typeof j !== "object") return null;
+  return Number((j as { testTx?: unknown }).testTx) || 0;
 }
 
 /* ------------------------------------------------------------------ card tile actions */
@@ -141,6 +143,9 @@ export function CardActions({
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<"activate" | "delete" | "preview" | null>(null);
   const [dlgErr, setDlgErr] = useState("");
+  // the test-operation count the dialog shows: read when «تفعيل» is tapped or the deep link opens the dialog, not at
+  // render (the list can be older than the scanner; QA 2026-12-20 SIL-06); the render-time prop is the fallback
+  const [testCount, setTestCount] = useState(testTx);
   const [copied, setCopied] = useState(false);
   const auto = useRef(false);
   useEffect(() => {
@@ -149,10 +154,16 @@ export function CardActions({
       auto.current = true; // set here, not before: a StrictMode remount cancels the first frame
       document.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ block: "center" });
       if (incomplete.length) setMsg({ tone: "bad", text: `لا يمكن التفعيل قبل إكمال الإعداد: ${incomplete.slice(0, 2).join("، ")}`, edit: true });
-      else setDialog("activate"); // always confirm a deep-linked activation (with the wipe option when there are test operations)
+      else
+        // always confirm a deep-linked activation, with the wipe option from a count read now (not the render's)
+        void fetchTestTx(id).then((n) => {
+          setTestCount(n ?? testTx);
+          setDlgErr("");
+          setDialog("activate");
+        });
     });
     return () => cancelAnimationFrame(raf);
-  }, [autoActivate, id, status, incomplete]);
+  }, [autoActivate, id, status, incomplete, testTx]);
   const origin = () => publicOrigin(); // event handlers / client-only dialogs only; NEXT_PUBLIC_APP_URL first, never "localhost" on a phone
   const short = `/c/${slug}`;
   const active = status === "active";
@@ -163,11 +174,17 @@ export function CardActions({
       setMsg({ tone: "bad", text: `لا يمكن التفعيل قبل إكمال الإعداد: ${incomplete.slice(0, 2).join("، ")}${incomplete.length > 2 ? "…" : ""}`, edit: true });
       return;
     }
-    // the wipe is offered only on the first activation (a paused card resumes without it)
-    if (wipeTest === undefined && testTx > 0 && status === "inactive") {
-      setDlgErr("");
-      setDialog("activate");
-      return;
+    // the wipe is offered only on the first activation (a paused card resumes without it); the count is read now
+    if (wipeTest === undefined && status === "inactive") {
+      setBusy(true);
+      const fresh = (await fetchTestTx(id)) ?? testTx; // a failed read falls back to the count the page rendered with
+      setBusy(false);
+      setTestCount(fresh);
+      if (fresh > 0) {
+        setDlgErr("");
+        setDialog("activate");
+        return;
+      }
     }
     setBusy(true);
     const r = await postStatus(id, "active", wipeTest);
@@ -275,7 +292,7 @@ export function CardActions({
         </p>
       )}
 
-      {dialog === "activate" && <ActivateDialog name={name} testTx={status === "inactive" ? testTx : 0} busy={busy} error={dlgErr} onConfirm={(w) => activate(w)} onClose={() => setDialog(null)} />}
+      {dialog === "activate" && <ActivateDialog name={name} testTx={status === "inactive" ? testCount : 0} busy={busy} error={dlgErr} onConfirm={(w) => activate(w)} onClose={() => setDialog(null)} />}
       {dialog === "delete" && (
         <DeleteDialog name={name} status={status} customers={customers} busy={busy} error={dlgErr} onPause={async () => { setDialog(null); await pause(); }} onConfirm={remove} onClose={() => setDialog(null)} />
       )}

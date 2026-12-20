@@ -61,6 +61,7 @@ function BarcodeBox({ cfg, qr, code, link, label, compact, hint }: { cfg: CardCo
       <div className="rounded-lg bg-white px-2 py-2 shadow-sm">
         {body}
         {(code || mode !== "qr") && <div className="en zero mt-1 text-center text-[10px] font-medium tracking-[0.18em] text-slate-600">{serial}</div>}
+        {(!code || code === SAMPLE_SERIAL) && <span className="sr-only">باركود للمعاينة</span>}
       </div>
       {label ? <div className="mt-1.5 text-center text-[10px]" style={{ color: hint }}>{label}</div> : null}
     </div>

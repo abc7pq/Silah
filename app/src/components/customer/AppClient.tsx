@@ -59,8 +59,11 @@ export function StandaloneTracker({ serial, installed }: { serial: string; insta
     } catch {}
     if (seen) return;
     fetch(`/api/pass/${serial}/seen`, { method: "POST" })
-      .then((r) => {
-        if (r.ok)
+      .then(async (r) => {
+        // a merchant / scanner browser is told «skipped»: no cookie was set, so this serial is not marked as seen and a
+        // later visit from the same browser, signed out, still registers the device (round 36b, SIL-01)
+        const j = r.ok ? ((await r.json().catch(() => ({}))) as { skipped?: boolean }) : null;
+        if (j && !j.skipped)
           try {
             localStorage.setItem(k, "1");
           } catch {}

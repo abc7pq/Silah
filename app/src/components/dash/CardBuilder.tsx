@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { PUBLIC_APP_URL, publicOrigin } from "@/lib/publicUrl";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
-import { NotificationPreview, PhoneFrame, WalletPass } from "@/components/WalletPass";
+import { NotificationPreview, PhoneFrame, WalletPass, SAMPLE_SERIAL } from "@/components/WalletPass";
 import type { CardType } from "@/config/cardTypes";
 import {
   defaultConfig,
@@ -29,6 +29,9 @@ import { StepDesign } from "@/components/builder/StepDesign";
 import { StepInfo } from "@/components/builder/StepInfo";
 import { HelpModal, PreviewModal } from "@/components/builder/Modals";
 import { ActivateDialog, fetchTestTx, postStatus } from "@/components/dash/CardActions";
+
+/** Under «تفعيل» while the wipe dialog is open (cleared when the dialog closes; a refusal stays). */
+const WAIT_NOTE = "بانتظار تأكيدك في النافذة: احذف العمليات التجريبية أو أبقِها، ثم «تفعيل البطاقة».";
 import { Dialog } from "@/components/ui/Dialog";
 import type { Ctx, LocationLite } from "@/components/builder/types";
 
@@ -98,6 +101,8 @@ export function CardBuilder({
   const [modalMsg, setModalMsg] = useState("");
   // activation confirm (shown when the card has test transactions): number of test transactions + dialog error
   const [ask, setAsk] = useState<{ testTx: number; error: string } | null>(null);
+  // what happened to the last «تفعيل» tap, kept under the button (a toast lasts seconds; QA 2026-12-20 SIL-06)
+  const [activateNote, setActivateNote] = useState<{ kind: "info" | "err"; text: string } | null>(null);
   const slot = useSyncExternalStore(subscribeNoop, readSlot, () => null);
   const origin = useSyncExternalStore(subscribeNoop, readOrigin, serverOrigin);
   const version = useRef(0);
@@ -287,6 +292,7 @@ export function CardBuilder({
   }
 
   async function setCardStatus(s: "active" | "paused", wipeTest?: boolean) {
+    setActivateNote(null); // the line always describes the latest tap
     if (s === "active") {
       const all = Object.entries(errors);
       if (all.length) {
@@ -302,10 +308,17 @@ export function CardBuilder({
     if (s === "active" && wipeTest === undefined && status === "inactive") {
       // first activation only (resuming a paused card never offers the wipe): test-mode operations exist → ask whether to wipe them first (POST …/status { wipeTest })
       const testTx = await fetchTestTx(id);
+      if (testTx === null) {
+        // the count could not be read: do not activate blind (the wipe question would be skipped)
+        setBusy(false);
+        setActivateNote({ kind: "err", text: "تعذّر قراءة العمليات التجريبية، حاول مرة أخرى." });
+        return;
+      }
       if (testTx > 0) {
         setBusy(false);
         setModal(false);
         setAsk({ testTx, error: "" });
+        setActivateNote({ kind: "info", text: WAIT_NOTE });
         return;
       }
     }
@@ -313,11 +326,13 @@ export function CardBuilder({
     setBusy(false);
     if (!r.ok) {
       setModalMsg(r.error);
+      setActivateNote({ kind: "err", text: r.error });
       if (ask) setAsk({ ...ask, error: r.error });
       else setToast({ kind: "err", title: r.error });
       return;
     }
     setAsk(null);
+    setActivateNote(null);
     setStatus(s);
     setToast({ kind: "ok", title: s === "active" ? (wipeTest ? "تم تفعيل البطاقة وحذف العمليات التجريبية" : "تم تفعيل البطاقة") : "تم إيقاف البطاقة مؤقتًا" });
   }
@@ -464,7 +479,7 @@ export function CardBuilder({
           </PhoneFrame>
         ) : (
           <PhoneFrame width={270} variant={variant}>
-            <WalletPass cfg={cfg} brand={inf.companyName || brand} variant={variant} state={sample} link={previewLink} code={variant === "google" ? "100245-883-120" : undefined} />
+            <WalletPass cfg={cfg} brand={inf.companyName || brand} variant={variant} state={sample} link={previewLink} code={variant === "google" ? SAMPLE_SERIAL : undefined} />
           </PhoneFrame>
         )}
         <div className="flex flex-col gap-2" role="tablist" aria-label="نوع المعاينة">
@@ -499,6 +514,11 @@ export function CardBuilder({
         </button>
       )}
       <p className="sub max-w-[270px] text-center">{status === "active" ? "البطاقة متاحة للإصدار بلا حد تجريبي." : status === "paused" ? "البطاقة موقوفة مؤقتًا: لا تُصدر بطاقات جديدة حتى تعيد تفعيلها." : "يمكن إصدار حتى 10 بطاقات للتجربة قبل التفعيل."}</p>
+      {status !== "active" && activateNote && (
+        <p className={`sub max-w-[270px] text-center ${activateNote.kind === "err" ? "text-bad" : "text-mut"}`} role={activateNote.kind === "err" ? "alert" : "status"} data-testid="activate-note">
+          {activateNote.text}
+        </p>
+      )}
       {status !== "active" && Object.keys(errors).length > 0 && (
         // the reason stays on screen (the toast lasts seconds): what still blocks «تفعيل» (QA 2026-12-20 SIL-06)
         <p className="sub max-w-[270px] text-center text-amber-900" data-testid="activate-blocked">
@@ -596,7 +616,7 @@ export function CardBuilder({
       )}
       {help && <HelpModal onClose={() => setHelp(false)} />}
       {ask && (
-        <ActivateDialog name={cfg.name} testTx={ask.testTx} busy={busy} error={ask.error} onConfirm={(w) => setCardStatus("active", w)} onClose={() => setAsk(null)} />
+        <ActivateDialog name={cfg.name} testTx={ask.testTx} busy={busy} error={ask.error} onConfirm={(w) => setCardStatus("active", w)} onClose={() => { setAsk(null); setActivateNote((n) => (n?.kind === "info" ? null : n)); }} />
       )}
     </>
   );

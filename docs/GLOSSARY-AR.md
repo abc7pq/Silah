@@ -8,8 +8,9 @@ One word per idea, everywhere: dashboard, customers, messages, scanner, customer
 | --- | --- | --- |
 | Wallet pass (Apple / Google) | **البطاقة** («البطاقة في Apple Wallet»، «أُلغيت البطاقة») | الجواز، الباس، التذكرة (a Saudi reader hears «جواز» as passport; internal docs may say "pass") |
 | Customer (has a card) | **العميل / العملاء** | العضو، الأعضاء، حامل البطاقة (except on membership cards: «العضوية» for the card itself) |
+| A person vs a card (QA 2026-12-20 SIL-04): «إجمالي العملاء» counts people (two cards = one person); visits, «العملاء الجدد» and the revenue parts are counted **per card** | say **«على البطاقة نفسها»** in a hint that counts per card, and **«أشخاص»** where people are counted | mixing the two in one tile row without a hint |
 | Customer with 2+ visits | **العملاء العائدون** (singular: عميل عائد) | العملاء المتكررون، الأعضاء المتكررون |
-| Customer whose first visit is in the period | **العملاء الجدد** | الأعضاء الجدد |
+| A card whose first visit is in the period (per card, not per person) | **العملاء الجدد** («أول زيارة على البطاقة نفسها») | الأعضاء الجدد |
 | Customer who joined through another customer's link | **الإحالات** (a customer: عميل بالإحالة) | أعضاء الإحالة، عملاء الإحالة |
 | Revenue from returning customers (their 2nd+ visit, not referred) | **إيرادات العملاء العائدين** | إيرادات الأعضاء المتكررين، إيرادات الولاء (for this part alone) |
 | Revenue from referred customers (every purchase they make) | **إيرادات الإحالات** | إيرادات الإحالة، إيرادات أعضاء الإحالة |
@@ -18,7 +19,7 @@ One word per idea, everywhere: dashboard, customers, messages, scanner, customer
 | All revenue recorded through Silah | **إجمالي الإيرادات** = إيرادات الولاء + إيرادات العملاء الجدد (the three parts never overlap) | الإيرادات الإجمالية |
 | Return on investment | **العائد على الاستثمار** = إيرادات الولاء ÷ تكلفة الاشتراك للفترة | ROI (English) in UI text |
 | Plan cost used for ROI during the free trial | **الاستثمار المتوقع بعد التجربة** (the plan price, with one line saying nothing is paid during the trial and until when it runs) | «الاستثمار (باقة الأعمال)» alone during a trial; ROI on a cost of 0 |
-| Visits by people | **زيارات العملاء الجدد** / **زيارات العملاء العائدين** / **زيارات العملاء بالإحالة** | زيارات جديدة، زيارات متكررة، زيارات أعضاء الإحالة |
+| Visits, counted per card | **زيارات العملاء الجدد** / **زيارات العملاء العائدين** / **زيارات العملاء بالإحالة** (hints say «على البطاقة») | زيارات جديدة، زيارات متكررة، زيارات أعضاء الإحالة |
 | Cards issued in the period (not the same as first visits) | **عملاء انضموا خلال الفترة** | أعضاء جدد خلال الفترة |
 | Customer with 2+ visits whose last visit was 14–35 days ago | **على وشك الانقطاع** | عملاء خاملون (that is the RFM segment «خامل») |
 | Weekly insights card on the dashboard | **ملخص الأسبوع** (آخر 7 أيام مقارنة بالأسبوع الذي قبلها) | |
