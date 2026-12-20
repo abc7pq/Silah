@@ -82,7 +82,13 @@ Both runs left the live checkout and the server untouched; the production rows r
 
 ## 4. Deploy
 
-Not deployed yet: waiting for «ارفع وانشر».
+**Deployed 2026-12-20** (owner: «ارفع و انشر»): commit d7cb582 pushed, `ssh silah /opt/silah/deploy.sh` (pull 39bde5d → d7cb582,
+`npm ci`, build, no pending migrations, swap + restart, local http 200 in 0.11 s). Live checks: `/`, `/login`,
+`/admin/login`, `/join/demo-stamp`, `/join/demo-membership`, `/privacy`, `/data-protection` 200; `/dashboard` 307 →
+`/login`; a cross-site POST to `/api/pass/…/install` 403; `/api/health` ok / db / scheduler running; `/privacy` shows
+version 2026-12-20 and the disclosure, `/data-protection` its sentence, no «جواز» on either page; services active;
+0 warnings in the journal; `showcase:check` OK (same counts as before the round). The owner's iPhone steps (§5) are
+still to do.
 
 ## 5. Owner steps after the deploy (10 minutes on the iPhone; plan §3 round 35)
 
