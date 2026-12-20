@@ -6,6 +6,7 @@
 // throttles connection churn; a fan-out over a card's holders would otherwise open one TLS handshake per customer).
 // The session is dropped on error / GOAWAY / close, after 60 s without a push, or when the credentials change.
 import { createHash } from "crypto";
+import { reconcileInstalledVia } from "./state";
 import http2 from "http2";
 import { db } from "@/lib/db";
 import { appleConfig, type AppleConfig } from "./env";
@@ -186,5 +187,7 @@ export async function pushAppleUpdates(customerCardId: string): Promise<ApnsResu
       res.removed += d.count;
     } else if (r.status === 200) await db.appleDeviceRegistration.updateMany({ where: { customerCardId, pushToken: token }, data: { lastPushAt: new Date() } });
   }
+  // dead tokens forgotten: if none is left the card is no longer «في Apple Wallet» (round 35, M4)
+  if (res.removed > 0) await reconcileInstalledVia(customerCardId).catch(() => null);
   return res;
 }

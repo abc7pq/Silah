@@ -12,6 +12,7 @@ import { InstallActions, RemoveCard, ShareCard, StandaloneTracker } from "@/comp
 import { WalletButtons } from "@/components/customer/WalletButtons";
 import { MarketingToggle } from "./MarketingToggle";
 import { walletAvailability } from "@/lib/wallet/env";
+import { walletState } from "@/lib/wallet/state";
 import { ensureRefCode } from "@/lib/scanner";
 import { loadPass, loadStampLife, parseExtra, passVersion } from "@/components/customer/server";
 import { maskEmail, maskPhone } from "@/lib/phone";
@@ -50,7 +51,9 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
   const device = deviceFromUA((await headers()).get("user-agent"));
   const st: CardState = { ...cc, stampLife: await loadStampLife(cc, cfg) };
   const v = passViewFor(cfg, st);
-  const expired = !awaitingActivation(cfg.type, cc.expiresAt, cc.createdAt) && !!cc.expiresAt && cc.expiresAt < new Date();
+  const awaiting = awaitingActivation(cfg.type, cc.expiresAt, cc.createdAt);
+  const expired = !awaiting && !!cc.expiresAt && cc.expiresAt < new Date();
+  const ws = walletState({ installedVia: cc.installedVia, extra: cc.extra, appleDevices: cc._count.appleDevices });
   const lastTx = cc.transactions[0]?.createdAt;
   const updated = lastTx && lastTx > cc.createdAt ? lastTx : cc.createdAt;
   const ref = referralCfg(cfg);
@@ -101,7 +104,7 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
   return (
     <main className="mx-auto max-w-md px-4 pb-[calc(56px+env(safe-area-inset-bottom))] pt-[max(14px,env(safe-area-inset-top))]">
       <LiveRefresh serial={cc.code} v={passVersion(cc)} />
-      <StandaloneTracker serial={cc.code} installed={!!cc.installedVia} />
+      <StandaloneTracker serial={cc.code} installed={ws.via !== ""} />
       <div className="mb-4 flex items-center justify-between">
         <Link href={`/app/${cc.code}`} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white/10 px-4 text-[13px] font-medium">
           <Icon name="prev" size={16} /> رجوع
@@ -124,8 +127,8 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
       )}
 
       <Block>
-        <Row k="صالحة حتى" v={validUntil(cc.expiresAt, cfg)} en={!!cc.expiresAt} />
-        {cfg.settings.hijriDates && cc.expiresAt && <Row k="بالتقويم الهجري" v={fmtHijri(cc.expiresAt)} />}
+        <Row k="صالحة حتى" v={awaiting ? "بانتظار التفعيل" : validUntil(cc.expiresAt, cfg)} en={!awaiting && !!cc.expiresAt} />
+        {cfg.settings.hijriDates && cc.expiresAt && !awaiting && <Row k="بالتقويم الهجري" v={fmtHijri(cc.expiresAt)} />}
         {expired && <Row k="حالة البطاقة" v="منتهية الصلاحية: لا يمكن استخدامها للكسب أو الصرف." tone="bad" />}
         {stats.map(([k, val]) => (
           <Row key={k} k={k} v={val} />
@@ -189,9 +192,9 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
       </Block>
 
       <div className="mt-5 space-y-2">
-        {!expired && <WalletButtons serial={cc.code} device={device} avail={walletAvailability(cfg)} installedVia={cc.installedVia} />}
+        {!expired && <WalletButtons serial={cc.code} device={device} avail={walletAvailability(cfg)} wallet={ws} />}
         {/* the home-screen buttons are for the web card: a card in Apple / Google Wallet is already installed there */}
-        {cc.installedVia !== "apple" && cc.installedVia !== "google" && <InstallActions serial={cc.code} device={device} installed={cc.installedVia === "pwa"} />}
+        {!ws.inWallet && <InstallActions serial={cc.code} device={device} installed={ws.web} />}
         <Link href={`/app/${cc.code}`} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white/10 py-3 text-[14px] font-medium">
           رجوع إلى البطاقة
         </Link>

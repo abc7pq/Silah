@@ -6,6 +6,7 @@ One word per idea, everywhere: dashboard, customers, messages, scanner, customer
 
 | Concept | Use | Do not use |
 | --- | --- | --- |
+| Wallet pass (Apple / Google) | **البطاقة** («البطاقة في Apple Wallet»، «أُلغيت البطاقة») | الجواز، الباس، التذكرة (a Saudi reader hears «جواز» as passport; internal docs may say "pass") |
 | Customer (has a card) | **العميل / العملاء** | العضو، الأعضاء، حامل البطاقة (except on membership cards: «العضوية» for the card itself) |
 | Customer with 2+ visits | **العملاء العائدون** (singular: عميل عائد) | العملاء المتكررون، الأعضاء المتكررون |
 | Customer whose first visit is in the period | **العملاء الجدد** | الأعضاء الجدد |

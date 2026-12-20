@@ -24,6 +24,8 @@ export async function loadPass(serial: string) {
         card: { include: { merchant: true } },
         customer: true,
         transactions: { orderBy: { createdAt: "desc" }, take: 8 },
+        // registered iPhones: the evidence behind «في Apple Wallet» (lib/wallet/state.ts, round 35)
+        _count: { select: { appleDevices: true } },
       },
     }),
   );

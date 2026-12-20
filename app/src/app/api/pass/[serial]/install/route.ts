@@ -14,9 +14,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ serial: string
   const cc = await findPass((await ctx.params).serial);
   if (!cc) return NextResponse.json({ error: "البطاقة غير موجودة" }, { status: 404 });
   if (cc.status === "removed") return NextResponse.json({ error: "أُزيلت هذه البطاقة" }, { status: 409 });
-  const b = (await jsonBody(req)) as { via?: string };
-  const via = b.via === "apple" || b.via === "google" ? b.via : "pwa";
+  // only the web card is recorded here: an Apple install is proven by the Wallet registration route and a Google one by
+  // Google's signed callback. A body naming a wallet used to create a claim no evidence could ever clear (round 35, M4)
+  await jsonBody(req).catch(() => null);
   if (cc.installedVia) return NextResponse.json({ ok: true, installedVia: cc.installedVia, installedAt: cc.installedAt });
-  const u = await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: via, installedAt: new Date() } });
+  const u = await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: "pwa", installedAt: new Date() } });
   return NextResponse.json({ ok: true, installedVia: u.installedVia, installedAt: u.installedAt });
 }

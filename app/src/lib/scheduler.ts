@@ -31,7 +31,8 @@ import { db } from "./db";
 import { configFromRow, inHappyHours, parseRiyadhLocal, promoPushAt, stampCountOf, stampLife, STAMP_EARN_KINDS } from "./cardModel";
 import { BLOCK_RETRY_MS, canStillWait, pickSendCard, sendBlock, SKIPPED_HINT, skipMessage, waitOrSkip, WAITING_PAUSED } from "./sendGuard";
 import { appleConfig, googleConfig } from "./wallet/env";
-import { queueWalletSync } from "./wallet/sync";
+import { voidGoogleObject } from "./wallet/google";
+import { IN_WALLET_WHERE, queueWalletSync } from "./wallet/sync";
 import { VOIDED_PASS_KEEP_DAYS } from "./wallet/webservice";
 import { publicOrigin } from "./publicUrl";
 import { logSend, fillTemplate, deliverPush } from "./outbox";
@@ -371,6 +372,8 @@ const PROMO_LATE_MS = 2 * DAY;
 
 /** `queuedAt`: when the job row was made (the fixed reference the paused-card wait of M12 is measured from). */
 async function runJob(kind: string, merchantId: string, p: Record<string, unknown>, attempt: number, queuedAt: Date) {
+  // voiding a deleted card's Google object is not a send: it runs whatever the account's state (round 35, M19)
+  if (kind === "google_void") return runGoogleVoid(p);
   // trial / subscription over and the grace days passed (lib/access.ts), or suspended on /admin: queued sends are
   // dropped, not retried
   const acct = await db.merchant.findUnique({ where: { id: merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } });
@@ -391,6 +394,17 @@ async function runJob(kind: string, merchantId: string, p: Record<string, unknow
     default:
       throw new Error(`نوع مهمة غير معروف: ${kind}`);
   }
+}
+
+/** Mark a deleted card's Google Wallet object INACTIVE by id (queued by voidWalletPasses before the row went). A Google
+ *  error is thrown so the job is retried with the usual backoff and ends «فشل» after MAX_ATTEMPTS; an object Google does
+ *  not know (the save link was opened, the pass never saved) counts as done. */
+async function runGoogleVoid(p: Record<string, unknown>) {
+  const cfg = googleConfig();
+  const objectId = String(p.objectId ?? "");
+  if (!cfg || !objectId) return;
+  const r = await voidGoogleObject(cfg, objectId);
+  if (!r.ok) throw new Error(`Google Wallet ${r.status}: ${r.detail || "تعذّر إلغاء البطاقة في Google Wallet"}`);
 }
 
 /**
@@ -657,7 +671,7 @@ export async function refreshExpiredStampPasses(now: Date, merchantId?: string, 
       s.lastStampRefreshAt[card.id] = +now;
     }
     const holders = await db.customerCard.findMany({
-      where: { cardId: card.id, status: { not: "removed" }, stamps: { gt: 0 }, ...(cursor ? { id: { gt: cursor } } : {}), OR: [{ appleDevices: { some: {} } }, { installedVia: "google" }, { extra: { contains: "googleSavedAt" } }] },
+      where: { cardId: card.id, status: { not: "removed" }, stamps: { gt: 0 }, ...(cursor ? { id: { gt: cursor } } : {}), ...IN_WALLET_WHERE() },
       select: { id: true, stamps: true, createdAt: true, walletUpdatedAt: true },
       orderBy: { id: "asc" },
       take: STAMP_REFRESH_PAGE,
@@ -872,6 +886,8 @@ async function runPromotionPush(merchantId: string, p: Record<string, unknown>) 
 export function scheduledJobsOf(merchantId: string, customerIds: string[], customerCardIds: string[]) {
   return {
     merchantId,
+    // a google_void job names only the object id (the customer card id inside it): it must outlive the row (round 35, M19)
+    kind: { not: "google_void" },
     OR: [
       ...customerIds.filter(Boolean).map((id) => ({ payload: { contains: `"customerId":${JSON.stringify(id)}` } })),
       ...customerCardIds.filter(Boolean).map((id) => ({ payload: { contains: `"customerCardId":${JSON.stringify(id)}` } })),
@@ -914,7 +930,7 @@ export type ScheduledItem = {
   attempts: number;
 };
 
-const KIND_LABEL: Record<string, string> = { push_send: "إشعار قاعدة تلقائية", promotion_push: "إشعار عرض", automation: "أتمتة", scheduled_push: "إشعار مجدول", automation_trigger: "بدء أتمتة" };
+const KIND_LABEL: Record<string, string> = { push_send: "إشعار قاعدة تلقائية", promotion_push: "إشعار عرض", automation: "أتمتة", scheduled_push: "إشعار مجدول", automation_trigger: "بدء أتمتة", google_void: "إلغاء بطاقة محذوفة في Google Wallet" };
 
 export async function listScheduled(merchantId: string, o: { take?: number } = {}): Promise<ScheduledItem[]> {
   const take = o.take ?? 20;

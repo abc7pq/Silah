@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reconcileInstalledVia } from "@/lib/wallet/state";
 import { db } from "@/lib/db";
 import { googleConfig } from "@/lib/wallet/env";
 import { patchCardExtra } from "@/lib/wallet/cardExtra";
@@ -40,15 +41,22 @@ export async function POST(req: Request) {
   const r = await patchCardExtra(cc.id, (extra, row) => {
     if (ev.eventType === "save") {
       extra.googleSavedAt = new Date().toISOString();
+      // the durable evidence of a Google save (round 35, L9): read by walletState() whatever installedVia says later
+      extra.googleConfirmedAt = extra.googleSavedAt;
       delete extra.googleRemovedAt;
-      return row.installedVia !== "google" ? { installedVia: "google", installedAt: row.installedAt ?? new Date(), status: row.status === "removed" ? row.status : "active" } : undefined;
+      // the one-word summary: «apple» (a registered iPhone) outranks «google»; the confirmation key above carries the
+      // Google evidence for walletState() and googleTracked() either way (round 35, M4 / L9)
+      return row.installedVia !== "google" && row.installedVia !== "apple" ? { installedVia: "google", installedAt: row.installedAt ?? new Date(), status: row.status === "removed" ? row.status : "active" } : undefined;
     }
-    // deleted from Google Wallet: stop syncing the object and drop the install claim
+    // deleted from Google Wallet: stop syncing the object; the install word is settled below from what is left
     delete extra.googleSavedAt;
+    delete extra.googleConfirmedAt;
     extra.googleRemovedAt = new Date().toISOString();
-    return row.installedVia === "google" ? { installedVia: "" } : undefined;
   });
   if (!r) return NextResponse.json({ error: "unknown object" }, { status: 404 });
+  // the one-word summary follows the evidence that is left: a registered iPhone keeps «apple», a web card keeps «pwa»,
+  // a card only Google held goes to «» (round 35, M4)
+  await reconcileInstalledVia(cc.id);
   await walletLog(cc.id, "google", `callback:${ev.eventType}`, true, 200, `${ev.objectId} count=${ev.count ?? 1} ${nonceTag}`);
   return NextResponse.json({ ok: true });
 }

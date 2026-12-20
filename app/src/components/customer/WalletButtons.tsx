@@ -22,7 +22,7 @@ function GoogleMark({ size = 18 }: { size?: number }) {
  * sheet). Google → GET /api/pass/{serial}/google (302 to the signed "Save to Google Wallet" link).
  * Only the wallets the server is configured for are offered; iPhone sees Apple, Android sees Google, desktop both.
  */
-export function WalletButtons({ serial, device, avail, installedVia, compact = false }: { serial: string; device: Device; avail: WalletAvail; installedVia: string; compact?: boolean }) {
+export function WalletButtons({ serial, device, avail, wallet, compact = false }: { serial: string; device: Device; avail: WalletAvail; /** where the card is (lib/wallet/state.ts): a registered iPhone / a confirmed Google save */ wallet: { apple: boolean; google: boolean }; compact?: boolean }) {
   const showApple = avail.apple && device !== "Android";
   const showGoogle = avail.google && device !== "iPhone";
   if (!showApple && !showGoogle) return null;
@@ -32,13 +32,13 @@ export function WalletButtons({ serial, device, avail, installedVia, compact = f
       {showApple && (
         <a href={`/api/pass/${serial}/apple`} className={`${base} bg-black text-white ring-1 ring-white/15`} data-wallet="apple" rel="nofollow">
           <Icon name="apple" size={18} strokeWidth={2} />
-          {installedVia === "apple" ? "في Apple Wallet ✓ — تحديث البطاقة" : "أضف إلى Apple Wallet"}
+          {wallet.apple ? "في Apple Wallet ✓ — تحديث البطاقة" : "أضف إلى Apple Wallet"}
         </a>
       )}
       {showGoogle && (
         <a href={`/api/pass/${serial}/google`} className={`${base} bg-white text-[#1F1F1F] ring-1 ring-black/10`} data-wallet="google" rel="nofollow">
           <GoogleMark />
-          {installedVia === "google" ? "في Google Wallet ✓ — تحديث البطاقة" : "أضف إلى Google Wallet"}
+          {wallet.google ? "في Google Wallet ✓ — تحديث البطاقة" : "أضف إلى Google Wallet"}
         </a>
       )}
     </div>

@@ -109,8 +109,26 @@ scan the object is patched (points, fields, the strip image with the live stamp 
 When the public origin is https, the class also carries `callbackOptions.url = {origin}/api/wallet/google/callback`.
 Google then POSTs a signed message (protocol `ECv2SigningOnly`, verified against Google's root keys at
 `pay.google.com/gp/m/issuer/keys` for your issuer id) every time a customer **saves** or **deletes** the pass. A save
-marks the card as installed via Google (and fires the «card installed» automation); a delete clears that and stops
-the object updates. Nothing to configure in the console — Google reads the URL from the class.
+writes the save evidence on the customer card (`extra.googleConfirmedAt`, plus the one-word summary
+`installedVia = "google"` unless a registered iPhone already holds the word «apple»); a delete removes the evidence and
+stops the object updates. Nothing to configure in the console — Google reads the URL from the class.
+
+## Where a card is (round 35)
+
+`installedVia` is a one-word summary («apple» / «google» / «pwa» / «»), used by the counts, segments and exports. The
+truth is `walletState(cc)` in `src/lib/wallet/state.ts`: Apple = registered devices (`AppleDeviceRegistration` rows),
+Google = a confirmed save (`extra.googleConfirmedAt`; rows saved before round 35 carry only the word «google», which still
+counts), web = the word «pwa». The word is repaired (`reconcileInstalledVia`) whenever evidence changes: the Wallet
+unregister call (the customer deleted the pass from the iPhone), a dead APNs token (410 / BadDeviceToken /
+Unregistered), Google's save or delete callback. The customer's «إزالة البطاقة» keeps the Apple registrations: the pass
+is served voided while the card is removed, Wallet unregisters the device itself if the customer deletes it, and a
+restore from the same phone reaches the pass again. A membership awaiting activation («بانتظار التفعيل») is a live pass
+with no expiry date on both wallets. When a card or a customer is deleted, one `google_void` job per Google-tracked holder
+(`ScheduledJob`, dedupe key `gvoid:<customerCardId>`, payload `{ objectId }`) marks the object INACTIVE by id; the
+scheduler retries it like any job, runs it even for a stopped or suspended account, and a 404 from Google counts as done
+(«إلغاء بطاقة محذوفة في Google Wallet» in «المهام المجدولة»). A merchant delete voids the objects synchronously instead
+(its jobs would be cascaded away with the merchant). Apple keeps the voided pass 30 days (`VoidedPass`, round 17C),
+disclosed in the privacy policy since round 35.
 
 ## Local development without accounts
 

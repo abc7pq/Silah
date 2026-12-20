@@ -1,5 +1,6 @@
 import "server-only";
 import { voidWalletPasses } from "@/lib/wallet/sync";
+import { walletState } from "@/lib/wallet/state";
 import { db } from "@/lib/db";
 import { scheduledJobsOf } from "@/lib/scheduler";
 import { listConsents, POLICY_VERSION, CONSENT_KIND_LABEL, CONSENT_SOURCE_LABEL } from "@/lib/consent";
@@ -114,6 +115,8 @@ export async function collectCustomerData(merchantId: string, customerId: string
         lastRewardAt: iso(x.lastRewardAt),
         lastRedeemAt: iso(x.lastRedeemAt),
         installedVia: x.installedVia,
+        // the evidence behind the word: registered iPhones / a confirmed Google save (lib/wallet/state.ts, round 35)
+        wallet: walletState({ installedVia: x.installedVia, extra: x.extra, appleDevices: x.appleDevices.length }),
         installedAt: iso(x.installedAt),
         pushOptIn: x.pushOptIn,
         source: x.utm,

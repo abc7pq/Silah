@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { jsonBody } from "@/lib/http";
 import { isUniqueViolation } from "@/lib/scanner";
 import { authorizedPass, voidedDevices, voidedPassFor, walletLog } from "@/lib/wallet/webservice";
+import { reconcileInstalledVia } from "@/lib/wallet/state";
+import { patchCardExtra } from "@/lib/wallet/cardExtra";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,13 @@ export async function POST(req: Request, ctx: Ctx) {
   // pass coming back on another device (iCloud sync, an iPad) is not the customer asking for it again; they restore it
   // themselves from the phone that held it (review 2026-12-19, M6; Google keeps "removed" the same way)
   if (cc.installedVia !== "apple") {
+    // a card saved to Google Wallet before round 35 has only the word «google» as evidence: keep it as the confirmation
+    // key before «apple» takes the word, so the Google pass stays synced and counted (lib/wallet/state.ts, L9)
+    if (cc.installedVia === "google") {
+      await patchCardExtra(cc.id, (extra) => {
+        if (!extra.googleConfirmedAt) extra.googleConfirmedAt = (cc.installedAt ?? new Date()).toISOString();
+      }).catch(() => null);
+    }
     await db.customerCard.update({ where: { id: cc.id }, data: { installedVia: "apple", installedAt: cc.installedAt ?? new Date(), status: cc.status === "removed" ? "removed" : "active" } });
   }
   await walletLog(cc.id, "apple", "register", true, 201, `device ${device.slice(0, 8)}…`);
@@ -61,6 +70,9 @@ export async function DELETE(req: Request, ctx: Ctx) {
     return new NextResponse(null, { status: 200 });
   }
   const d = await db.appleDeviceRegistration.deleteMany({ where: { deviceLibraryId: device, customerCardId: cc.id } });
-  await walletLog(cc.id, "apple", "unregister", true, 200, `device ${device.slice(0, 8)}… (${d.count})`);
+  // the pass left the last iPhone: the card page must offer «أضف إلى Apple Wallet» again and the notification bar
+  // comes back; a Google save that still exists keeps the card «في Google Wallet» (round 35, M4)
+  const via = await reconcileInstalledVia(cc.id);
+  await walletLog(cc.id, "apple", "unregister", true, 200, `device ${device.slice(0, 8)}… (${d.count}) via=${via ?? "-"}`);
   return new NextResponse(null, { status: 200 });
 }

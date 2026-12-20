@@ -73,7 +73,8 @@ export async function deleteMerchant(fd: FormData) {
   if (str(fd, "confirm").toLowerCase() !== m.email.toLowerCase()) back(id, "delete_confirm");
   const cards = await db.card.findMany({ where: { merchantId: id }, select: { id: true } });
   let voided = 0;
-  for (const c of cards) voided += await voidWalletPasses({ cardId: c.id }).catch(() => 0);
+  // googleJobs: false → the Google objects are voided now, by id (the merchant's scheduled jobs are cascaded away; round 35, M19)
+  for (const c of cards) voided += await voidWalletPasses({ cardId: c.id }, 8000, { googleJobs: false }).catch(() => 0);
   await db.merchant.delete({ where: { id } });
   await adminAudit("delete", id, `${m.email} · ${cards.length} cards · ${voided} wallet passes voided`);
   revalidatePath("/admin", "layout");

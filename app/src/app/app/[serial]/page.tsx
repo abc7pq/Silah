@@ -13,6 +13,7 @@ import { loadPass, loadStampLife, passVersion, renderedAt } from "@/components/c
 import { deviceFromUA } from "@/components/customer/lib";
 import { WalletButtons, WalletHandoff } from "@/components/customer/WalletButtons";
 import { walletAvailability } from "@/lib/wallet/env";
+import { walletState } from "@/lib/wallet/state";
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -40,8 +41,10 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
   // and hid the wallet buttons right after joining)
   const awaiting = awaitingActivation(cfg.type, cc.expiresAt, cc.createdAt);
   const expired = !awaiting && !!cc.expiresAt && cc.expiresAt < new Date();
-  // a card in Apple / Google Wallet gets its updates there: no web-push bar and no home-screen offer for it
-  const inWallet = cc.installedVia === "apple" || cc.installedVia === "google";
+  // a card in Apple / Google Wallet gets its updates there: no web-push bar and no home-screen offer for it. Read from
+  // the evidence (registered iPhones, a confirmed Google save), not the one-word summary (round 35, M4)
+  const ws = walletState({ installedVia: cc.installedVia, extra: cc.extra, appleDevices: cc._count.appleDevices });
+  const inWallet = ws.inWallet;
   // on a phone whose wallet is live, the wallet button is the one call to action (no competing home-screen offers)
   const walletFirst = (device === "iPhone" && avail.apple) || (device === "Android" && avail.google);
   const test = cc.card.status !== "active";
@@ -58,7 +61,7 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
       </h1>
       <LiveRefresh serial={cc.code} v={passVersion(cc)} />
       <OfflineCard renderedAt={madeAt} />
-      <StandaloneTracker serial={cc.code} installed={!!cc.installedVia} />
+      <StandaloneTracker serial={cc.code} installed={ws.via !== ""} />
       {/* with the wallet hand-off banner on screen the toast sits in the flow above it, never over its «إضافة» (K2) */}
       {first && <FirstViewToast kind={first} test={test} inline={!!handoff} />}
       {handoff && <WalletHandoff provider={handoff} serial={cc.code} />}
@@ -70,7 +73,7 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
 
       {/* one prompt at a time: while the wallet hand-off is on screen, the web-push offer waits for the next visit (K8) */}
       {/* a web card (installedVia pwa) on an iPhone has no wallet to fall back on: the bar shows (review 2026-12-19B, L6) */}
-      {!cc.pushOptIn && !expired && !handoff && !inWallet && (!walletFirst || cc.installedVia === "pwa") && (
+      {!cc.pushOptIn && !expired && !handoff && !inWallet && (!walletFirst || ws.web) && (
         <div className="mb-3">
           <NotifyBar serial={cc.code} device={device} />
         </div>
@@ -98,7 +101,7 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
 
       {!expired && (
         <div className="mt-3">
-          <WalletButtons serial={cc.code} device={device} avail={avail} installedVia={cc.installedVia} />
+          <WalletButtons serial={cc.code} device={device} avail={avail} wallet={ws} />
         </div>
       )}
 
@@ -134,7 +137,7 @@ export default async function AppCardPage({ params, searchParams }: { params: Pr
 
       <p className="mt-8 text-center text-[11px] text-white/55">صُنعت هذه البطاقة بواسطة صِلة</p>
 
-      <InstallPrompt serial={cc.code} device={device} installed={!!cc.installedVia || !!handoff || walletFirst} brand={brand} via={handoff ? "" : via} />
+      <InstallPrompt serial={cc.code} device={device} installed={ws.via !== "" || !!handoff || walletFirst} brand={brand} via={handoff ? "" : via} />
     </main>
   );
 }

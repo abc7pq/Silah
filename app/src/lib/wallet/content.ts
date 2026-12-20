@@ -1,5 +1,5 @@
 // Pure mapping from a customer card to the content both wallets show. No DB, no env: safe anywhere.
-import { configFromRow, fmtDate, type CardConfig, type CardState } from "@/lib/cardModel";
+import { configFromRow, fmtDate, type CardConfig, type CardState, awaitingActivation } from "@/lib/cardModel";
 import { formatScanCode } from "@/lib/ids";
 import { passViewFor } from "@/components/customer/view";
 import { cardInfoRows, termsText } from "@/components/customer/lib";
@@ -96,10 +96,13 @@ export function passContent(row: PassRow, opts: { cfg?: CardConfig; state?: Card
   const d = cfg.design;
   const bg = hexOk(d.bg) ? d.bg : "#0E3B43";
   const fg = hexOk(d.text) ? d.text : "#FFFFFF";
-  const expiresAt = row.expiresAt ? new Date(row.expiresAt) : null;
+  // a membership joined from the public link without value expires at issue time, which means «بانتظار التفعيل» (staff
+  // activate it with a renewal), not an expired pass: not voided, no expiry date, the validity field says so (round 35, M3)
+  const awaiting = awaitingActivation(cfg.type, row.expiresAt, row.createdAt);
+  const expiresAt = row.expiresAt && !awaiting ? new Date(row.expiresAt) : null;
   const expired = !!expiresAt && expiresAt < new Date();
   const removed = row.status === "removed";
-  const T = lang === "en" ? { name: "Name", valid: "Valid until", noExp: "No expiry", desc: "About", earn: "How to earn", reward: "Reward", terms: "Terms", issuer: "Issuer", msg: "Latest message", serial: "Card number" } : { name: "الاسم", valid: "صالحة حتى", noExp: NO_EXPIRY, desc: "عن البطاقة", earn: "طريقة الكسب", reward: "تفاصيل المكافأة", terms: "الشروط", issuer: "المُصدر", msg: "آخر رسالة", serial: "رقم البطاقة" };
+  const T = lang === "en" ? { name: "Name", valid: "Valid until", noExp: "No expiry", awaiting: "Awaiting activation", desc: "About", earn: "How to earn", reward: "Reward", terms: "Terms", issuer: "Issuer", msg: "Latest message", serial: "Card number" } : { name: "الاسم", valid: "صالحة حتى", noExp: NO_EXPIRY, awaiting: "بانتظار التفعيل", desc: "عن البطاقة", earn: "طريقة الكسب", reward: "تفاصيل المكافأة", terms: "الشروط", issuer: "المُصدر", msg: "آخر رسالة", serial: "رقم البطاقة" };
 
   const rows = cardInfoRows(cfg, brand);
   const back: PassField[] = [];
@@ -130,7 +133,7 @@ export function passContent(row: PassRow, opts: { cfg?: CardConfig; state?: Card
     fields: v.fields.map((f, i) => ({ key: `f${i}`, label: f.label, value: f.value })),
     aux: [
       { key: "name", label: T.name, value: row.customer.name },
-      { key: "valid", label: T.valid, value: expiresAt ? fmtDate(expiresAt, cfg) : T.noExp },
+      { key: "valid", label: T.valid, value: awaiting ? T.awaiting : expiresAt ? fmtDate(expiresAt, cfg) : T.noExp },
     ],
     back,
     links,

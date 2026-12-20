@@ -14,9 +14,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ serial: string
   if (cc.status === "removed") return NextResponse.json({ ok: true, status: "removed" });
   await db.pushSubscription.deleteMany({ where: { customerCardId: cc.id } });
   await db.customerCard.update({ where: { id: cc.id }, data: { status: "removed", pushOptIn: false, version: { increment: 1 } } });
-  // push the voided pass to the phones first, then forget the devices (deleting them first meant the iPhone was never
-  // told and kept a live-looking pass)
+  // push the voided pass to the phones. The Apple registrations are kept (round 35, M5): Wallet unregisters the device
+  // itself when the customer deletes the voided pass, and a registration that stays lets a restore from the same phone
+  // reach the pass again (deleting them here meant the restored card never updated in Wallet and the cancellation
+  // could not reach a phone whose push was missed)
   await walletSync(cc.id, { reason: "removed" }).catch(() => null);
-  await db.appleDeviceRegistration.deleteMany({ where: { customerCardId: cc.id } }).catch(() => null);
   return NextResponse.json({ ok: true, status: "removed" });
 }

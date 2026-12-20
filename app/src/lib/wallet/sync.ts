@@ -1,10 +1,10 @@
 // One call after any change to a customer card: bumps the pass version, pushes Apple Wallet (APNs → device
 // re-downloads the pass) and patches the Google Wallet object. Never throws into the caller (syncWallets).
 import { db } from "@/lib/db";
-import { appleConfig, googleConfig } from "./env";
+import { appleConfig, googleConfig, type GoogleConfig } from "./env";
 import { pushAppleTokens, pushAppleUpdates } from "./apns";
 import { buildPkpass, ensureWalletToken } from "./apple";
-import { addMessage, googleModels, googleTracked, objectIdFor, upsertClass, upsertObject } from "./google";
+import { addMessage, googleModels, googleTracked, objectIdFor, upsertClass, upsertObject, voidGoogleObject } from "./google";
 import { publicOrigin } from "@/lib/publicUrl";
 import { passLocationRows } from "./locations";
 import { passTokenHash, walletLog as log } from "./webservice";
@@ -253,10 +253,14 @@ export const walletQueueStats = () => ({ queued: queue().jobs.length, running: q
  * customer card that is actually in a wallet (an Apple device registered or a Google save), a few at a time, in the
  * background. Cards nobody added to a wallet only get their version bumped on the next individual sync.
  */
+/** Prisma pre-filter for «this customer card may be in a wallet»: a registered iPhone, or any Google evidence (the word,
+ *  a save intent, a confirmed save). The in-memory `googleTracked()` / `_count.appleDevices` checks decide after it. */
+export const IN_WALLET_WHERE = () => ({ OR: [{ appleDevices: { some: {} } }, { installedVia: "google" }, { extra: { contains: "googleSavedAt" } }, { extra: { contains: "googleConfirmedAt" } }] });
+
 export function syncCardHolders(where: { cardId: string } | { merchantId: string }, opts: SyncOpts = {}) {
   void (async () => {
     const rows = await db.customerCard.findMany({
-      where: { ...("cardId" in where ? { cardId: where.cardId } : { card: { merchantId: where.merchantId } }), status: { not: "removed" }, OR: [{ appleDevices: { some: {} } }, { installedVia: "google" }, { extra: { contains: "googleSavedAt" } }] },
+      where: { ...("cardId" in where ? { cardId: where.cardId } : { card: { merchantId: where.merchantId } }), status: { not: "removed" }, ...IN_WALLET_WHERE() },
       select: { id: true },
     });
     // through the shared queue (not a private 4-wide loop): a holder whose scan is syncing right now is not pushed twice
@@ -270,14 +274,31 @@ export function syncCardHolders(where: { cardId: string } | { merchantId: string
  * Limit: an iPhone fetches the new pass after the push, and by then the row is gone (the web service answers 401), so
  * Apple keeps the last content until the customer removes it. Bounded to `budgetMs` so a delete never hangs on Wallet.
  */
-export async function voidWalletPasses(target: string[] | { cardId: string }, budgetMs = 8000) {
+export async function voidWalletPasses(target: string[] | { cardId: string }, budgetMs = 8000, o: { googleJobs?: boolean } = {}) {
   const scope = Array.isArray(target) ? { customerId: { in: target } } : { cardId: target.cardId };
   if ((Array.isArray(target) && !target.length) || (!appleConfig() && !googleConfig())) return 0;
   const rows = await db.customerCard.findMany({
-    where: { ...scope, OR: [{ appleDevices: { some: {} } }, { installedVia: "google" }, { extra: { contains: "googleSavedAt" } }] },
-    select: { id: true },
+    where: { ...scope, ...IN_WALLET_WHERE() },
+    select: { id: true, installedVia: true, extra: true, card: { select: { merchantId: true } } },
   });
   if (!rows.length) return 0;
+  // Google has no «voided pass kept 30 days»: once the row is deleted only the object id is left, so the INACTIVE state
+  // must reach Google by id. Card and customer deletes queue one google_void job per tracked object (retried by the
+  // scheduler, never dropped for a stopped account); a merchant delete cascades the jobs away, so it voids at once
+  // (round 35, M19). The sync below still runs: it is what gets there within the budget in the common case.
+  const gcfg = googleConfig();
+  const googleRows = gcfg ? rows.filter((r) => googleTracked(r)) : [];
+  // a merchant delete: voided now, by id, inside the same budget as the rest (raced below); what the budget did not
+  // reach is logged, and the caller's audit line counts the rows, not the voids
+  const googleNow = googleRows.length && o.googleJobs === false ? voidGoogleObjectsNow(gcfg!, googleRows.map((r) => r.id)) : Promise.resolve(0);
+  if (googleRows.length && o.googleJobs !== false) {
+    await db.scheduledJob
+      .createMany({
+        data: googleRows.map((r) => ({ merchantId: r.card.merchantId, kind: "google_void", runAt: new Date(), dedupeKey: `gvoid:${r.id}`, payload: JSON.stringify({ objectId: objectIdFor(gcfg!, r.id) }) })),
+        skipDuplicates: true,
+      })
+      .catch((e) => console.error("[wallet:void] google_void jobs", e instanceof Error ? e.message : e));
+  }
   await db.customerCard.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { status: "removed", pushOptIn: false } });
   // Apple: an iPhone fetches the voided pass after our push, and by then the row is deleted. Keep the voided .pkpass (no
   // customer name in it) with the token hash and the devices for VOIDED_PASS_KEEP_DAYS, and push the devices directly
@@ -285,11 +306,31 @@ export async function voidWalletPasses(target: string[] | { cardId: string }, bu
   if (appleConfig()) await keepVoidedApplePasses(rows.map((r) => r.id)).catch((e) => console.error("[wallet:void]", e instanceof Error ? e.message : e));
   // queued at the front (the row is about to disappear; a backlog of routine syncs must not push it past the budget)
   const reason = Array.isArray(target) ? "customer data deleted" : "card deleted";
-  const work = Promise.all(rows.map((r) => enqueue(r.id, { reason }, { front: true })));
+  const work = Promise.all([googleNow, ...rows.map((r) => enqueue(r.id, { reason }, { front: true }))]);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([work, new Promise((r) => (timer = setTimeout(r, budgetMs)))]);
+  const done = await Promise.race([work.then(() => true), new Promise<boolean>((r) => (timer = setTimeout(() => r(false), budgetMs)))]);
   clearTimeout(timer);
+  if (!done) console.error("[wallet:void] budget of", budgetMs, "ms reached:", reason, rows.length, "rows", googleRows.length && o.googleJobs === false ? "(Google voids may be incomplete)" : "");
   return rows.length;
+}
+
+/** Void these customer cards' Google objects now, a few at a time, by id (a merchant delete: its jobs would be
+ *  cascaded away with the merchant). Failures are logged; the delete goes on. Returns how many were NOT voided. */
+export async function voidGoogleObjectsNow(cfg: GoogleConfig, customerCardIds: string[]) {
+  let failed = 0;
+  for (let i = 0; i < customerCardIds.length; i += 5) {
+    await Promise.all(
+      customerCardIds.slice(i, i + 5).map(async (id) => {
+        const r = await voidGoogleObject(cfg, objectIdFor(cfg, id)).catch((e) => ({ ok: false, status: 0, action: "patch" as const, detail: e instanceof Error ? e.message : String(e) }));
+        if (!r.ok) {
+          failed++;
+          console.error("[wallet:void] google object", id.slice(0, 8), r.status, r.detail);
+        }
+      }),
+    );
+  }
+  if (failed) console.error("[wallet:void] google objects not voided:", failed, "of", customerCardIds.length);
+  return failed;
 }
 
 /** Build and keep the voided Apple pass of each of these customer cards that has registered iPhones, then push them. */

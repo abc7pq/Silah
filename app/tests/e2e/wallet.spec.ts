@@ -84,6 +84,8 @@ test("pkpass, Google save link, Apple web service cycle, callback, buttons", asy
   expect((await request.get(passUrl, { headers: { ...auth, "if-modified-since": lastModified } })).status()).toBe(200);
   expect((await request.delete(`${reg}/${row.code}`, { headers: auth })).status()).toBe(200);
   expect(await db.appleDeviceRegistration.count({ where: { customerCardId: cc.id } })).toBe(0);
+  // round 35 (M4): the only iPhone unregistered, so the card is no longer «في Apple Wallet»
+  expect((await db.customerCard.findUniqueOrThrow({ where: { id: cc.id } })).installedVia).toBe("");
 
   // Wallet's device log: a message naming the serial lands in the card's operations log
   expect((await request.post("/api/wallet/apple/v1/log", { data: { logs: [`[e2e] Get pass task (pass type ${pj.passTypeIdentifier}, serial number ${row.code}; device E2E) encountered error: Server response was malformed`, "unrelated line"] } })).status()).toBe(200);
@@ -104,7 +106,8 @@ test("pkpass, Google save link, Apple web service cycle, callback, buttons", asy
     data: { protocolVersion: "ECv2SigningOnly", signature: "AA==", intermediateSigningKey: { signedKey: "{}", signatures: ["AA=="] }, signedMessage: JSON.stringify({ objectId: "1.x", classId: "1.c", eventType: "save", expTimeMillis: Date.now() + 60_000, nonce: "e2e" }) },
   });
   expect([401, 503], "bad signature (401), or Google's key server unreachable (503)").toContain(forged.status());
-  expect((await db.customerCard.findUniqueOrThrow({ where: { id: cc.id } })).installedVia).toBe("apple");
+  // the forgery changed nothing: still «» after the unregister above (round 35), never «google»
+  expect((await db.customerCard.findUniqueOrThrow({ where: { id: cc.id } })).installedVia).toBe("");
 
   // ---- UI: both buttons on the card page (desktop), status cards on the dashboard page ----
   await page.goto(`/app/${cc.serial}`);

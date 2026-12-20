@@ -176,6 +176,14 @@ export async function upsertObject(cfg: GoogleConfig, obj: Record<string, unknow
   return { ok: r.status < 300, status: r.status, action, detail: errOf(r.json) };
 }
 
+/** Mark a Google Wallet object INACTIVE by id alone: the customer card row may already be deleted (round 35, M19).
+ * A 404 means Google never had it (the save link was opened but the pass not saved): nothing to void, counted as ok. */
+export async function voidGoogleObject(cfg: GoogleConfig, objectId: string): Promise<ApiResult> {
+  const r = await api(cfg, "PATCH", `/loyaltyObject/${encodeURIComponent(objectId)}`, { id: objectId, state: "INACTIVE" });
+  if (r.status === 404) return { ok: true, status: 404, action: "skip", detail: "object not found" };
+  return { ok: r.status < 300, status: r.status, action: "patch", detail: errOf(r.json) };
+}
+
 /** Google Wallet notification (shows on the pass and, for recent saves, as a push). */
 export async function addMessage(cfg: GoogleConfig, objectId: string, header: string, body: string): Promise<ApiResult> {
   const r = await api(cfg, "POST", `/loyaltyObject/${encodeURIComponent(objectId)}/addMessage`, { message: { header: header.slice(0, 50), body: body.slice(0, 500), messageType: "TEXT_AND_NOTIFY" } });
@@ -190,7 +198,10 @@ export const GOOGLE_INTENT_DAYS = 30;
 /** Whether this customer card has (or might have) a Google Wallet object we should keep in sync. */
 export function googleTracked(cc: { installedVia: string; extra: string }, now = Date.now()) {
   if (cc.installedVia === "google") return true;
-  const at = Date.parse(String(parseExtra(cc.extra).googleSavedAt ?? ""));
+  const extra = parseExtra(cc.extra);
+  // a save Google confirmed stays tracked even after an Apple registration took the one-word summary (round 35, L9)
+  if (extra.googleConfirmedAt) return true;
+  const at = Date.parse(String(extra.googleSavedAt ?? ""));
   return Number.isFinite(at) && now - at < GOOGLE_INTENT_DAYS * 864e5;
 }
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { walletState } from "@/lib/wallet/state";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
@@ -110,10 +111,13 @@ export default async function Customer({
   const tab = TABS.some(([t]) => t === sp.tab) ? sp.tab! : "profile";
   const c = await db.customer.findFirst({
     where: { id: (await params).id, merchantId: m.id },
-    include: { cards: { include: { card: true }, orderBy: { createdAt: "asc" } }, feedbacks: { orderBy: { createdAt: "desc" } } },
+    include: { cards: { include: { card: true, _count: { select: { appleDevices: true } } }, orderBy: { createdAt: "asc" } }, feedbacks: { orderBy: { createdAt: "desc" } } },
   });
   if (!c) notFound();
   const cc = c.cards.find((x) => x.id === sp.card) ?? c.cards[0] ?? null;
+  // where each card is, from the evidence (registered iPhones / a confirmed Google save), not the one-word summary (round 35)
+  const wsOf = (x: { installedVia: string; extra: string; _count: { appleDevices: number } }) => walletState({ installedVia: x.installedVia, extra: x.extra, appleDevices: x._count.appleDevices });
+  const ws = cc ? wsOf(cc) : null;
   // «من دعا من»: who brought this card's holder (referredById) and whom they brought (cards with referredById = this card)
   const REF_LIST = 50;
   const [txs, earned, lastStamp, lastRedeemTx, promos, allCards, labels, base, pushes, referredBy, referrals, referralCount] = await Promise.all([
@@ -240,7 +244,7 @@ export default async function Customer({
                 <Tile label="التقييم" value={rating === null ? "—" : <span className="flex items-center gap-1.5"><Stars value={rating} size={16} /><span className="en text-sm">{rating.toFixed(1)}</span></span>} />
                 <Tile label="الحالة" value={status} />
                 <Tile label="الرقم التسلسلي" value={<span className="en text-base" dir="ltr">{cc.code}</span>} />
-                <Tile label="الجهاز" value={[c.device && c.device !== "—" ? c.device : "", VIA[cc.installedVia] ?? ""].filter(Boolean).join(" · ") || "غير مثبتة"} sub={cc.installedAt ? `ثُبّتت ${ago(cc.installedAt)}` : undefined} />
+                <Tile label="الجهاز" value={[c.device && c.device !== "—" ? c.device : "", ws!.apple && ws!.google ? "Apple Wallet · Google Wallet" : (VIA[ws!.via] ?? "")].filter(Boolean).join(" · ") || "غير مثبتة"} sub={cc.installedAt && ws!.via ? `ثُبّتت ${ago(cc.installedAt)}` : undefined} />
                 <Tile label="تاريخ الانتهاء" value={cc.expiresAt ? fmtDate(cc.expiresAt) : "بدون انتهاء"} />
                 <Tile
                   label="المصدر"
@@ -308,7 +312,7 @@ export default async function Customer({
                     {txs.map((t) => (
                       <tr key={t.id}>
                         <td className="en" dir="ltr" style={{ textAlign: "right" }}>{dt(t.createdAt)}</td>
-                        <td>{VIA[cc.installedVia] ?? (c.device && c.device !== "—" ? c.device : "—")}</td>
+                        <td>{VIA[ws!.via] ?? (c.device && c.device !== "—" ? c.device : "—")}</td>
                         <td>
                           {KIND[t.kind] ?? "عملية"}
                           {t.isNew && t.kind !== "issue" ? <span className="bd bd-ok ms-1">أول زيارة</span> : null}
@@ -344,7 +348,7 @@ export default async function Customer({
           <CustomerPush
             customerId={c.id}
             brand={m.companyName || "صِلة"}
-            cards={c.cards.map((x) => ({ cardId: x.cardId, name: x.card.name, installed: !!x.installedVia && x.status !== "removed", push: x.pushOptIn }))}
+            cards={c.cards.map((x) => ({ cardId: x.cardId, name: x.card.name, installed: wsOf(x).via !== "" && x.status !== "removed", push: x.pushOptIn }))}
           />
           <h2 className="h2 mb-2 mt-6">الإشعارات المرسلة لهذا العميل</h2>
           <div className="overflow-x-auto rounded-xl">
