@@ -12,6 +12,7 @@ import { latinDigits } from "@/lib/digits";
 import { arCount } from "@/components/dashboard/plural";
 import { useDialog } from "@/components/landing/useDialog";
 import { feedback, newRequestId, post, type KioskPrefs, type Prefs } from "./prefs";
+import { kioskBlockText, kioskTypedCode } from "@/lib/kiosk";
 
 export type Program = { id: string; name: string; type: string; status: string };
 
@@ -38,7 +39,8 @@ export function KioskSetup({
   programs: Program[];
   kiosk: KioskPrefs;
   setKiosk: (k: KioskPrefs) => void;
-  onStart: () => void;
+  /** the delay just validated; the caller starts the server-side kiosk session and marks the device active only on success */
+  onStart: (delay: number) => void;
   onBack: () => void;
 }) {
   const [delay, setDelay] = useState(String(kiosk.delay));
@@ -125,8 +127,8 @@ export function KioskSetup({
           const dl = latinDigits(delay.trim()); // «٣» typed on an Arabic keyboard counts as 3
           const d = Number(dl);
           if (!Number.isFinite(d) || d < 0 || d > 300 || !/^\d+$/.test(dl)) return setErr("أدخل عددًا صحيحًا من 0 إلى 300 ثانية");
-          setKiosk({ ...kiosk, delay: d, active: true });
-          onStart();
+          setKiosk({ ...kiosk, delay: d });
+          onStart(d);
         }}
         className="btn btn-am mt-4 w-full py-3.5 text-[15px]"
       >
@@ -200,23 +202,29 @@ export function KioskRun({ kiosk, prefs, onExit, onActivity }: { kiosk: KioskPre
     }
     last.current[c.id] = now;
     feedback(prefs, true);
-    if (c.block) return setOv({ k: "msg", tone: "bad", title: c.block.title, text: `${c.block.hint} يُرجى مراجعة الموظف.` });
+    // the block's hint is written for the cashier (dashboard tabs, «أوقف المالك…»): the customer gets their own words (L23)
+    if (c.block) return setOv({ k: "msg", tone: "bad", title: c.block.title, text: kioskBlockText(c.block) });
     // auto-add on: the scan itself adds one stamp. Otherwise the customer sees their card and confirms one stamp.
     if (kiosk.auto[c.cardId] && kioskCanAdd(c)) return addOne(c);
     setOv({ k: "card", card: c });
   }
 
-  /** scanned: the text came from the camera. Typed text must be a full card serial: no phone or name search here. */
+  /**
+   * scanned: the text came from the camera. Typed text must be the whole scan code printed under the barcode (12 letters
+   * and digits, since round 17C) or the whole 12-digit serial of an older pass: no phone or name search here (M13).
+   */
   async function lookup(q: string, scanned: boolean) {
     if (busy || ov || exitAsk) return;
     let text = latinDigits(q.trim());
     if (!scanned) {
-      const digits = text.replace(/[\s-]/g, "");
-      if (!/^\d{12}$/.test(digits)) {
+      const typed = kioskTypedCode(text);
+      if (!typed) {
         feedback(prefs, false);
-        return setOv({ k: "msg", tone: "warn", title: "أدخل رقم البطاقة كاملا", text: "رقم البطاقة 12 رقمًا ويظهر أسفل رمز البطاقة في محفظة جوالك." });
+        // «رقم البطاقة» is what the card itself calls the text under the barcode (Pass.tsx, the pass back); «كاملا» without
+        // the mark after lam (GLOSSARY-AR › Writing rules: WebKit misdraws lam-alef with tanween, and the kiosk is often an iPad)
+        return setOv({ k: "msg", tone: "warn", title: "أدخل رقم البطاقة كاملا", text: "رقم البطاقة 12 خانة من حروف وأرقام، ويظهر أسفل الباركود في بطاقتك على الجوال." });
       }
-      text = digits;
+      text = typed;
     }
     setBusy(true);
     const r = await post<{ cards: ScanCard[] }>("/api/scanner/lookup", { q: text, scan: scanned, kiosk: true });
@@ -288,7 +296,9 @@ export function KioskRun({ kiosk, prefs, onExit, onActivity }: { kiosk: KioskPre
             onChange={(e) => setManual(e.target.value)}
             placeholder="أو أدخل رقم بطاقتك"
             aria-label="رقم البطاقة"
-            inputMode="numeric"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
             autoComplete="off"
             className="w-full rounded-xl border border-white/15 bg-white/10 px-3 py-3 text-sm text-white outline-none placeholder:text-white/45 focus:border-amber"
           />

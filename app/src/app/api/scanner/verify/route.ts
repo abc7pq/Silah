@@ -1,13 +1,19 @@
 import { NextResponse } from "next/server";
 import { currentScanner, loginScanner, reserveLogin, verifyPassword } from "@/lib/auth";
-import { clientIp, hit, lockedResponse, reset, tooMany } from "@/lib/rateLimit";
+import { clientIp, hit, minutesPhrase, reset, tooMany } from "@/lib/rateLimit";
 import { jsonBody } from "@/lib/http";
 
 /**
  * Kiosk exit: accepts the password of the signed-in scanner account or the merchant owner's password.
  * The owner-password branch goes through the same login guard as the sign-in forms (reserveLogin: 5 wrong tries per
- * client, 50 per e-mail, 15-minute lock), so a manager cannot guess the owner's password here faster than at /login.
+ * client, 50 per e-mail, 15-minute lock), so a manager cannot guess the owner's password here faster than at /login —
+ * but under its OWN key (`kiosk:<e-mail>`, round 36 / review 2026-12-19B L21): wrong passwords typed on the shop's
+ * tablet lock the kiosk exit, never the owner's sign-in at /login from the shop's address.
  */
+const kioskLocked = (retryAfterSec: number) => ({
+  body: { error: `تم إيقاف الخروج من الكشك مؤقتًا بعد عدة محاولات خاطئة. حاول مجددًا بعد ${minutesPhrase(retryAfterSec)}.`, locked: true },
+  init: { status: 429, headers: { "retry-after": String(retryAfterSec) } },
+});
 export async function POST(req: Request) {
   const s = await currentScanner();
   if (!s) return NextResponse.json({ ok: false, error: "سجّل الدخول أولا" }, { status: 401 });
@@ -22,9 +28,9 @@ export async function POST(req: Request) {
   const pw = String(password ?? "").slice(0, 200);
   let ok = !!pw && !!s.manager && (await verifyPassword(pw, s.manager.passwordHash));
   if (!ok && pw) {
-    const r = reserveLogin(s.merchant.email, clientIp(req));
+    const r = reserveLogin(`kiosk:${s.merchant.email}`, clientIp(req));
     if (!r.ok) {
-      const { body, init } = r.reason === "locked" ? lockedResponse(r.retryAfterSec) : tooMany(r.retryAfterSec);
+      const { body, init } = r.reason === "locked" ? kioskLocked(r.retryAfterSec) : tooMany(r.retryAfterSec);
       return NextResponse.json({ ok: false, ...body }, init);
     }
     try {

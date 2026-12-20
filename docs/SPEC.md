@@ -124,7 +124,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Full card screen: header in card colours, Add | Redeem, big stepper, type-specific action labels, purchase + comment with inline validation (`scanRequirements`), customer info + card info sections
 - [x] Explicit banners instead of silently disabled buttons (inactive, paused, removed, expired, used coupon, not enough stamps or points)
 - [x] Result screen with the change + new balance; settings for vibration, beep, show result, copy serial (localStorage)
-- [x] Kiosk mode: repeat delay (default 10 s), per-card auto-accrue, survives reload, exit by long-press + password
+- [x] Kiosk mode: repeat delay (default 10 s), per-card auto-accrue, survives reload only while the server session is a kiosk (round 36), typed entry = the scan code under the barcode or the legacy serial, customer-worded block messages, exit by long-press + password (owner-password tries counted apart from /login)
 - [x] Transactions record device (scanner / kiosk), comment, balance after, last reward / redeem dates; referral bonus paid on the first visit
 
 ## 7. Customers

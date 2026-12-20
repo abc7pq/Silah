@@ -5,6 +5,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { currentScanner } from "@/lib/auth";
 import { KIOSK_CARD_TYPES } from "@/config/cardTypes";
+import { clampQueuedAt } from "@/lib/kiosk";
 import { applyScan, configFromRow, fmtNum, type CardConfig, type CardState, type ScanInput } from "@/lib/cardModel";
 import {
   balanceOf,
@@ -110,7 +111,7 @@ async function replay(merchantId: string, requestId: string, view: (c: ScanCard)
 /** What one attempt produced: a business-rule answer (nothing written) or the committed operation. */
 type Attempt =
   | { done: NextResponse }
-  | { cc: Row; cfg: CardConfig; kind: string; amount: number; message: string; earnedReward: boolean; firstVisit: boolean; now: Date; txId: string };
+  | { cc: Row; cfg: CardConfig; kind: string; amount: number; message: string; earnedReward: boolean; firstVisit: boolean; now: Date; txId: string; at: Date | null };
 
 export async function POST(req: Request) {
   const s = await currentScanner();
@@ -159,6 +160,11 @@ export async function POST(req: Request) {
       if (cfg.type === "coupon" && !perms.includes("redeem")) return { done: NextResponse.json({ ok: false, denied: "redeem", error: deniedMessage("redeem") }, { status: 403 }) };
       // a card that is not active yet (test mode) accepts every action; its transactions are marked test and kept out of stats
       const test = isTestMode(cc.card.status);
+      // a queued operation keeps its own time, but never slips under the card's latest row: dated earlier, neither it
+      // nor that row could be undone («تراجع» needs the card's last row) (review 2026-12-19B, L25)
+      const at = queuedAt
+        ? clampQueuedAt(queuedAt, (await db.transaction.findFirst({ where: { customerCardId: cc.id }, orderBy: [{ createdAt: "desc" }], select: { createdAt: true } }))?.createdAt)
+        : null;
 
       const block = blockFor(cc, cfg);
       if (block && !block.allow.includes(action)) return { done: fail(`${block.title} — ${block.hint}`) };
@@ -264,11 +270,11 @@ export async function POST(req: Request) {
           balance: balanceOf(cfg.type, after),
           test,
           requestId,
-          ...(queuedAt ? { createdAt: queuedAt } : {}),
+          ...(at ? { createdAt: at } : {}),
         },
       ]);
       if (!ok) return CONFLICT;
-      return { cc, cfg, kind, amount, message, earnedReward: !!earnedReward, firstVisit, now, txId };
+      return { cc, cfg, kind, amount, message, earnedReward: !!earnedReward, firstVisit, now, txId, at };
     }, String(b.id ?? ""));
   } catch (e) {
     // the same requestId raced in twice (double tap): the whole write rolled back, answer with the first result
@@ -282,7 +288,7 @@ export async function POST(req: Request) {
     throw e;
   }
   if ("done" in r) return r.done;
-  const { cc, cfg, kind, amount, earnedReward, now, txId } = r;
+  const { cc, cfg, kind, amount, earnedReward, now, txId, at } = r;
   let { message } = r;
 
   // referral bonus on the referred customer's first visit (trigger "first_visit"), after the visit committed
@@ -297,5 +303,5 @@ export async function POST(req: Request) {
   const change = changeText(cfg, kind, amount, message);
   // one wallet sync per scan (incl. a referral bonus on the same card), after the commit
   syncWallets(cc.id, { reason: `scan:${kind}` });
-  return NextResponse.json({ ok: true, message, change, earnedReward, test: isTestMode(cc.card.status), card, txId, kind, amount, at: (queuedAt ?? now).toISOString() });
+  return NextResponse.json({ ok: true, message, change, earnedReward, test: isTestMode(cc.card.status), card, txId, kind, amount, at: (at ?? now).toISOString() });
 }

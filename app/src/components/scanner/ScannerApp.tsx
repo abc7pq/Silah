@@ -500,11 +500,15 @@ export function ScannerApp({
   });
 
   useEffect(() => {
-    const k = loadKiosk();
+    // the SERVER session decides whether this device is a kiosk (round 17C); the local flag only mirrors it. A stale
+    // «active» left behind by a failed start or a session that ended elsewhere must never open the kiosk screen over a
+    // normal owner session (review 2026-12-19B, M14)
+    const k = { ...loadKiosk(), active: kioskSession };
+    saveKiosk(k);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate device-local prefs after mount
     setPrefsS(loadPrefs());
-    setKioskS(kioskSession && !k.active ? { ...k, active: true } : k);
-    if (k.active || kioskSession) setView("kiosk");
+    setKioskS(k);
+    if (kioskSession) setView("kiosk");
     void loadRecent();
   }, [loadRecent, kioskSession]);
   useEffect(() => {
@@ -585,8 +589,9 @@ export function ScannerApp({
     void loadRecent();
     router.refresh();
     if (scanned && prefs.continuous) {
-      // «مسح متواصل»: big green confirmation, then straight back to the camera
-      lastCode.current = { code: r.card.code, until: 0 };
+      // «مسح متواصل»: big green confirmation, then straight back to the camera. lastCode keeps the RAW text the camera
+      // read (set in onScan): the cooldown compares the next read against it, and the card's formatted code
+      // («ABCD-EFGH-JK23») never matches a raw read (review 2026-12-19B, L20)
       setFlash({ info: flashFor(r), back: true });
       return;
     }
@@ -605,8 +610,7 @@ export function ScannerApp({
     const n = outbox.pending.filter((x) => x.requestId !== q.requestId).length + 1;
     const text = `سيُرسل عند عودة الاتصال — ${c.customer}`;
     announce(`${text}. ${arCount(n, PENDING_OPS)}`);
-    if (scanned && prefs.continuous) lastCode.current = { code: c.code, until: 0 };
-    else setCam(false);
+    if (!(scanned && prefs.continuous)) setCam(false); // continuous: lastCode already holds the raw read (L20)
     setFlash({
       info: { tone: "pending", title: "سيُرسل عند عودة الاتصال", sub: `${c.customer} · ${q.label}`, extra: arCount(n, PENDING_OPS) },
       back: scanned && prefs.continuous,
@@ -631,14 +635,25 @@ export function ScannerApp({
     router.refresh();
   }
 
-  /** Kiosk mode is a server-side session (round 17C): only after the server switched this device over does it start. */
-  async function startKiosk() {
+  /**
+   * Kiosk mode is a server-side session (round 17C): only after the server switched this device over does it start, and
+   * only then is «active» written locally (a failed request leaves no flag that a reload could act on; review
+   * 2026-12-19B, M14). `delay` is the value just validated on the setup screen.
+   */
+  async function startKiosk(delay: number) {
     const r = await fetch("/api/scanner/kiosk", { method: "POST" }).catch(() => null);
     const j = r ? ((await r.json().catch(() => ({}))) as { ok?: boolean; error?: string }) : {};
     if (!r?.ok || !j.ok) {
       setToast({ ok: false, text: j.error || "تعذّر تشغيل وضع الكشك الآن. تحقق من الاتصال ثم أعد المحاولة." });
       return;
     }
+    // functional update: an auto-accrue toggle flipped while the request was in flight must not be overwritten by the
+    // value captured when «ابدأ» was tapped
+    setKioskS((k) => {
+      const next = { ...k, delay, active: true };
+      saveKiosk(next);
+      return next;
+    });
     setView("kiosk");
   }
 
@@ -693,7 +708,7 @@ export function ScannerApp({
 
       {view === "settings" && <SettingsView prefs={prefs} setPrefs={setPrefs} onBack={() => setView("home")} />}
       {view === "kiosk-setup" && (
-        <KioskSetup programs={programs} kiosk={kiosk} setKiosk={setKiosk} onBack={() => setView("home")} onStart={startKiosk} />
+        <KioskSetup programs={programs} kiosk={kiosk} setKiosk={setKiosk} onBack={() => setView("home")} onStart={(d) => void startKiosk(d)} />
       )}
 
       {view === "home" && (

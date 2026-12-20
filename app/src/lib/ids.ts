@@ -63,11 +63,5 @@ export function normalizeSerial(input: string) {
  */
 export const newScanCode = () => shortCode(12);
 
-/** "abcd-efgh-jk23" / "ABCDEFGHJK23" → "ABCDEFGHJK23" when it has the scan-code shape, else null. */
-export function cleanScanCode(input: string) {
-  const s = input.replace(/[\s-]/g, "").toUpperCase();
-  return /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{12}$/.test(s) ? s : null;
-}
-
-/** "ABCDEFGHJK23" → "ABCD-EFGH-JK23" (easier to read out). */
-export const formatScanCode = (code: string) => (code.length === 12 ? `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}` : code);
+// the scan-code shape lives in lib/scanCode.ts (no node:crypto, so client components can read it; round 36)
+export { cleanScanCode, formatScanCode } from "./scanCode";

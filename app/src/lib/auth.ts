@@ -338,9 +338,12 @@ export function reserveLogin(email: string, client: string | null, now = Date.no
 /** Forget every counter and lock for an e-mail (after a password reset proved control of the mailbox). */
 export function clearLoginGuard(email: string) {
   const t = slots();
-  const ek = emailKey(email);
-  const cp = `c:${normEmail(email)}|`;
-  for (const k of [...t.keys()]) if (k === ek || k.startsWith(cp)) t.delete(k);
+  // the plain key (/login, the scanner login) and the kiosk-exit key (round 36 L21, `kiosk:<e-mail>`): a password reset
+  // or the admin's reset frees both
+  const names = [email, `kiosk:${normEmail(email)}`];
+  const exact = new Set(names.map(emailKey));
+  const prefixes = names.map((n) => `c:${normEmail(n)}|`);
+  for (const k of [...t.keys()]) if (exact.has(k) || prefixes.some((p) => k.startsWith(p))) t.delete(k);
 }
 
 /* ---------- password reset tokens (AuthToken kind "reset") ---------- */

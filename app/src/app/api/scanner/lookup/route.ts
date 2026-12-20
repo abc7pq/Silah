@@ -9,7 +9,8 @@ import { loadStampLife } from "@/components/customer/server";
 import { jsonBody } from "@/lib/http";
 import { hit, tooMany } from "@/lib/rateLimit";
 
-const KIOSK_CODE_ONLY = "في الكشك يمكن البحث برقم البطاقة فقط. امسح رمز البطاقة أو اكتب رقمها التسلسلي كاملا.";
+// shown verbatim on the kiosk screen: the customer's words (the card calls the text under the barcode «رقم البطاقة»)
+const KIOSK_CODE_ONLY = "في الكشك لا يمكن البحث بالجوال أو الاسم. امسح الباركود أو اكتب رقم البطاقة الذي تحته كاملا.";
 const PHONE_NEEDS_PERMISSION = "البحث بالجوال يحتاج صلاحية «رؤية بيانات العملاء». امسح رمز البطاقة أو اطلب الرقم التسلسلي.";
 
 /** Typed digits that look like a phone number rather than (part of) a serial: 9–12 digits, a Saudi mobile form. */
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
         scan === true || problem.reason !== "unknown"
           ? problem.title
           : codeOnly
-            ? "لم يتم العثور على بطاقة بهذا الرقم التسلسلي"
+            ? "لم يتم العثور على بطاقة بهذا الرقم"
             : "لم يتم العثور على بطاقة بهذا الرقم أو الاسم أو الجوال أو البريد",
     });
   }

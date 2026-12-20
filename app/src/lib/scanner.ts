@@ -122,7 +122,8 @@ export function sameRiyadhDay(a: Date | null | undefined, b: Date) {
 /** A program that is not active yet runs in test mode: every scanner action works, transactions are marked test. */
 export const isTestMode = (cardStatus: string) => cardStatus === "inactive";
 
-export type Block = { code: "paused" | "removed" | "expired" | "used"; title: string; hint: string; allow: ("add" | "redeem")[] };
+/** `pending`: a membership that waits for the staff to activate it (same `code` as an expired one; the kiosk words differ). */
+export type Block = { code: "paused" | "removed" | "expired" | "used"; title: string; hint: string; allow: ("add" | "redeem")[]; pending?: true };
 
 /** Why scanning this card is (partly) not possible — always explained to the cashier, never a silent disable.
  *  A not-yet-active program is NOT a block: it is test mode (see isTestMode). */
@@ -144,7 +145,7 @@ export function blockFor(cc: Row, cfg: CardConfig, now = new Date()): Block | nu
     };
   if (cc.expiresAt && cc.expiresAt < now)
     return cfg.type === "membership" && cc.expiresAt.getTime() - cc.createdAt.getTime() < 60_000
-      ? { code: "expired", title: "العضوية بانتظار التفعيل", hint: "انضم العميل من الرابط العام، والعضوية لا تبدأ إلا بتفعيل الموظف. فعّلها من تبويب «صرف» (تجديد) بعد استلام الاشتراك.", allow: ["redeem"] }
+      ? { code: "expired", pending: true, title: "العضوية بانتظار التفعيل", hint: "انضم العميل من الرابط العام، والعضوية لا تبدأ إلا بتفعيل الموظف. فعّلها من تبويب «صرف» (تجديد) بعد استلام الاشتراك.", allow: ["redeem"] }
       : cfg.type === "membership"
       ? { code: "expired", title: `انتهت العضوية في ${fmtDate(cc.expiresAt)}`, hint: "جدّد العضوية من تبويب «صرف» لتفعيلها من جديد.", allow: ["redeem"] }
       // no extend action exists yet (plan 2026-12 review 2, M18 is after launch): the hint promises nothing

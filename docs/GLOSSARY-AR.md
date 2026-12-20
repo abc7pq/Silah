@@ -36,6 +36,8 @@ One word per idea, everywhere: dashboard, customers, messages, scanner, customer
 | Test operation on a non-activated card | **عملية تجريبية** |
 | Card status | **نشطة** / **تجريبية** / **موقوفة** |
 | Scanner | **الماسح** |
+| The code printed under a pass's barcode (the 12-character scan code, or the 12-digit serial of older passes) | **رقم البطاقة** (what the pass and the card page call it; the kiosk asks the customer to type it) — never «الرقم التسلسلي» to a customer |
+| The barcode / QR on a pass | **الباركود** («امسح الباركود»); the image's label is **رمز البطاقة** — never ask a customer to «type» the رمز |
 | Push notification | **إشعار** (pl. إشعارات)؛ «إشعار فوري» only where the type matters |
 | Alert to the merchant or staff (bell, low-rating alert, scanner sound) | **تنبيه** (pl. التنبيهات) — never for pushes sent to customers |
 
