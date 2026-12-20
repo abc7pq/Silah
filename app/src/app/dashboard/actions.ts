@@ -7,6 +7,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { PASSWORD_LATIN_MSG, PASSWORD_SPACE_MSG } from "@/lib/latin";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { after } from "next/server";
@@ -103,7 +104,8 @@ export async function savePersonal(fd: FormData) {
   const pw = String(fd.get("password") ?? "");
   if (pw) {
     if (pw.length < 8 || pw !== String(fd.get("password2") ?? "")) redirect("/dashboard/settings/personal?error=password");
-    if (passwordProblem(pw, m.email)) redirect("/dashboard/settings/personal?error=weak");
+    const weak = passwordProblem(pw, m.email);
+    if (weak) redirect(`/dashboard/settings/personal?error=${weak === PASSWORD_LATIN_MSG ? "latin" : weak === PASSWORD_SPACE_MSG ? "space" : "weak"}`);
     if (!(await verifyPassword(String(fd.get("current") ?? ""), m.passwordHash))) redirect("/dashboard/settings/personal?error=current");
     data.passwordHash = await hashPassword(pw);
     // a new password ends every other session (other browsers, the owner's scanner sign-ins); this one is re-issued below

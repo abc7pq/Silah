@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { EMAIL_LATIN_MSG, PASSWORD_HINT, PASSWORD_LATIN_MSG, emailProblem, hasNonLatin } from "@/lib/latin";
 import { formatPhone, storedPhone } from "@/lib/phone";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -140,14 +141,19 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
   const [f, setF] = useState<ManagerInput>(initial);
   const [err, setErr] = useState<{ msg: string; field?: keyof ManagerInput } | null>(null);
   const [pending, start] = useTransition();
-  const set = <K extends keyof ManagerInput>(k: K, v: ManagerInput[K]) => setF((x) => ({ ...x, [k]: v }));
+  // editing a field clears the error that belongs to it (the Latin hooks below set it again while the text is not Latin)
+  const set = <K extends keyof ManagerInput>(k: K, v: ManagerInput[K]) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setErr((e) => (e?.field === k ? null : e));
+  };
   const editing = !!initial.id;
   const bad = (k: keyof ManagerInput) => err?.field === k;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.name.trim()) return setErr({ msg: "أدخل الاسم الكامل.", field: "name" });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setErr({ msg: "أدخل بريدًا إلكترونيًا صحيحًا.", field: "email" });
+    const emailBad = f.email.trim() === (initial.email ?? "").trim() && editing ? null : emailProblem(f.email);
+    if (emailBad) return setErr({ msg: emailBad, field: "email" });
     if (!storedPhone(f.phone)) return setErr({ msg: "أدخل رقم جوال صحيحًا، مثل 05X XXX XXXX", field: "phone" });
     if (!editing || f.password) {
       const weak = passwordProblem(f.password, f.email);
@@ -176,7 +182,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
           </div>
           <div>
             <label className="lb" htmlFor="m-email">البريد الإلكتروني *</label>
-            <input id="m-email" type="email" value={f.email} onChange={(e) => set("email", e.target.value)} className={`inp en text-end ${bad("email") ? "border-bad" : ""}`} placeholder="name@example.com" />
+            <input id="m-email" type="email" lang="en" value={f.email} onChange={(e) => { set("email", e.target.value); if (hasNonLatin(e.target.value)) setErr({ msg: EMAIL_LATIN_MSG, field: "email" }); }} className={`inp en text-end ${bad("email") ? "border-bad" : ""}`} placeholder="name@example.com" />
           </div>
           <div>
             <label className="lb" htmlFor="m-phone">الجوال *</label>
@@ -184,7 +190,7 @@ function ManagerModal({ initial, locations, staffRoles, onClose, onSaved }: { in
           </div>
           <div>
             <label className="lb" htmlFor="m-pw">{editing ? "كلمة مرور جديدة" : "كلمة المرور *"}</label>
-            <PwInput id="m-pw" value={f.password} onChange={(v) => set("password", v)} placeholder={editing ? "اتركها فارغة للإبقاء" : "8 أحرف على الأقل"} invalid={bad("password")} />
+            <PwInput id="m-pw" value={f.password} onChange={(v) => { set("password", v); if (hasNonLatin(v)) setErr({ msg: PASSWORD_LATIN_MSG + ".", field: "password" }); }} placeholder={editing ? "اتركها فارغة للإبقاء" : PASSWORD_HINT} invalid={bad("password")} />
           </div>
           <div>
             <label className="lb" htmlFor="m-pw2">{editing ? "تأكيد كلمة المرور" : "تأكيد كلمة المرور *"}</label>

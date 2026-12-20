@@ -6,6 +6,7 @@ import { PUBLIC_APP_URL } from "@/lib/publicUrl";
 import { jsonBody } from "@/lib/http";
 import { notifyOwner } from "@/lib/notifyOwner";
 import { formatPhone } from "@/lib/phone";
+import { EMAIL_BAD_MSG } from "@/lib/latin";
 import { emailConfigured, sendResetEmail } from "@/lib/email";
 
 /** The one answer, whether or not an account exists for the e-mail: e-mail delivery on (round 18) … */
@@ -31,7 +32,8 @@ export async function POST(req: Request) {
   }
   const b = await jsonBody(req);
   const email = String(b.email ?? "").trim().toLowerCase().slice(0, 200);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "البريد الإلكتروني غير صحيح", field: "email" }, { status: 400 });
+  // a lookup, not a creation: the lenient shape check stays, so an account made before the Latin rule can still ask for a reset
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: EMAIL_BAD_MSG, field: "email" }, { status: 400 });
   const byEmail = emailConfigured();
   if (hit(`forgot:email:${email}`, 3, 60 * 60e3).ok) {
     after(async () => {

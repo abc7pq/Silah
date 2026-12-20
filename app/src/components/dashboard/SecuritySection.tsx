@@ -78,7 +78,7 @@ export function SecuritySection(p: Props) {
   const pw = (
     <div className="mt-3">
       <label className="lb" htmlFor="sec-pw">كلمة المرور الحالية</label>
-      <input id="sec-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="inp en text-end md:max-w-xs" />
+      <input id="sec-pw" type="password" autoComplete="current-password" lang="en" value={password} onChange={(e) => setPassword(e.target.value)} className="inp en text-end md:max-w-xs" />
     </div>
   );
 

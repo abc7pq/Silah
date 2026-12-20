@@ -6,6 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { PASSWORD_LATIN_MSG, PASSWORD_SPACE_MSG, emailProblem } from "@/lib/latin";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from "@/lib/admin";
@@ -238,7 +239,6 @@ export async function saveLeadNote(fd: FormData) {
 
 /* ---------- full control (round 12b) ---------- */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Open the merchant's dashboard in this browser as them (2 hours). A suspended account cannot be opened. */
 export async function openAsMerchant(fd: FormData) {
@@ -266,7 +266,8 @@ export async function setMerchantPassword(fd: FormData) {
   const id = str(fd, "id");
   const pw = String(fd.get("password") ?? "");
   if (pw.length < 8 || pw.length > 200) back(id, "pw_short");
-  if (passwordProblem(pw)) back(id, "pw_weak");
+  const pwBad = passwordProblem(pw);
+  if (pwBad) back(id, pwBad === PASSWORD_LATIN_MSG ? "pw_latin" : pwBad === PASSWORD_SPACE_MSG ? "pw_space" : "pw_weak");
   const m = await merchantOr404(id);
   await db.merchant.update({ where: { id }, data: { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } });
   clearLoginGuard(m.email);
@@ -280,8 +281,8 @@ export async function updateMerchant(fd: FormData) {
   const id = str(fd, "id");
   const email = str(fd, "email").toLowerCase();
   const data = { email, name: str(fd, "name", 120), companyName: str(fd, "companyName", 120), phone: str(fd, "phone", 30) };
-  if (!EMAIL_RE.test(email)) back(id, "bad_email");
   const m = await merchantOr404(id);
+  if (email !== m.email && emailProblem(email)) back(id, "bad_email");
   if (email !== m.email && (await db.merchant.findUnique({ where: { email }, select: { id: true } }))) back(id, "email_taken");
   await db.merchant.update({ where: { id }, data });
   await adminAudit("edit", id, email !== m.email ? `e-mail changed` : "details");
@@ -301,7 +302,8 @@ export async function setManagerPassword(fd: FormData) {
   const mgr = await managerOf(fd);
   const pw = String(fd.get("password") ?? "");
   if (pw.length < 8 || pw.length > 200) back(mgr.merchantId, "pw_short");
-  if (passwordProblem(pw)) back(mgr.merchantId, "pw_weak");
+  const pwBad = passwordProblem(pw);
+  if (pwBad) back(mgr.merchantId, pwBad === PASSWORD_LATIN_MSG ? "pw_latin" : pwBad === PASSWORD_SPACE_MSG ? "pw_space" : "pw_weak");
   await db.manager.update({ where: { id: mgr.id }, data: { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } });
   clearLoginGuard(mgr.email);
   await adminAudit("password", mgr.merchantId, `staff ${mgr.name}`);

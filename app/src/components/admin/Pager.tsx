@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EMAIL_BAD_MSG, PASSWORD_LATIN_MSG, PASSWORD_SPACE_MSG } from "@/lib/latin";
 
 /** Previous / next links that keep the current filters (`qs` without page). */
 export function AdminPager({ base, qs, page, size, total }: { base: string; qs: string; page: number; size: number; total: number }) {
@@ -39,7 +40,9 @@ const NOTICES: Record<string, string> = {
   "2fa_reset": "تم إيقاف التحقق بخطوتين لهذا التاجر، وأُنهيت جلساته.",
   pw_short: "كلمة المرور 8 أحرف على الأقل، لم يتغير شيء.",
   pw_weak: "كلمة المرور سهلة التخمين (شائعة أو متتالية)، لم يتغير شيء.",
-  bad_email: "البريد الإلكتروني غير صحيح، لم يتغير شيء.",
+  pw_latin: `${PASSWORD_LATIN_MSG}، لم يتغير شيء.`,
+  pw_space: `${PASSWORD_SPACE_MSG}، لم يتغير شيء.`,
+  bad_email: `${EMAIL_BAD_MSG}، لم يتغير شيء.`,
   email_taken: "هذا البريد مستخدم لحساب آخر، لم يتغير شيء.",
   suspended_open: "الحساب موقوف: أعد تفعيله أولًا لفتح لوحته.",
   no_end: "الحساب بلا تاريخ انتهاء، لم يتغير شيء. من صفحة التاجر اختر «بلا انتهاء»، أو أنهِ الاشتراك أولًا إن أردت تاريخًا.",
@@ -52,7 +55,7 @@ const NOTICES: Record<string, string> = {
 export function Notice({ done }: { done: string }) {
   const text = NOTICES[done];
   if (!text) return null;
-  const bad = ["bad", "delete_confirm", "missing", "pw_short", "pw_weak", "bad_email", "email_taken", "suspended_open", "no_end"].includes(done);
+  const bad = ["bad", "delete_confirm", "missing", "pw_short", "pw_weak", "pw_latin", "pw_space", "bad_email", "email_taken", "suspended_open", "no_end"].includes(done);
   return (
     <p role="status" className={`mb-4 rounded-lg px-3 py-2 text-sm ${bad ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}>
       {text}

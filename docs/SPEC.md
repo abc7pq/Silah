@@ -34,6 +34,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 
 ## 2. Sign-up, login, onboarding, shell
 - [x] `/signup`, `/login`, logout; sessions; redirect to /login when signed out
+- [x] Passwords and account e-mails are Latin only (2026-12-20, owner): printable ASCII, no edge spaces; live hint while typing on sign-up / reset / staff forms, the same sentence from every route and server action (`src/lib/latin.ts`); login does not re-validate
 - [x] Round 18: e-mail confirmation link at sign-up (`/verify-email`), password reset by e-mail, staff invite e-mail, dashboard strip with resend, a card's first activation waits for the confirmation; all only while `SENDGRID_API_KEY` is set (log-only otherwise). /admin can confirm an e-mail by hand
 - [x] Round 19: optional two-step sign-in for the business owner on «الإعدادات الشخصية › الأمان»: authenticator app (QR) or SMS code to the confirmed Saudi mobile (Twilio Verify, only while configured), 10 one-time backup codes, «تذكّر هذا الجهاز 30 يومًا», phone confirmation by SMS; the scanner's owner login needs the dashboard session when 2FA is on; a reset link no longer signs a 2FA account in; /admin shows phone confirmation and 2FA and can turn 2FA off. Staff logins unchanged
 - [x] Onboarding modal: company name, business type, map with address search (OSM/Leaflet, Nominatim on demand), draggable marker, Skip / Next → creates the first location. Round 22: it asks only what sign-up did not (the name never again; the type only if none), and becomes «أين يقع نشاطك؟»

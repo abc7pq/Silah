@@ -35,7 +35,8 @@ check("repeated char refused", passwordProblem("aaaaaaaa") !== null);
 check("keyboard run refused", passwordProblem("qwertyuiop") !== null && passwordProblem("asdfghjk") !== null);
 check("common refused (any case)", passwordProblem("Password123") !== null);
 check("e-mail name refused", passwordProblem("noura.cafe2026", "noura.cafe@gmail.com") !== null);
-check("reasonable password accepted", passwordProblem("Test1234!") === null && passwordProblem("قهوة-الصباح-7") === null);
+check("reasonable password accepted", passwordProblem("Test1234!") === null && passwordProblem("Coffee-Morning-7") === null);
+check("Arabic password refused (2026-12-20)", passwordProblem("قهوة-الصباح-7") !== null);
 
 // ---- M5: stamp count named in texts ----
 check("«القهوة العاشرة» on a 6-stamp card", mentionsOtherCount("القهوة العاشرة علينا", 6));

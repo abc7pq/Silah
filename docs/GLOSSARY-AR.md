@@ -63,6 +63,7 @@ One word per idea, everywhere: dashboard, customers, messages, scanner, customer
 
 - Warm, short Modern Standard Arabic that reads naturally in Saudi Arabia. Address the merchant and the customer directly; prefer neutral forms over «ـ/ـة» splits (e.g. «يمكنك» rather than «عزيزي/عزيزتي»).
 - Arabic punctuation: «،» «؛» «؟» and quotes « ». No English leftovers in UI text (brand names like Google Wallet, iPhone stay in Latin).
+- Credentials: «كلمة المرور بالحروف الإنجليزية والأرقام والرموز فقط، لا بالعربية» and «البريد الإلكتروني بالحروف الإنجليزية فقط» are the two sentences for the Latin-only rule (`src/lib/latin.ts`); the hint under a new-password box is «8 أحرف على الأقل، بحروف إنجليزية أو أرقام أو رموز، لا بالعربية» (`PASSWORD_HINT`, one constant for every form).
 - Numbers: Western digits (0–9) as in the rest of the product; thousands with «,»; money as «1,200 ر.س» (no «.00» for whole riyals, two digits otherwise: «37.50 ر.س»), currency after the number with a no-break space.
 - Money on screen: the number comes first in reading order, so in RTL it sits on the right and «ر.س» on its left («13,342 ر.س» read right to left). Never wrap a whole amount in an LTR box (that puts «ر.س» first); in code isolate only the number (`<bdi class="en">`) — the dashboard's `<Money>` does this.
 - Counting: 1 «عميل واحد»، 2 «عميلان»، 3–10 «5 عملاء»، 11–99 «21 عميلًا»، hundreds ending in 00–02 and zero take the plain singular «100 عميل»، «0 زيارة» (`arCount` in components/dashboard/plural.ts). The same for «ريال»: «3 ريالات»، «52 ريالًا»، «31.5 ريال».

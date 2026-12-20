@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { emailProblem } from "@/lib/latin";
 import { db } from "@/lib/db";
 import { hashPassword, loginMerchant } from "@/lib/auth";
 import { TRIAL_DAYS, TRIAL_PLAN } from "@/config/plans";
@@ -29,7 +30,8 @@ export async function POST(req: Request) {
   // optional: lets the owner call before the trial ends (the FAQ promises it)
   const phone = storedPhone(String(b.phone ?? "").slice(0, 30));
   if (phone === null) return NextResponse.json({ error: "رقم الجوال غير صحيح، مثل 05X XXX XXXX", field: "phone" }, { status: 400 });
-  if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "البريد الإلكتروني غير صحيح" }, { status: 400 });
+  const emailBad = emailProblem(email);
+  if (emailBad) return NextResponse.json({ error: emailBad, field: "email" }, { status: 400 });
   const weak = passwordProblem(password, email);
   if (weak) return NextResponse.json({ error: weak, field: "password" }, { status: 400 });
   if (!name) return NextResponse.json({ error: "أدخل اسمك" }, { status: 400 });

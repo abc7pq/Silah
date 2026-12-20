@@ -10,6 +10,7 @@ import { ResetLink } from "@/components/admin/ResetLink";
 import { activateMerchant, createResetLink, endSubscription, endTrial, extendTrial, markEmailVerified, openAsMerchant, resetTwoFactor, setManagerPassword, setMerchantPassword, deleteMerchant, signOutEverywhere, suspendMerchant, toggleManager, unsuspendMerchant, updateMerchant } from "../../actions";
 import { accessOf, fmtDateRiyadh, monthsText } from "@/lib/access";
 import { CodeMaker } from "@/components/admin/CodeMaker";
+import { PASSWORD_HINT } from "@/lib/latin";
 import { jsonObject } from "@/lib/jsonObject";
 
 export const metadata: Metadata = { title: "تاجر" };
@@ -217,8 +218,8 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         <form action={setMerchantPassword} className="mb-4 flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={m.id} />
           <div>
-            <label className="lb" htmlFor="npw">كلمة مرور جديدة للمالك (8 أحرف على الأقل)</label>
-            <input id="npw" name="password" type="text" minLength={8} maxLength={200} required dir="ltr" autoComplete="off" className="inp en w-72" />
+            <label className="lb" htmlFor="npw">كلمة مرور جديدة للمالك ({PASSWORD_HINT})</label>
+            <input id="npw" name="password" type="text" minLength={8} maxLength={200} required dir="ltr" lang="en" autoComplete="off" className="inp en w-72" />
           </div>
           <button className="btn">تعيين كلمة المرور</button>
         </form>
@@ -287,7 +288,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
                     <form action={setManagerPassword} className="flex items-center gap-1.5">
                       <input type="hidden" name="mid" value={m.id} />
                       <input type="hidden" name="manager" value={s.id} />
-                      <input name="password" type="text" minLength={8} maxLength={200} required dir="ltr" autoComplete="off" aria-label={`كلمة مرور جديدة لـ ${s.name}`} className="inp en !w-40 !py-1.5 text-xs" />
+                      <input name="password" type="text" minLength={8} maxLength={200} required dir="ltr" lang="en" autoComplete="off" aria-label={`كلمة مرور جديدة لـ ${s.name}`} className="inp en !w-40 !py-1.5 text-xs" />
                       <button className="btn btn-gh !py-1.5">تعيين</button>
                     </form>
                   </td>

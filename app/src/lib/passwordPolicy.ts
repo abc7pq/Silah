@@ -4,6 +4,8 @@
  * a common password, one repeated character, a run of keyboard / digit sequence, or the e-mail's own name.
  * Returns the Arabic message, or null when the password is acceptable.
  */
+import { passwordCharsProblem } from "./latin";
+
 const COMMON = new Set([
   "password", "password1", "password123", "passw0rd", "p@ssw0rd", "qwerty", "qwertyui", "qwerty123", "qwertyuiop", "asdfghjk",
   "asdfghjkl", "zxcvbnm1", "iloveyou", "iloveyou1", "admin123", "administrator", "welcome1", "welcome123", "letmein1",
@@ -22,6 +24,9 @@ export function passwordProblem(pw: string, email = ""): string | null {
   const p = String(pw ?? "");
   if (p.length < PASSWORD_MIN) return "كلمة المرور 8 أحرف على الأقل";
   if (p.length > 200) return "كلمة المرور طويلة جدًا";
+  // 2026-12-20 (owner): Latin only; an Arabic password cannot be retyped on another keyboard
+  const chars = passwordCharsProblem(p);
+  if (chars) return chars;
   const low = p.toLowerCase();
   const user = String(email ?? "").toLowerCase().split("@")[0] ?? "";
   if (COMMON.has(low) || /^(.)\1+$/.test(p) || SEQUENCES.some((s) => s.includes(low)) || (user.length >= 4 && low.includes(user)))

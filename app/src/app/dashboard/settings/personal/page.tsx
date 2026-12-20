@@ -8,6 +8,7 @@ import { jsonObject } from "@/lib/jsonObject";
 import { SecuritySection } from "@/components/dashboard/SecuritySection";
 import { isSaudiMobile, smsConfigured } from "@/lib/sms";
 import { backupCodesLeft } from "@/lib/twoFactorCore";
+import { PASSWORD_HINT, PASSWORD_LATIN_MSG, PASSWORD_SPACE_MSG } from "@/lib/latin";
 import { fmtDateRiyadh } from "@/lib/access";
 
 export default async function Personal({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; signedOut?: string; backupLeft?: string; deleteRequested?: string }> }) {
@@ -20,7 +21,7 @@ export default async function Personal({ searchParams }: { searchParams: Promise
     <Main>
       <h1 className="h1 mb-3.5">الإعدادات الشخصية</h1>
       {sp.saved && <div className="mb-3 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok" role="status">تم الحفظ.</div>}
-      {sp.error && <div className="mb-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad" role="alert">{sp.error === "phone" ? "رقم الجوال غير صحيح، مثل 05X XXX XXXX. لم تُحفظ التغييرات." : sp.error === "phone2fa" ? "رقم الجوال يستقبل رموز الدخول (التحقق بخطوتين برسالة نصية). أوقف التحقق بخطوتين أولًا لتغيير الرقم. لم تُحفظ التغييرات." : sp.error === "current" ? "كلمة المرور الحالية غير صحيحة." : sp.error === "weak" ? "كلمة المرور الجديدة سهلة التخمين. اختر كلمة أخرى تمزج حروفًا وأرقامًا." : "كلمة المرور الجديدة 8 أحرف على الأقل ويجب أن تتطابق."}</div>}
+      {sp.error && <div className="mb-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad" role="alert">{sp.error === "phone" ? "رقم الجوال غير صحيح، مثل 05X XXX XXXX. لم تُحفظ التغييرات." : sp.error === "phone2fa" ? "رقم الجوال يستقبل رموز الدخول (التحقق بخطوتين برسالة نصية). أوقف التحقق بخطوتين أولًا لتغيير الرقم. لم تُحفظ التغييرات." : sp.error === "current" ? "كلمة المرور الحالية غير صحيحة." : sp.error === "weak" ? "كلمة المرور الجديدة سهلة التخمين. اختر كلمة أخرى تمزج حروفًا وأرقامًا." : sp.error === "latin" ? `${PASSWORD_LATIN_MSG}. لم تُحفظ التغييرات.` : sp.error === "space" ? `${PASSWORD_SPACE_MSG}. لم تُحفظ التغييرات.` : "كلمة المرور الجديدة 8 أحرف على الأقل ويجب أن تتطابق."}</div>}
       <form action={savePersonal} className="grid gap-3.5 lg:grid-cols-[260px_1fr]">
         <div className="box text-center">
           <div className="mx-auto my-2.5 grid h-[180px] w-[180px] place-items-center rounded-full bg-line text-mut"><Icon name="mgr" size={48} /></div>
@@ -45,6 +46,7 @@ export default async function Personal({ searchParams }: { searchParams: Promise
             <input name="password" type="password" autoComplete="new-password" placeholder="كلمة المرور الجديدة" aria-label="كلمة المرور الجديدة" className="inp en text-end" />
             <input name="password2" type="password" autoComplete="new-password" placeholder="تأكيد كلمة المرور" aria-label="تأكيد كلمة المرور" className="inp en text-end" />
           </div>
+          <p className="mt-1.5 text-[12.5px] text-mut">{PASSWORD_HINT}.</p>
           <div className="mt-3.5">
             <button className="btn">حفظ</button>
           </div>

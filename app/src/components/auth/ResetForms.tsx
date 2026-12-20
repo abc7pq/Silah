@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { EMAIL_BAD_MSG, PASSWORD_HINT, PASSWORD_LATIN_MSG, hasNonLatin } from "@/lib/latin";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FieldError, NETWORK_ERROR } from "./AuthForm";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** /forgot-password: asks for the e-mail; the answer is the same whether or not an account exists. */
 export function ForgotForm() {
@@ -18,7 +18,8 @@ export function ForgotForm() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const v = email.trim();
-    const fe = !v ? "أدخل البريد الإلكتروني" : !EMAIL_RE.test(v) ? "البريد الإلكتروني غير صحيح، مثال: name@example.com" : "";
+    // a lookup, not a creation: the lenient shape check (an account made before the Latin rule can still ask for a reset)
+    const fe = !v ? "أدخل البريد الإلكتروني" : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? EMAIL_BAD_MSG : "";
     setFieldErr(fe);
     setErr("");
     if (fe) {
@@ -57,6 +58,7 @@ export function ForgotForm() {
         autoComplete="email"
         className={`inp en text-end${fieldErr ? " !border-bad" : ""}`}
         value={email}
+        lang="en"
         onChange={(e) => { setEmail(e.target.value); setFieldErr(""); }}
         aria-invalid={!!fieldErr || undefined}
         aria-describedby={fieldErr ? "fp-email-err" : undefined}
@@ -127,18 +129,20 @@ export function ResetForm({ token }: { token: string }) {
         name="password"
         type="password"
         autoComplete="new-password"
+        lang="en"
         className={`inp en text-end${fieldErr.password ? " !border-bad" : ""}`}
         aria-invalid={!!fieldErr.password || undefined}
         aria-describedby={fieldErr.password ? "rp-password-err" : undefined}
-        onChange={() => setFieldErr((f) => ({ ...f, password: undefined }))}
+        onChange={(e) => setFieldErr((f) => ({ ...f, password: hasNonLatin(e.target.value) ? PASSWORD_LATIN_MSG : undefined }))}
       />
-      {fieldErr.password ? <FieldError id="rp-password" msg={fieldErr.password} /> : <p className="mt-1 text-[12.5px] text-mut">8 أحرف على الأقل</p>}
+      {fieldErr.password ? <FieldError id="rp-password" msg={fieldErr.password} /> : <p className="mt-1 text-[12.5px] text-mut">{PASSWORD_HINT}</p>}
       <label className="lb" htmlFor="rp-password2">تأكيد كلمة المرور</label>
       <input
         id="rp-password2"
         name="password2"
         type="password"
         autoComplete="new-password"
+        lang="en"
         className={`inp en text-end${fieldErr.password2 ? " !border-bad" : ""}`}
         aria-invalid={!!fieldErr.password2 || undefined}
         aria-describedby={fieldErr.password2 ? "rp-password2-err" : undefined}

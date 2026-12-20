@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { emailProblem } from "@/lib/latin";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { requireMerchant, hashPassword } from "@/lib/auth";
@@ -35,7 +36,10 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   const pw = String(input.password ?? "");
   const pw2 = String(input.password2 ?? "");
   if (!name) return { ok: false, error: "أدخل الاسم الكامل.", field: "name" };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "أدخل بريدًا إلكترونيًا صحيحًا.", field: "email" };
+  // an existing staff row keeps its stored e-mail without re-validation (the Latin rule applies to new or changed addresses)
+  const same = input.id ? await db.manager.findFirst({ where: { id: String(input.id), merchantId: m.id, email }, select: { id: true } }) : null;
+  const emailBad = same ? null : emailProblem(email);
+  if (emailBad) return { ok: false, error: emailBad, field: "email" };
   const stored = storedPhone(phone);
   if (!stored) return { ok: false, error: "أدخل رقم جوال صحيحًا، مثل 05X XXX XXXX", field: "phone" };
   const isNew = !input.id;

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { passwordProblem } from "@/lib/passwordPolicy";
+import { EMAIL_LATIN_MSG, PASSWORD_HINT, PASSWORD_LATIN_MSG, emailProblem, hasNonLatin } from "@/lib/latin";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Brand";
@@ -13,7 +14,6 @@ type Field = "name" | "companyName" | "phone" | "email" | "password" | "acceptTe
 type Errors = Partial<Record<Field, string>>;
 const ORDER: Field[] = ["name", "companyName", "phone", "email", "password", "acceptTerms"];
 const IDS: Record<Field, string> = { name: "su-name", companyName: "su-company", phone: "su-phone", email: "au-email", password: "au-password", acceptTerms: "su-terms" };
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Network failure (offline, dropped mobile signal): shown instead of leaving the button on «لحظة…». */
 export const NETWORK_ERROR = "تعذّر الاتصال، تحقق من الإنترنت وحاول مرة أخرى";
 
@@ -27,8 +27,9 @@ function validate(mode: "login" | "signup", v: Record<string, FormDataEntryValue
     if (!String(v.companyName ?? "").trim()) e.companyName = "أدخل اسم النشاط التجاري";
     if (storedPhone(String(v.phone ?? "")) === null) e.phone = "رقم الجوال غير صحيح، مثل 05X XXX XXXX";
   }
-  if (!email) e.email = "أدخل البريد الإلكتروني";
-  else if (!EMAIL_RE.test(email)) e.email = "البريد الإلكتروني غير صحيح، مثال: name@example.com";
+  // login: presence only (an account made before the Latin rule must still be able to sign in; the API decides)
+  const emailBad = mode === "signup" ? emailProblem(email) : email ? null : "أدخل البريد الإلكتروني";
+  if (emailBad) e.email = emailBad;
   if (!pw) e.password = "أدخل كلمة المرور";
   else if (mode === "signup" && passwordProblem(pw, email)) e.password = passwordProblem(pw, email)!;
   if (mode === "signup" && !terms) e.acceptTerms = "يجب الموافقة على شروط الاستخدام وسياسة الخصوصية";
@@ -53,6 +54,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const clear = (k: Field) => setFieldErr((f) => (f[k] ? { ...f, [k]: undefined } : f));
   const a11y = (k: Field) => ({ "aria-invalid": !!fieldErr[k] || undefined, "aria-describedby": fieldErr[k] ? `${IDS[k]}-err` : undefined, onChange: () => clear(k) });
+  // Latin only (owner, 2026-12-20): an Arabic letter in the password or the e-mail is flagged while typing, not after submit
+  const latin = (k: "email" | "password", msg: string) => ({
+    ...a11y(k),
+    onChange: (ev: React.ChangeEvent<HTMLInputElement>) => (hasNonLatin(ev.target.value) ? setFieldErr((f) => ({ ...f, [k]: msg })) : clear(k)),
+  });
   const bad = (k: Field) => (fieldErr[k] ? " !border-bad" : "");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -122,7 +128,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </>
       )}
       <label className="lb" htmlFor="au-email">البريد الإلكتروني</label>
-      <input id="au-email" name="email" type="email" inputMode="email" required className={`inp en text-end${bad("email")}`} autoComplete="email" {...a11y("email")} />
+      <input id="au-email" name="email" type="email" inputMode="email" required className={`inp en text-end${bad("email")}`} autoComplete="email" lang="en" {...(mode === "signup" ? latin("email", EMAIL_LATIN_MSG) : a11y("email"))} />
       <FieldError id="au-email" msg={fieldErr.email} />
       <div className="flex items-end justify-between gap-3">
         <label className="lb" htmlFor="au-password">كلمة المرور</label>
@@ -131,12 +137,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         )}
       </div>
       <div className="relative">
-        <input id="au-password" name="password" type={showPw ? "text" : "password"} required minLength={mode === "signup" ? 8 : 1} className={`inp en text-end pl-12${bad("password")}`} autoComplete={mode === "signup" ? "new-password" : "current-password"} {...a11y("password")} />
+        <input id="au-password" name="password" type={showPw ? "text" : "password"} required minLength={mode === "signup" ? 8 : 1} className={`inp en text-end pl-12${bad("password")}`} autoComplete={mode === "signup" ? "new-password" : "current-password"} lang="en" {...(mode === "signup" ? latin("password", PASSWORD_LATIN_MSG) : a11y("password"))} />
         <button type="button" onClick={() => setShowPw((v) => !v)} aria-pressed={showPw} aria-label="إظهار كلمة المرور" aria-controls="au-password" className="absolute inset-y-0 left-0 grid w-11 place-items-center rounded-l-lg text-mut hover:text-navy focus-visible:outline-2 focus-visible:outline-navy">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{showPw && <path d="M3 3l18 18" />}</svg>
         </button>
       </div>
-      {fieldErr.password ? <FieldError id="au-password" msg={fieldErr.password} /> : mode === "signup" && <p className="mt-1 text-[12.5px] text-mut">8 أحرف على الأقل</p>}
+      {fieldErr.password ? <FieldError id="au-password" msg={fieldErr.password} /> : mode === "signup" && <p className="mt-1 text-[12.5px] text-mut">{PASSWORD_HINT}</p>}
       {mode === "signup" && (
         <>
           <label htmlFor="su-terms" className="mt-4 flex items-start gap-2.5 text-[13.5px] leading-6 text-ink">
