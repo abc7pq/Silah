@@ -64,7 +64,11 @@ free; the live checkout untouched (8e42685).
 
 ## 4. Deploy
 
-Not deployed yet: waiting for «ارفع وانشر».
+**Deployed 2026-12-20 (2f259dd)** on the owner's «ارفع وانتشر»: `deploy.sh` pulled 8e42685 → 2f259dd, `npm ci`, build, no
+pending migrations, swap + restart, `local http 200`. Live checks: `/`, `/login`, `/signup`, `/join/demo-stamp` 200;
+`/dashboard` and `/dashboard/cards` 307 → /login; cross-site POST 403; health ok; the home HTML carries the «باركود
+للمعاينة» captions (9) and the client bundles the tour controls (the tour mounts on click); 4 services active; 0 warnings
+and 0 errors in the journal; showcase OK.
 
 ## 5. Owner steps after the deploy (2 minutes)
 
