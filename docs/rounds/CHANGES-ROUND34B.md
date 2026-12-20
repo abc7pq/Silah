@@ -69,7 +69,14 @@ another worker's tick can claim the due message («sending») a moment before th
 when the test reads the row once. Fix (test only, `tests/e2e/round34.spec.ts`): the three terminal-status reads after a
 tick (`sent`, `skipped`, `skipped`) now poll for up to 20 s with `expect.poll`.
 
-## 4. Owner steps
+## 4. Deployed 2026-12-20 (39bde5d, owner: «نعم، ارفع وانشر»)
 
-1. «ارفع وانشر» for this round.
-2. The two decisions (SIL-02, SIL-10) and the footprint clean-up: `docs/REVIEW-2026-12-20-QA.md` §2–§3.
+`deploy.sh`: pull e5ee072 → 39bde5d, build, no pending migrations, swap, active, local http 200 in 0.12 s. Live: `/`,
+`/login`, `/admin/login`, `/join/demo-stamp`, `/join/demo-gift` 200; `/dashboard` 307 → `/login`; **`POST /api/auth/logout`
+→ 303 `Location: https://silah.win/login` and `/api/scanner/logout` → `https://silah.win/scanner`** (SIL-05 gone);
+cross-site POST 403; `/api/health` ok, scheduler running; services active; 0 warnings; `showcase:check` OK on the live
+checkout (6 customers / 13 cards before the clean-up).
+
+## 5. Owner steps
+
+The two decisions (SIL-02, SIL-10) and the footprint clean-up through `/admin`: `docs/REVIEW-2026-12-20-QA.md` §2–§3.
