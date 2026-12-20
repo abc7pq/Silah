@@ -59,6 +59,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ serial: string 
     const msg = e instanceof Error ? e.message : String(e);
     await walletLog(r.cc.id, "google", "save", false, 500, msg);
     if (new URL(req.url).searchParams.get("json")) return NextResponse.json({ error: WALLET_FAIL }, { status: 503 });
-    return NextResponse.redirect(new URL(`/app/${encodeURIComponent(serial)}?wallet_error=google`, req.url), 303);
+    // the public origin, never req.url (behind the proxy it is the listen address; QA 2026-12-20 SIL-05)
+    return NextResponse.redirect(new URL(`/app/${encodeURIComponent(serial)}?wallet_error=google`, await origin()), 303);
   }
 }

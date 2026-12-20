@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DateField } from "@/components/ui/DateField";
 
-export function PeriodBar({ periods, period, from, to, max }: { periods: readonly (readonly [string, string])[]; period: string; from: string; to: string; max: string }) {
+export function PeriodBar({ periods, period, from, to, max, full = false }: { periods: readonly (readonly [string, string])[]; period: string; from: string; to: string; max: string; /** the short home was opened in full with «اعرض التقارير الآن» (?full=1): every period link keeps it (QA 2026-12-20 SIL-08) */ full?: boolean }) {
   const router = useRouter();
+  const keep = full ? "&full=1" : "";
   const [open, setOpen] = useState(period === "custom");
   const [a, setA] = useState(from);
   const [b, setB] = useState(to);
@@ -22,7 +23,7 @@ export function PeriodBar({ periods, period, from, to, max }: { periods: readonl
                 {t} ▾
               </button>
             ) : (
-              <Link key={k} href={`/dashboard?period=${k}`} scroll={false} className={`chip ${k === period ? "chip-on" : ""}`} aria-current={k === period ? "page" : undefined}>
+              <Link key={k} href={`/dashboard?period=${k}${keep}`} scroll={false} className={`chip ${k === period ? "chip-on" : ""}`} aria-current={k === period ? "page" : undefined}>
                 {t}
               </Link>
             ),
@@ -34,7 +35,7 @@ export function PeriodBar({ periods, period, from, to, max }: { periods: readonl
           className="mt-2 flex flex-wrap items-end justify-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!err) router.push(`/dashboard?period=custom&from=${a}&to=${b}`, { scroll: false });
+            if (!err) router.push(`/dashboard?period=custom&from=${a}&to=${b}${keep}`, { scroll: false });
           }}
         >
           <div className="text-xs text-mut">

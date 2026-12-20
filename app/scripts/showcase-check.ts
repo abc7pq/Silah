@@ -39,6 +39,13 @@ async function main() {
       if (m.trial) problems.push("showcase merchant is on trial (expected trial = false)");
       if (m.paidUntil) problems.push(`showcase merchant has an end date ${m.paidUntil.toISOString()} (expected none)`);
       if (m.suspendedAt) problems.push("showcase merchant is suspended");
+      // visitors who try «جرّبها» become real customers of the showcase merchant: counted here so growth is visible (QA 2026-12-20)
+      const [customers, cards, recent] = await Promise.all([
+        db.customer.count({ where: { merchantId: id } }),
+        db.customerCard.count({ where: { card: { merchantId: id } } }),
+        db.customerCard.count({ where: { card: { merchantId: id }, createdAt: { gte: new Date(Date.now() - 7 * 864e5) } } }),
+      ]);
+      console.log(`showcase customers: ${customers} · customer cards: ${cards} · joined in the last 7 days: ${recent}`);
     }
     const tests = await db.merchant.count({ where: { email: { endsWith: "@silah.test" } } });
     console.log(`@silah.test merchants: ${tests}`);

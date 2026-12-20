@@ -263,8 +263,8 @@ export async function DashBody({
       <Section id="visits" title="الزيارات" open={fresh === null}>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           <Tile v={fmtN(s.visits.total)} l="كل الزيارات" pill={s.visits.totalPct} />
-          <Tile v={fmtN(s.visits.newV)} l="زيارات العملاء الجدد" hint="أول زيارة للعميل" />
-          <Tile v={fmtN(s.visits.repeatV)} l="زيارات العملاء العائدين" hint="الزيارة الثانية فأكثر للعميل نفسه" />
+          <Tile v={fmtN(s.visits.newV)} l="زيارات العملاء الجدد" hint="أول زيارة على البطاقة: عميل يحمل بطاقتين يُعدّ جديدًا على كل واحدة منهما مرة" />
+          <Tile v={fmtN(s.visits.repeatV)} l="زيارات العملاء العائدين" hint="الزيارة الثانية فأكثر على البطاقة نفسها" />
           <Tile v={fmtN(s.visits.referralV)} l="زيارات العملاء بالإحالة" hint="كل زيارات من انضم برابط عميل آخر (جديدة أو عائدة)" />
         </div>
         <div className="box mt-3.5">
@@ -281,7 +281,7 @@ export async function DashBody({
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           <Tile v={fmtN(s.performance.issued)} l="بطاقات صادرة" pill={s.performance.issuedPct} />
           <Tile v={fmtN(s.performance.redeemed)} l="مكافآت مصروفة" pill={s.performance.redeemedPct} />
-          <Tile v={`${fmtN(s.performance.returning)}%`} l="نسبة العملاء العائدين" hint="العملاء الذين لديهم زيارتان أو أكثر من كل العملاء" />
+          <Tile v={`${fmtN(s.performance.returning)}%`} l="نسبة العملاء العائدين" hint="بطاقات العملاء التي عليها زيارتان أو أكثر من كل بطاقات العملاء" />
           <Tile v={`${fmtN(s.performance.pushRate)}%`} l="تصلهم الإشعارات" hint="نسبة البطاقات التي تصلها الإشعارات: في Apple Wallet أو Google Wallet، أو سمح أصحابها بإشعارات المتصفح" />
         </div>
         <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-2">

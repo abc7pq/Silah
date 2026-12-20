@@ -37,7 +37,7 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
         <Sec title={cfg.type === "stamp" ? "طريقة كسب الختم" : "طريقة الكسب"} req>
           <EText value={i.howToEarn} onChange={(v) => setI("howToEarn", v)} err={err("info.howToEarn")} label="طريقة الكسب" />
         </Sec>
-        <Sec title="اسم النشاط" req>
+        <Sec title="اسم النشاط" req hint={!i.companyName.trim() && ctx.brand ? `إن تركته فارغًا يظهر اسم نشاطك «${ctx.brand}» على البطاقة.` : undefined}>
           <EText value={i.companyName} onChange={(v) => setI("companyName", v)} err={err("info.companyName")} placeholder={ctx.brand} label="اسم النشاط" emoji={false} />
         </Sec>
         <Sec title="تفاصيل المكافأة" req>

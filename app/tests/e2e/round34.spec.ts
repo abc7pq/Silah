@@ -48,8 +48,10 @@ test("M12: a scheduled message for a paused card waits (48 h), goes out once aft
   // re-activated: the message goes out, and its one job sends it exactly once
   await db.card.update({ where: { id: card.id }, data: { status: "active" } });
   await tick(page.request);
+  // the tick route is global: in the full suite another worker's tick may have claimed the row («sending») a moment
+  // before ours and still be sending it, so the terminal status is polled (flaked once on 2026-12-20, run 2 of 34b)
+  await expect.poll(() => status(waiting.id), { timeout: 20_000 }).toBe("sent");
   const sent = await db.pushMessage.findUniqueOrThrow({ where: { id: waiting.id } });
-  expect(sent.status).toBe("sent");
   expect(sent.recipients).toBe(1);
   await tick(page.request); // the queued send job runs on the next tick (due jobs go first)
   expect(await db.outboxLog.count({ where: { merchantId: m.id, channel: "push", source: `push:${waiting.id}` } })).toBe(1);
@@ -60,7 +62,7 @@ test("M12: a scheduled message for a paused card waits (48 h), goes out once aft
   await db.card.update({ where: { id: card.id }, data: { status: "paused" } });
   const late = await schedule("رسالة متأخرة", ago(49));
   await tick(page.request);
-  expect(await status(late.id)).toBe("skipped");
+  await expect.poll(() => status(late.id), { timeout: 20_000 }).toBe("skipped");
   expect(await jobsOf(late.id)).toBe(0);
 
   // consent withdrawn on an active card: «لم تُرسل» at once, no job, no log row
@@ -68,7 +70,7 @@ test("M12: a scheduled message for a paused card waits (48 h), goes out once aft
   await db.customer.update({ where: { id: row.customerId }, data: { marketing: false } });
   const refused = await schedule("رسالة بلا موافقة", new Date(Date.now() - 60e3));
   await tick(page.request);
-  expect(await status(refused.id)).toBe("skipped");
+  await expect.poll(() => status(refused.id), { timeout: 20_000 }).toBe("skipped");
   expect(await jobsOf(refused.id)).toBe(0);
   expect(await db.outboxLog.count({ where: { merchantId: m.id, channel: "push", source: `push:${refused.id}` } })).toBe(0);
 

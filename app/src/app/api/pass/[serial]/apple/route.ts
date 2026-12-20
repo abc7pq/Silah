@@ -41,6 +41,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ serial: string 
     await walletLog(r.cc.id, "apple", "build", false, 500, msg);
     // the customer never sees a raw error: back to the card with a short Arabic note (the detail stays in the log)
     if (new URL(req.url).searchParams.get("json")) return NextResponse.json({ error: WALLET_FAIL }, { status: 503 });
-    return NextResponse.redirect(new URL(`/app/${encodeURIComponent(serial)}?wallet_error=apple`, req.url), 303);
+    // the public origin, never req.url (behind the proxy it is the listen address; QA 2026-12-20 SIL-05)
+    return NextResponse.redirect(new URL(`/app/${encodeURIComponent(serial)}?wallet_error=apple`, await origin()), 303);
   }
 }

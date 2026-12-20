@@ -358,6 +358,8 @@ export function segmentOf(visits: number, days: number, segs: RfmSeg[]): RfmSeg 
 }
 /** Transactions that are visits (the same list the dashboard counts; a gift / coupon redeem with a purchase too). */
 export const VISIT_KINDS = new Set(["stamp", "points", "spend", "cashback", "visit"]);
+/** The same rule as a Prisma `where` fragment for Transaction (the short home and the weekly summary; QA 2026-12-20 SIL-04). */
+export const VISIT_TX_WHERE = () => ({ OR: [{ kind: { in: [...VISIT_KINDS] } }, { kind: "redeem", purchase: { gt: 0 } }] });
 const isVisitTx = (tx: TxSnap) => !tx.referral && (tx.visit ?? (VISIT_KINDS.has(tx.kind) || (tx.kind === "redeem" && (tx.purchase ?? 0) > 0)));
 
 export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: CustSnap[]; feedbacks: FeedbackSnap[]; now: Date; rfm?: RfmSeg[]; windowStart?: Date }): PushEvent[] {

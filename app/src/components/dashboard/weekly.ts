@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { countSegment, type Rule } from "@/lib/segments";
 import { configFromRow } from "@/lib/cardModel";
 import { NOT_UNDONE, REFERRAL_NOTES } from "@/lib/scanner";
+import { VISIT_TX_WHERE } from "@/lib/pushRules";
 import { AR_WEEKDAYS } from "./time";
 import { arCount } from "./plural";
 
@@ -44,7 +45,8 @@ const window3 = (h: number) => {
 export async function recentVisitCount(merchantId: string, cardId: string | null, now = new Date()): Promise<number> {
   return db.transaction.count({
     // undone operations and referral payouts are not visits (review 2026-12-19B, L39), as the dashboard stats count
-    where: { merchantId, test: false, ...NOT_UNDONE, note: { notIn: REFERRAL_NOTES }, ...(cardId ? { customerCard: { cardId } } : {}), createdAt: { gte: new Date(now.getTime() - 28 * DAY), lte: now }, kind: { in: ["stamp", "points", "spend", "cashback", "visit"] } },
+    // one visit rule with the dashboard report (a gift or coupon redeem with a purchase is a visit too; QA 2026-12-20 SIL-04)
+    where: { merchantId, test: false, ...NOT_UNDONE, note: { notIn: REFERRAL_NOTES }, ...(cardId ? { customerCard: { cardId } } : {}), createdAt: { gte: new Date(now.getTime() - 28 * DAY), lte: now }, ...VISIT_TX_WHERE() },
   });
 }
 export const FRESH_VISITS = MIN_VISITS;
@@ -56,7 +58,7 @@ export async function weeklySummary(merchantId: string, cardId: string | null, n
   const txWhere = { merchantId, test: false, ...NOT_UNDONE, note: { notIn: REFERRAL_NOTES }, ...(cardId ? { customerCard: { cardId } } : {}) };
   const [tx, cards, stampCards] = await Promise.all([
     db.transaction.findMany({
-      where: { ...txWhere, createdAt: { gte: monthStart, lte: now }, kind: { in: ["stamp", "points", "spend", "cashback", "visit"] } },
+      where: { ...txWhere, createdAt: { gte: monthStart, lte: now }, ...VISIT_TX_WHERE() },
       select: { createdAt: true, isNew: true },
     }),
     // «انضم N عملاء جدد»: live (not removed) cards, the same predicate as the dashboard's newMembers / ccLive (review

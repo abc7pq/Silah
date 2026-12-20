@@ -9,6 +9,7 @@ import { configFromRow, EMPTY_STATE, fixedExpiryPassed, initialState } from "@/l
 import { BrandMark, PassStrip } from "@/components/customer/Pass";
 import { JoinForm } from "@/components/customer/JoinForm";
 import { JoinFooter } from "@/components/customer/JoinFooter";
+import { deviceSerials } from "@/components/customer/server";
 import { Analytics } from "@/components/customer/Analytics";
 import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
 import { cardInfoRows, deviceFromUA, marketingText, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
@@ -86,6 +87,9 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const ref = referralCfg(cfg);
   const referrer = await findReferrer(card.id, one(sp.ref));
   const referrerCode = referrer ? await ensureRefCode(referrer) : "";
+  // the issue route pays no referral when this device already holds the inviter's card (no self-referral, QA 2026-12-08
+  // R6): say so here instead of promising the bonus (QA 2026-12-20 SIL-03)
+  const selfReferral = !!referrer && deviceSerials((await headers()).get("cookie")).includes(referrer.code);
   // an old link with the serial: continue on the refCode URL, so the serial leaves the address bar (and any re-share)
   if (referrerCode && one(sp.ref).trim().toUpperCase() !== referrerCode) {
     const q = new URLSearchParams();
@@ -102,11 +106,13 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   let welcome = cfg.type === "stamp" ? s.welcomeStamps : 0;
   // a campaign link's own welcome stamps replace the card's (they were added on top; review 2026-12-19, L16)
   if (bonus?.own && cfg.type === "stamp") welcome = bonus.stamps;
-  if (referrer && !sharedOff && ref.enabled && ref.onIssue && cfg.type === "stamp") welcome += ref.newcomer;
+  // the referral gift the issue route will actually write: none on the inviter's own device (self-referral, see above)
+  const refPays = !!referrer && !sharedOff && !selfReferral && ref.enabled && ref.onIssue && cfg.type === "stamp";
+  if (refPays) welcome += ref.newcomer;
   // the strip shows what the card will actually start with (the same initialState the issue route uses; a welcome that
   // fills the card shows as a reward), plus the referral gift; the validity is left out (L3, later)
   const init = initialState(cfg, new Date(), { selfJoin: true, utm: utm.source });
-  const refAdd = referrer && !sharedOff && ref.enabled && ref.onIssue && cfg.type === "stamp" ? ref.newcomer : 0;
+  const refAdd = refPays ? ref.newcomer : 0;
   const base = { stamps: init.stamps ?? 0, points: init.points ?? 0, rewardsAvailable: init.rewardsAvailable ?? 0, rewardsRedeemed: init.rewardsRedeemed ?? 0 };
   const preview = { ...EMPTY_STATE, ...base, ...(refAdd ? bonusUpdate(cfg, base, refAdd) : null), balance: init.balance ?? 0 };
   const giftPoints = cfg.type === "reward" ? (init.points ?? 0) : 0;
@@ -153,7 +159,12 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
               {blocked}
             </div>
           )}
-          {referrer && !sharedOff && (
+          {referrer && !sharedOff && selfReferral && (
+            <div className="mb-4 rounded-xl bg-canvas px-3 py-2.5 text-[12.5px] leading-6 text-mut ring-1 ring-line" data-testid="self-referral">
+              رابط الدعوة هذا لبطاقتك أنت: لا تُحتسب الإحالة من الجوال نفسه، وتُحتسب عندما يفتح صديقك الرابط من جواله.
+            </div>
+          )}
+          {referrer && !sharedOff && !selfReferral && (
             <div className="mb-4 rounded-xl bg-ok-soft px-3 py-2.5 text-[12.5px] leading-6 text-ok">
               دعاك {referrer.customer.name.split(" ")[0] || "صديقك"} للانضمام
               {ref.enabled && ref.newcomer > 0 && (cfg.type === "stamp" || cfg.type === "reward")

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getPlan } from "@/config/plans";
 import { merchantRfm } from "@/lib/rfm";
 import { REFERRAL_NOTES } from "@/lib/scanner";
+import { VISIT_KINDS as VISIT_TX_KINDS } from "@/lib/pushRules";
 import { AR_MONTHS, AR_WEEKDAYS } from "./time";
 
 /* ---------------- periods ---------------- */
@@ -164,7 +165,7 @@ function bucketIndex(r: Range, d: Date) {
 
 /* ---------------- helpers ---------------- */
 
-const VISIT_KINDS = ["stamp", "points", "spend", "cashback", "visit"];
+const VISIT_KINDS = [...VISIT_TX_KINDS];
 
 /** % change; null when there is no base to compare with. */
 export function pct(cur: number, prev: number): number | null {

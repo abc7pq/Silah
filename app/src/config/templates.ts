@@ -199,8 +199,12 @@ const DESC: Record<CardType, (r: Row) => string> = {
   cashback: (r) => `${r[8]} يُضاف إلى بطاقتك ويُستخدم في زيارتك القادمة إلى {brandName}.`,
   coupon: (r) => `عرض ترحيبي من {brandName} لعملائنا الجدد: ${r[8]}.`,
   multipass: (r) => `ادفع مرة واحدة في {brandName} واحصل على ${r[8]}.`,
-  gift: (r) => `قدّم لمن تحب هدية: ${r[8]} من {brandName}.`,
+  // no amount in the text: the real balance is a live number on the card, the join headline must not promise 500 (QA 2026-12-20 SIL-09)
+  gift: () => `قدّم لمن تحب هدية من {brandName}: رصيد يُخصم من مشترياته مع كل زيارة.`,
 };
+
+/** The strip / details line of a gift template: no fixed amount (the balance is live; QA 2026-12-20 SIL-09). */
+export const GIFT_DETAILS = "بطاقة هدية من {brandName}: يُخصم رصيدها من مشترياتك حتى ينتهي.";
 
 function industry(r: Row): IndustryTemplate {
   const [key, business, category, type, title, icon, bg, accent, reward, strip] = r;
@@ -218,7 +222,7 @@ function industry(r: Row): IndustryTemplate {
       stampCount: 10,
     },
     settings: {
-      rewardName: reward,
+      rewardName: type === "gift" ? "رصيد هدية" : reward,
       ...(type === "multipass" ? { visitsTotal: Number(reward.match(/\d+/)?.[0]) || 10 } : {}),
       ...(type === "cashback" ? { cashbackPercent: Number(reward.match(/\d+/)?.[0]) || 5 } : {}),
       ...(type === "gift" ? { giftBalance: Number(reward.match(/\d+/)?.[0]) || 200 } : {}),
@@ -227,7 +231,7 @@ function industry(r: Row): IndustryTemplate {
       ...(type === "membership" ? { membershipTier: "ذهبي" } : {}),
       ...(type === "reward" ? { rewards: [{ name: "مكافأة صغيرة", cost: 300 }, { name: reward.split(" عند")[0], cost: 1000 }] } : {}),
     },
-    info: { description: DESC[type](r), rewardDetails: reward, msgReward: "مبروك! مكافأتك من {brandName} جاهزة." },
+    info: { description: DESC[type](r), rewardDetails: type === "gift" ? GIFT_DETAILS : reward, msgReward: "مبروك! مكافأتك من {brandName} جاهزة." },
   });
   return { ...base, category, icon };
 }

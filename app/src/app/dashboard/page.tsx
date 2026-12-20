@@ -26,7 +26,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <Main className="!pt-0">
       {/* the period chips filter reports; the short home has none to filter */}
-      {!fresh && <PeriodBar key={`${range.period}${range.from}${range.to}`} periods={PERIODS} period={range.period} from={range.from} to={range.to} max={max} />}
+      {!fresh && <PeriodBar key={`${range.period}${range.from}${range.to}`} periods={PERIODS} period={range.period} from={range.from} to={range.to} max={max} full={sp.full === "1"} />}
       {start && <StartHere m={m} state={start} />}
       {!fresh && (
         <Suspense key={`weekly|${cardId ?? "all"}`} fallback={<div className="box mb-3.5 h-[148px] animate-pulse" aria-hidden />}>

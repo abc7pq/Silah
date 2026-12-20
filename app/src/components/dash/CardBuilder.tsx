@@ -117,7 +117,9 @@ export function CardBuilder({
     return () => clearTimeout(t);
   }, [toast]);
 
-  const errors = useMemo(() => validateConfig(cfg), [cfg]);
+  // the same rule as the server (POST …/status) and the card list: an empty card-level «اسم النشاط» falls back to the
+  // merchant's name, so it never blocks activation here while the list allows it (QA 2026-12-20 SIL-06)
+  const errors = useMemo(() => validateConfig({ ...cfg, info: { ...cfg.info, companyName: cfg.info.companyName || brand } }), [cfg, brand]);
   const stepErrors = useCallback((st: BuilderStep) => Object.entries(errors).filter(([p]) => errorStep(p) === st), [errors]);
   // an existing card opens with every step that already validates marked as done (sea)
   const openedDone = useRef(false);
@@ -497,6 +499,13 @@ export function CardBuilder({
         </button>
       )}
       <p className="sub max-w-[270px] text-center">{status === "active" ? "البطاقة متاحة للإصدار بلا حد تجريبي." : status === "paused" ? "البطاقة موقوفة مؤقتًا: لا تُصدر بطاقات جديدة حتى تعيد تفعيلها." : "يمكن إصدار حتى 10 بطاقات للتجربة قبل التفعيل."}</p>
+      {status !== "active" && Object.keys(errors).length > 0 && (
+        // the reason stays on screen (the toast lasts seconds): what still blocks «تفعيل» (QA 2026-12-20 SIL-06)
+        <p className="sub max-w-[270px] text-center text-amber-900" data-testid="activate-blocked">
+          قبل التفعيل أكمل: {listFor(Object.entries(errors)).slice(0, 3).join("، ")}
+          {Object.keys(errors).length > 3 ? " وغيرها" : ""}
+        </p>
+      )}
     </>
   );
 
