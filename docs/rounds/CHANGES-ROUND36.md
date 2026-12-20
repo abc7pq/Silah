@@ -75,7 +75,11 @@ PC after the review fixes: `npx tsc --noEmit` exit 0, `eslint` on the changed fi
 
 ## 4. Deploy
 
-Not deployed yet: waiting for «ارفع وانشر».
+**Deployed 2026-12-20 (bd21e58)** on the owner's «ارفع و انشر»: `deploy.sh` pulled d7cb582 → bd21e58, `npm ci`, build,
+no pending migrations, swap + restart, `local http 200`. Live checks: `/`, `/login`, `/admin/login`,
+`/join/demo-stamp`, `/scanner`, `/privacy` 200; `/dashboard` 307 → /login; cross-site POST 403; an unauthenticated
+kiosk lookup 401; health `{"ok":true,"db":true,"scheduler":"running"}`; 4 services active; 0 warnings and 0 errors in
+the journal; `showcase:check` OK (6 customers · 13 customer cards until the QA clean-up).
 
 ## 5. Owner steps after the deploy (5 minutes, the shop tablet or a phone)
 
