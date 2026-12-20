@@ -68,7 +68,13 @@ free; the live checkout untouched (bd21e58).
 
 ## 4. Deploy
 
-Not deployed yet: waiting for «ارفع وانشر».
+**Deployed 2026-12-20 (a9a71a0)** on the owner's «نعم، ارفع وانشر»: `deploy.sh` pulled bd21e58 → a9a71a0, `npm ci`, build, no
+pending migrations, swap + restart, `local http 200`. Live checks: `/`, `/login`, `/signup`, `/admin/login`,
+`/join/demo-stamp` 200; `/dashboard` and `/dashboard/settings/personal` 307 → /login; cross-site POST 403; a same-origin
+sign-up with an Arabic password answers 400 «كلمة المرور بالحروف الإنجليزية…» and with an Arabic e-mail 400 «البريد
+الإلكتروني بالحروف الإنجليزية فقط…» (no row created: `showcase:check` still 0 `@silah.test`); the sign-up HTML carries the
+new hint; the client bundles carry the cog path and not the old eight-ray one; health ok; 4 services active; 0 warnings
+and 0 errors in the journal; showcase OK.
 
 ## 5. Owner steps after the deploy (2 minutes)
 
