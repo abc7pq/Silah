@@ -76,10 +76,11 @@ test("M20: the wallet test message needs consent, refuses a removed card and is 
   const m = await db.merchant.findUniqueOrThrow({ where: { email: o.email } });
   const { cc } = await stampCardWithCustomer(page.request);
   const row = await db.customerCard.findUniqueOrThrow({ where: { id: cc.id } });
-  // no marketing consent → refused, nothing logged
+  // the offers are on from the join since 2026-12-20: stop them first → refused, nothing logged
+  await db.customer.update({ where: { id: row.customerId }, data: { marketing: false } });
   const r1 = await page.request.post("/api/wallet/admin", { data: { serial: cc.serial, message: "تجربة" } });
   expect(r1.status()).toBe(403);
-  expect((await r1.json()).error).toContain("لم يوافق");
+  expect((await r1.json()).error).toContain("لا يستلم العروض");
   expect(await db.outboxLog.count({ where: { merchantId: m.id, source: "wallet-test" } })).toBe(0);
   // consent given → logged once, with the outbox status
   await db.customer.update({ where: { id: row.customerId }, data: { marketing: true } });

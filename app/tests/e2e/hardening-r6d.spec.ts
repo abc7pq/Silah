@@ -86,7 +86,8 @@ test("joining another card with someone else's phone neither shows nor changes t
   expect(r.body.serial).toBeUndefined();
   expect(String(r.body.error)).toContain("من قبل");
   const after = await db.customer.findUniqueOrThrow({ where: { id: cu.id } });
-  expect([after.name, after.email, after.birthday, after.marketing]).toEqual(["سارة القحطاني", "sara@example.com", "12/05", false]);
+  // marketing is true since the first join (2026-12-20: the offers are part of issuing the card) and the attacker changed nothing
+  expect([after.name, after.email, after.birthday, after.marketing]).toEqual(["سارة القحطاني", "sara@example.com", "12/05", true]);
   expect(await db.consentRecord.count({ where: { customerId: cu.id } })).toBe(consentsBefore);
   // the card was issued for the real owner and its link went to their phone, not to the attacker
   const onB = await db.customerCard.findFirstOrThrow({ where: { cardId: b.id, customerId: cu.id } });

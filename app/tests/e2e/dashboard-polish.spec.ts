@@ -22,30 +22,26 @@ test.afterAll(async () => {
   expect(await deleteCreated()).toBe(0);
 });
 
-test("number fields: Latin digits in every engine, «١٢٣» / «۴۵» typed are saved as 123 / 45", async ({ page }) => {
+test("number fields: Latin digits in every engine, «١٢٣» / «۴۵» typed become 123 / 45 (the locations form; the RFM page is hidden since 2026-12-20)", async ({ page }) => {
   await signUp(page.request, "digits");
-  await page.goto("/dashboard/settings/rfm");
+  await page.goto("/dashboard/locations");
   await page.waitForLoadState("networkidle");
-  await skipOnboarding(page, "/dashboard/settings/rfm");
-  const to = page.locator("#rfm-0-fTo");
-  await expect(to).toHaveAttribute("type", "text");
-  await expect(to).toHaveAttribute("inputmode", "numeric");
-  expect(await to.inputValue()).toMatch(/^[0-9]+$/);
-  await to.fill("");
-  await to.pressSequentially("١٢٣");
-  await expect(to).toHaveValue("123");
-  const from = page.locator("#rfm-0-fFrom");
-  await from.fill("");
-  await from.pressSequentially("۴۵x");
-  await expect(from).toHaveValue("45");
-  // the server action posts to the same URL: wait for its response before reloading
-  await Promise.all([
-    page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/dashboard/settings/rfm")),
-    page.getByRole("button", { name: "حفظ كل الشرائح" }).click(),
-  ]);
+  await skipOnboarding(page, "/dashboard/locations");
+  await page.getByRole("button", { name: /إضافة (أول )?موقع/ }).first().click();
+  const radius = page.locator("#loc-radius");
+  await expect(radius).toHaveAttribute("type", "text");
+  await expect(radius).toHaveAttribute("inputmode", "numeric");
+  expect(await radius.inputValue()).toMatch(/^[0-9]+$/);
+  await radius.fill("");
+  await radius.pressSequentially("١٢٣");
+  await expect(radius).toHaveValue("123");
+  await radius.fill("");
+  await radius.pressSequentially("۴۵x");
+  await expect(radius).toHaveValue("45");
+  // the old RFM editor is gone: its URL lands on the settings page and the tab is not offered
   await page.goto("/dashboard/settings/rfm");
-  await expect(page.locator("#rfm-0-fTo")).toHaveValue("123");
-  await expect(page.locator("#rfm-0-fFrom")).toHaveValue("45");
+  await expect(page).toHaveURL(/\/dashboard\/settings\/?$/);
+  await expect(page.getByRole("link", { name: "شرائح العملاء" })).toHaveCount(0);
 });
 
 test("empty dashboard: each empty chart has one action, the ROI banner closes for the session", async ({ page }) => {

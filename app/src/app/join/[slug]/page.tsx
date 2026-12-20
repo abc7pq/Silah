@@ -12,7 +12,7 @@ import { JoinFooter } from "@/components/customer/JoinFooter";
 import { deviceSerials } from "@/components/customer/server";
 import { Analytics } from "@/components/customer/Analytics";
 import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
-import { cardInfoRows, deviceFromUA, marketingText, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
+import { OFFERS_INCLUDED_TEXT, OFFERS_NO_BOX_TEXT, cardInfoRows, deviceFromUA, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
 import { isLocked, JOIN_LOCKED } from "@/lib/access";
 import { DEFAULT_OG_IMAGE, usableLogo } from "@/lib/ogImage";
 
@@ -180,8 +180,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
               wallet={wallet}
               privacyRequired={s.privacyPolicy}
               consentText={consent}
-              marketing={s.marketingConsent}
-              marketingText={marketingText(cfg)}
+              offersText={s.privacyPolicy ? OFFERS_INCLUDED_TEXT : OFFERS_NO_BOX_TEXT}
               defaultDial={s.countryCode}
               utm={utm}
               refCode={referrerCode}

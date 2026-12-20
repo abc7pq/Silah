@@ -12,6 +12,14 @@ import { checkDmy, DATE_ERRORS, fieldKind, normPhone, packUtm, parseDmy, pad2, r
 import { deviceCookie, deviceSerials } from "@/components/customer/server";
 import { publicOrigin } from "@/lib/publicUrl";
 import { recordConsents, type ConsentInput } from "@/lib/consent";
+
+/** True when the customer's LAST marketing consent row is not a grant: a withdrawal they made themself (card page), one
+ *  the merchant recorded for them (dashboard, including the unticked box of «إضافة عملاء»), or the box they left
+ *  unticked on the old join form (rows before 2026-12-20). A re-join must not switch the offers back on for them. */
+async function optedOut(customerId: string) {
+  const last = await db.consentRecord.findFirst({ where: { customerId, kind: "marketing" }, orderBy: { createdAt: "desc" }, select: { granted: true } });
+  return !!last && !last.granted;
+}
 import { hasFeature } from "@/lib/limits";
 import { jsonBody } from "@/lib/http";
 import { isLocked, JOIN_LOCKED } from "@/lib/access";
@@ -207,6 +215,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   if (dob) extra.dob = `${pad2(dob.d)}/${pad2(dob.m)}/${dob.y}`;
 
   const isNewCustomer = !customer;
+  const wasMarketing = !!customer?.marketing; // before this join touches the row
   if (!customer) {
     try {
       customer = await db.customer.create({
@@ -218,7 +227,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
           birthday: dob ? `${pad2(dob.d)}/${pad2(dob.m)}` : "",
           utm,
           device,
-          marketing: !!b.marketing,
+          marketing: true, // 2026-12-20 (owner): issuing the card includes the offers; the card page can turn them off
           extra: JSON.stringify(extra),
         },
       });
@@ -233,7 +242,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     // a fresh self-join on a profile with no card left: the typed details replace the stored ones (never shown)
     customer = await db.customer.update({
       where: { id: customer.id },
-      data: { name: fullName || "عميل", email: byKind.email ?? "", birthday: dob ? `${pad2(dob.d)}/${pad2(dob.m)}` : "", utm, device, marketing: !!b.marketing, extra: JSON.stringify(extra) },
+      data: { name: fullName || "عميل", email: byKind.email ?? "", birthday: dob ? `${pad2(dob.d)}/${pad2(dob.m)}` : "", utm, device, marketing: !(await optedOut(customer.id)), extra: JSON.stringify(extra) },
     });
   } else {
     // known customer joining another card of the same merchant: fill blanks only
@@ -251,17 +260,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         email: customer.email || byKind.email || "",
         birthday: customer.birthday || (dob ? `${pad2(dob.d)}/${pad2(dob.m)}` : ""),
         device: customer.device || device,
-        marketing: customer.marketing || !!b.marketing,
+        // a customer who turned the offers off themself (card page / dashboard) stays off; anyone else is on
+        marketing: customer.marketing || !(await optedOut(customer.id)),
         extra: JSON.stringify({ ...extra, ...old }),
       },
     });
   }
 
-  // ---- PDPL consent log: what the customer agreed to on this form (and a marketing box left unticked on first join) ----
+  // ---- PDPL consent log: what the customer agreed to on this form. Since 2026-12-20 the offers are part of issuing the
+  // card (one checkbox, a fixed line under it), so a join that turned marketing on records it as granted here ----
   const consents: ConsentInput[] = [];
   if (b.privacy) consents.push({ kind: "privacy", granted: true }, { kind: "terms", granted: true });
-  if (b.marketing) consents.push({ kind: "marketing", granted: true });
-  else if (isNewCustomer && cfg.settings.marketingConsent) consents.push({ kind: "marketing", granted: false });
+  // the grant is recorded only with the act (the ticked box); a card whose merchant hid the box turns the offers on with no row
+  if (b.privacy && customer.marketing && (isNewCustomer || freshJoin || !wasMarketing)) consents.push({ kind: "marketing", granted: true });
   // a consent is the customer's own: never recorded from a device that is not theirs
   if (!viaSms) await recordConsents(card.merchantId, customer.id, consents, "join_form");
 

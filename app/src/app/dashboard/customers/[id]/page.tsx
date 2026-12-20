@@ -453,7 +453,7 @@ async function PrivacyTab({ merchantId, c }: { merchantId: string; c: { id: stri
       <section className="box" aria-labelledby="pv-consents">
         <h2 id="pv-consents" className="h2">الموافقات</h2>
         <p className="sub mt-1">
-          الرسائل التسويقية الآن: <span className={c.marketing ? "font-semibold text-ok" : "font-semibold text-mut"}>{c.marketing ? "موافق" : "غير موافق"}</span>
+          الرسائل التسويقية الآن: <span className={c.marketing ? "font-semibold text-ok" : "font-semibold text-mut"}>{c.marketing ? "مفعّلة" : "موقوفة"}</span>
         </p>
         {consents.length === 0 ? (
           <p className="mt-3 rounded-lg bg-canvas px-3 py-3 text-sm text-mut" data-testid="consents-empty">لا توجد سجلات موافقة محفوظة (انضم قبل تفعيل السجل).</p>
@@ -465,6 +465,7 @@ async function PrivacyTab({ merchantId, c }: { merchantId: string; c: { id: stri
                 {consents.map((r) => (
                   <tr key={r.id}>
                     <td>{CONSENT_KIND_LABEL[r.kind] ?? r.kind}</td>
+                    {/* a non-granted join_form row can only be a legacy one (the optional box left unticked before 2026-12-20) */}
                     <td>{r.granted ? <span className="bd bd-ok">موافقة</span> : <span className="bd bd-am">{r.source === "join_form" ? "لم يوافق" : "سحب الموافقة"}</span>}</td>
                     <td>{CONSENT_SOURCE_LABEL[r.source] ?? (r.source || "—")}</td>
                     <td className="en" dir="ltr" style={{ textAlign: "right" }}>{dt(r.createdAt)}</td>

@@ -13,6 +13,10 @@ export type SendBlock = "card_gone" | "removed" | "no_consent" | "card_paused" |
 
 export type GuardCustomerCard = { status: string; pushOptIn?: boolean };
 export type GuardCustomer = { marketing: boolean } | null | undefined;
+
+/** The refusal of a manual message to a customer whose marketing flag is off (the dashboard and the wallet tester). True
+ *  whether they stopped the offers themself, the merchant did, or they were imported with no text shown. */
+export const NO_OFFERS_MSG = "هذا العميل لا يستلم العروض، لذلك لا تُرسل له رسائل يدوية. تصله تحديثات بطاقته (الأختام والمكافآت) تلقائيًا.";
 /** The programme (Card row); null when the push names a card that no longer exists. undefined = no card scope. */
 export type GuardCard = { status: string } | null | undefined;
 
@@ -39,7 +43,7 @@ export const waitOrSkip = (block: SendBlock, dueAt: Date | number | null | undef
 export const BLOCK_LABEL: Record<SendBlock, string> = {
   card_gone: "البطاقة لم تعد موجودة",
   removed: "بطاقة العميل محذوفة",
-  no_consent: "العميل لم يوافق على استلام العروض",
+  no_consent: "العميل لا يستلم العروض",
   card_paused: "البطاقة موقوفة",
   card_test: "البطاقة تجريبية",
 };

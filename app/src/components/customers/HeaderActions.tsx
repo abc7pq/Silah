@@ -254,9 +254,9 @@ function AddModal({ open, onClose, cards }: { open: boolean; onClose: () => void
             {cards.map((c) => <option key={c.id} value={c.id} disabled={c.status === "paused"}>{c.name}{cardOptSuffix(c)}</option>)}
           </select>
         </div>
-        {/* PDPL: consent is an affirmative act, never pre-ticked */}
+        {/* 2026-12-20 (owner): the offers are part of having a card; untick only if the customer asked for none */}
         <label className="mt-3 flex min-h-11 items-center gap-2.5 text-sm sm:col-span-2">
-          <input type="checkbox" name="marketing" className="h-5 w-5 shrink-0 accent-navy" /> أكّد العميل موافقته على الرسائل التسويقية
+          <input type="checkbox" name="marketing" defaultChecked className="h-5 w-5 shrink-0 accent-navy" /> يستلم العروض والرسائل التسويقية (أزل العلامة إذا طلب العميل ألّا تصله)
         </label>
         {err && <p className="mt-3 text-sm text-bad sm:col-span-2">{err}</p>}
         <div className="mt-4 flex gap-2 sm:col-span-2">

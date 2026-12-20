@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "../../src/lib/db";
 import { getPlan } from "../../src/config/plans";
-import { rfmSegment, RFM_DEFAULTS, type RfmSeg } from "../../src/lib/rfm";
+import { merchantRfm, rfmSegment, type RfmSeg } from "../../src/lib/rfm";
 import { AR_MONTHS, AR_WEEKDAYS } from "../../src/components/dashboard/time";
 
 /* ---------------- periods ---------------- */
@@ -338,11 +338,7 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
   const avgRating = safeDiv(sum(feedback, (f) => f.rating), feedback.length);
 
   // rfm
-  let segs: RfmSeg[] = RFM_DEFAULTS;
-  try {
-    const s = JSON.parse(m.settings || "{}").rfm;
-    if (Array.isArray(s) && s.length) segs = s;
-  } catch {}
+  const segs: RfmSeg[] = merchantRfm(m.settings); // the defaults for everyone since 2026-12-20, like stats.ts
   const rfm = segs.map((s) => ({ label: s.name, value: 0 }));
   for (const c of ccs) {
     const name = rfmSegment(c.visits, c.lastVisitAt ?? c.createdAt, segs);

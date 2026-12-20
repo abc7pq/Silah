@@ -550,7 +550,7 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   });
   // the stamp count per programme, normalised like the scanner's config, for the completing stamp of a lap (pushRules M9)
   const stampTotal = new Map(cards.map((c) => [c.id, stampCountOf(c.design)] as const));
-  // rfm: the merchant's own RFM bands (settings), not the defaults, so «خامل» means what their dashboard says it means
+  // rfm: the same bands the dashboard uses (the defaults since 2026-12-20), so «خامل» means what their dashboard says it means
   const events = buildEvents({ cards: ccs.map((c) => ({ ...c, stampTotal: stampTotal.get(c.cardId) })), txs, customers, feedbacks, now, rfm: merchantRfm(m.settings), windowStart: new Date(+now - 60 * DAY) });
   const dueAll = dueRules(rules, events, now, { lookbackMs });
   // one send per rule, card and Riyadh calendar day

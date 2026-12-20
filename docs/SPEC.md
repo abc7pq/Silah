@@ -101,7 +101,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
   - card-colour background, description title, strip with stamps
   - form fields from the builder; phone country picker; dd/mm/yyyy segmented date of birth; amber border on filled fields
   - device-specific primary button (Apple / Google / home screen)
-  - terms checkbox auto-checked on tap; marketing consent unticked by default (PDPL: an unticked box on first join is recorded as not granted)
+  - terms checkbox auto-checked on tap; since 2026-12-20 (owner) no separate marketing box: a fixed line under the consent says the offers are included and can be stopped from the card page; the join sets `Customer.marketing = true` and records a granted marketing consent (a customer who opted out themself stays off on a re-join)
   - footer: copy link + info / privacy / terms modals
 - [x] Explicit Arabic messages for: test mode ("X of 10"), test limit reached, max cards reached, paused card
 - [x] UTM stored as `source|medium|campaign`; device stored; phone unique per card (a returning phone gets its existing card back on the device that holds it; from any other device, or for another card of the same merchant, the link goes to the phone by SMS and the stored profile is neither shown nor changed — round 6); referral `?ref={refCode}` → `referredById` (+ bonus when the trigger is card issue; the serial never appears in share links since round 6)
@@ -131,11 +131,11 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 ## 7. Customers
 - [x] Sub-tabs Customers | Feedbacks; filtered CSV export; CSV import (mapping, preview, dedupe on phone, optional card issue, summary); add-customer modal
 - [x] KPI tiles: total, installed, transactions, rating
-- [x] Chip bar: My filters, My segments, Health, Loyalty, RFM, Communication, (+), settings; coloured pills with live counts; URL-driven so filters survive reload
+- [x] Chip bar: My filters, My segments, Health, Loyalty, RFM, Communication, (+); coloured pills with live counts; URL-driven so filters survive reload
 - [x] (+) drawer with 22 filters + RFM, live match count, save as filter or segment (`SavedFilter`)
 - [x] Table: checkbox + select all, avatar, created, birthday, masked phone, stars, UTM / device / install / card chips, RFM pill, custom fields, details; bulk delete / issue cards; column settings (localStorage); pager 10/20/50/100; empty state
 - [x] Profile tabs: الملف (all stat tiles, ± manual adjust with comment, install + referral links, transactions table), إرسال إشعار (real push to that customer; needs their marketing consent since the 2026-12-12 review), المعلومات (edit / delete), التقييمات
-- [x] Settings → RFM: 9 segments with frequency / recency ranges (used by pills, segments and the dashboard)
+- [ ] Settings → RFM editor: hidden since 2026-12-20 (owner); the 9 segments keep their default bands everywhere (`lib/rfm.ts`), `/dashboard/settings/rfm` redirects to the settings page
 
 ## 8. Messages
 - [x] Sub-tabs: إرسال إشعار | أتمتة الإشعارات | إشعارات مخصصة; live lock-screen preview pane (round 16 removed البريد الوارد and الحملات)
@@ -162,7 +162,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Locations: geo-push badge, no quota (a pass carries the first 10, the wallets' limit), add form (active, name, address search, lat/lng, Leaflet map with draggable pin + radius 50–1000 m, card chips, message), edit / delete / toggle, lock-screen preview "على iPhone فقط"
 - [x] Geo-push on iPhone through the Apple pass (`locations` + `relevantText` from the card's assigned locations); not available on Google Wallet or the web card
 - [x] Managers: scanner-app link, CSV report, add / edit modal (phone, password eye, repeat, location, notes, log-only access email), status toggle, delete, search, sort, pager
-- [x] Settings: subscription (status, the one plan with a monthly / yearly switch, subscribe request for a month or a year, activation code), personal (with «اطلب حذف حسابي» since round 20; the owner deletes from `/admin`), wallets, RFM. Round 16 removed integrations (API key with no API), services (test connect), webhooks (events never sent) and notifications (nothing read them), plus the ignored personal fields (country, language, time zone, currency, date format)
+- [x] Settings: subscription (status, the one plan with a monthly / yearly switch, subscribe request for a month or a year, activation code), personal (with «اطلب حذف حسابي» since round 20; the owner deletes from `/admin`), wallets (the RFM editor was hidden on 2026-12-20, §7). Round 16 removed integrations (API key with no API), services (test connect), webhooks (events never sent) and notifications (nothing read them), plus the ignored personal fields (country, language, time zone, currency, date format)
 - [x] Payments: none online by design; manual activation by the owner (round 13). Round 20 removed every «قريبًا» (API, English, avatar upload, self-delete: now a real request)
 - [removed, round 20] Public REST API: never built; the «قريبًا» promise and `Merchant.apiKey` are gone
 

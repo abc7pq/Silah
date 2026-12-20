@@ -381,7 +381,6 @@ export async function DashBody({
         <div className="box">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="h2">عدد العملاء في كل شريحة</h3>
-            <Link href="/dashboard/settings/rfm" className="text-xs text-navy underline max-md:inline-flex max-md:min-h-11 max-md:items-center">إعدادات الشرائح</Link>
           </div>
           {s.rfm.some((r) => r.value) ? <HBars rows={s.rfm} color={C.blue} forms={CUSTOMER_FORMS} /> : <NoData icon="users" body="تتوزع الشرائح حسب عدد زيارات العملاء وتاريخ آخر زيارة." action={A.share} />}
         </div>

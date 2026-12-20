@@ -100,7 +100,7 @@ The boundary holds on every screen: Silah name, logo, teal/gold colours (`#0E3B4
 | --- | --- | --- |
 | Payments / Buy | 🟡 No online payments by design (round 13): subscribe request (a month or a year, one plan since round 20) → owner activates with a code or on `/admin` | 🟡 |
 | Services connect cards | Removed in round 16 (only flipped a flag) | ➖ |
-| RFM 9 segments editor | Already in v1 | ✅ |
+| RFM 9 segments editor | Hidden 2026-12-20 (owner): defaults only, URL redirects to settings | ➖ |
 
 ## Reference bugs to avoid (tour)
 | Bug | Silah rule |

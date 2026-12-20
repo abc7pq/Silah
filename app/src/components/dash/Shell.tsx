@@ -38,7 +38,6 @@ const SECTIONS: { prefix: string; icon: string; tabs: [string, string][]; help?:
       ["الاشتراك", "/dashboard/settings"],
       ["الإعدادات الشخصية", "/dashboard/settings/personal"],
       ["المحافظ الرقمية", "/dashboard/settings/wallets"],
-      ["شرائح العملاء", "/dashboard/settings/rfm"],
     ],
   },
 ];

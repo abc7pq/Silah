@@ -43,10 +43,11 @@ test("join writes consent rows (privacy, terms, marketing) shown on the profile"
   await expect(table.locator("tbody tr").first().locator("td").nth(3)).toHaveText(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
 });
 
-test("an unticked marketing box on first join is recorded as not granted", async ({ page }) => {
+test("2026-12-20: the offers are part of the join (no separate box): marketing is on and recorded as granted whatever the body says", async ({ page }) => {
   const { cu } = await setup(page.request, { marketing: false });
+  expect(cu.marketing).toBe(true);
   const mk = await db.consentRecord.findMany({ where: { customerId: cu.id, kind: "marketing" } });
-  expect(mk.map((r) => r.granted)).toEqual([false]);
+  expect(mk.map((r) => [r.granted, r.source])).toEqual([[true, "join_form"]]);
 });
 
 test("a customer without consent rows shows the empty note", async ({ page }) => {
@@ -128,6 +129,8 @@ test("the customer turns marketing off on the card details page (consent withdra
 
 test("the merchant changing marketing on the profile writes a consent row", async ({ page }) => {
   const { cu } = await setup(page.request, { marketing: false });
+  // the join turns the offers on (2026-12-20); start from off so the merchant's tick is a change
+  await db.customer.update({ where: { id: cu.id }, data: { marketing: false } });
   await page.goto(`/dashboard/customers/${cu.id}?tab=info`);
   await page.getByTestId("info-form").locator('input[name="marketing"]').check();
   await page.getByTestId("info-form").getByRole("button", { name: "حفظ" }).click();

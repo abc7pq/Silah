@@ -40,27 +40,6 @@ export async function promotionStatus(fd: FormData) {
   revalidatePath("/dashboard/cards/promotions");
 }
 
-/* ---------- Settings ---------- */
-export async function saveSettingsPatch(fd: FormData) {
-  const m = await requireMerchant();
-  const section = str(fd, "section");
-  // only a same-origin dashboard path (letters, digits, "-" and "_" segments): never an absolute URL, "//host" or "\"
-  const backPath = str(fd, "back").split(/[?#]/)[0];
-  const back = /^\/dashboard(\/[\w-]+)*\/?$/.test(backPath) ? backPath : "/dashboard/settings";
-  const patch: Record<string, unknown> = {};
-  // only the RFM segments are saved here (round 16 removed the birthday-rule, notification and «services» pages)
-  if (section === "rfm") {
-    let segs: unknown = [];
-    try {
-      segs = JSON.parse(String(fd.get("segs") ?? "[]"));
-    } catch {}
-    patch.rfm = Array.isArray(segs) ? segs : [];
-  }
-  await mergeSettings(m.id, patch);
-  revalidatePath(back);
-  redirect(`${back}?saved=1`);
-}
-
 /** «تسجيل الخروج من كل الأجهزة الأخرى» (review 2026-12-12): bumps sessionVersion, so every other dashboard and owner
  *  scanner session ends; this browser gets a fresh session at the new version. */
 export async function signOutOtherDevices() {

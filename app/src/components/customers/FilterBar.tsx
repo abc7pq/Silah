@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
@@ -89,9 +88,6 @@ export function FilterBar({
           <Icon name="plus" size={14} />
           {drawerRules.length > 0 && <b>{drawerRules.length}</b>}
         </button>
-        <Link href="/dashboard/settings/rfm" className="grid h-11 w-11 place-items-center rounded-lg text-mut hover:bg-canvas md:h-8 md:w-8" title="إعدادات شرائح RFM" aria-label="إعدادات شرائح RFM">
-          <Icon name="gear" size={16} />
-        </Link>
         {pending && <span className="text-xs text-mut" role="status">جاري التحديث…</span>}
       </div>
 

@@ -35,7 +35,7 @@ Screens with personal data (personal settings, API key) were not saved.
 | `/settings/integrations` | Integrations | Plan integration count, API key with Copy, active apps table (name, template ID, accrual rule, delivery channels). | (not saved: shows API key) |
 | `/settings/services` | Services | Connect cards for Twilio SMS, Mailgun, Custom SMTP, Telegram Bot, Resend. | 08-settings-services.jpg |
 | `/settings/webhooks` | Webhooks | Table: URL, status, events count. Add webhook. | — |
-| `/settings/rfm-segments` | RFM | 9 segments (Need attention, Loyal-Regular, Champions, At risk, Medium, Growths, Sleeping, Doubtful, Beginners), each with frequency from/to and recency from/to, Save. | 08-settings-rfm.jpg |
+| `/settings/rfm-segments` (hidden since 2026-12-20, defaults only) | RFM | 9 segments (Need attention, Loyal-Regular, Champions, At risk, Medium, Growths, Sleeping, Doubtful, Beginners), each with frequency from/to and recency from/to, Save. | 08-settings-rfm.jpg |
 | `/settings/notifications` | Notifications | Weekly stats report by email / Telegram; customer transactional emails. | — |
 
 ## Not toured

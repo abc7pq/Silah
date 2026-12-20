@@ -61,6 +61,7 @@ export type Settings = {
   privacyPolicy: boolean;
   privacyText: string;
   privacyFullText: string;
+  /** ignored since 2026-12-20: the offers are part of the join consent; kept so stored configs still parse */
   marketingConsent: boolean;
   utmLinks: UtmLink[];
   googleWalletBtn: boolean;

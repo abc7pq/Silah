@@ -16,8 +16,8 @@ export type JoinFormProps = {
   wallet: "apple" | "google" | "pwa";
   privacyRequired: boolean;
   consentText: string;
-  marketing: boolean;
-  marketingText: string;
+  /** the fixed line under the consent box: offers are part of issuing the card, and how to stop them */
+  offersText: string;
   defaultDial: string;
   utm: { source: string; medium: string; campaign: string };
   refCode: string;
@@ -141,11 +141,10 @@ export function JoinForm(p: JoinFormProps) {
   const router = useRouter();
   const [vals, setVals] = useState<Record<string, string>>({});
   const [dial, setDial] = useState(countryForDial(p.defaultDial).dial);
-  // PDPL: consent is given actively, so both boxes start unticked; the required one blocks submit until ticked
+  // PDPL: consent is given actively, so the one consent box starts unticked and blocks submit until ticked
   const [terms, setTerms] = useState(false);
   const [termsBad, setTermsBad] = useState(false);
   const termsRef = useRef<HTMLInputElement>(null);
-  const [mkt, setMkt] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -218,7 +217,7 @@ export function JoinForm(p: JoinFormProps) {
     const r = await fetch(`/api/issue/${p.slug}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ fields: vals, dial, privacy: terms, marketing: p.marketing && mkt, utm: p.utm, ref: p.refCode, device: p.device, joinKey }),
+      body: JSON.stringify({ fields: vals, dial, privacy: terms, utm: p.utm, ref: p.refCode, device: p.device, joinKey }),
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (r?.ok && j.serial) {
@@ -397,9 +396,10 @@ export function JoinForm(p: JoinFormProps) {
         )}
       </div>
 
-      {/* consent sits ABOVE the button: the customer ticks before issuing (the full texts open from the footer links) */}
-      {(p.privacyRequired || p.marketing) && (
-        <div className="mt-5 space-y-2.5 border-t border-line pt-4">
+      {/* consent sits ABOVE the button: the customer ticks before issuing (the full texts open from the footer links).
+          Since 2026-12-20 (owner) there is no separate marketing box: issuing the card includes the offers, said in one
+          fixed line, and the customer can stop them from the card page. */}
+      <div className="mt-5 space-y-2.5 border-t border-line pt-4">
           {p.privacyRequired && (
             <label className={`flex cursor-pointer items-start gap-2.5 rounded-xl text-[12.5px] leading-5 text-ink ${termsBad ? "-mx-2 bg-bad-soft px-2 py-1.5 text-bad" : ""}`}>
               <input
@@ -425,16 +425,8 @@ export function JoinForm(p: JoinFormProps) {
               </span>
             </label>
           )}
-          {p.marketing && (
-            <label className="flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-5 text-ink">
-              <input type="checkbox" checked={mkt} onChange={(e) => setMkt(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-amber" />
-              <span>
-                {p.marketingText} <span className="text-xs font-normal text-mut">(اختياري)</span>
-              </span>
-            </label>
-          )}
+          <p className="text-[12px] leading-5 text-mut" data-testid="offers-included">{p.offersText}</p>
         </div>
-      )}
 
       <button
         type="submit"

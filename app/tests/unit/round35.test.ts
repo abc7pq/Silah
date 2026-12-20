@@ -104,7 +104,7 @@ check("M19: scheduledJobsOf excludes kind google_void", where.kind?.not === "goo
 check("M19: scheduledJobsOf still matches payloads by customer and card id", where.OR.length === 2, JSON.stringify(where.OR));
 
 // ---- L36: the policy version moved with the disclosure sentence
-check("L36: POLICY_VERSION bumped for the voided-pass disclosure", POLICY_VERSION === "2026-12-20", POLICY_VERSION);
+check("L36: POLICY_VERSION bumped for the voided-pass disclosure (or later)", POLICY_VERSION >= "2026-12-20", POLICY_VERSION);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

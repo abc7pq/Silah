@@ -188,21 +188,24 @@ const str = (o: Loose, keys: string[]) => {
 export function privacyTexts(cfg: CardConfig, brand: string) {
   const s = cfg.settings as unknown as Loose;
   const consent = str(s, ["privacyConsent", "privacyText", "consentText", "privacyShort"]) || "أوافق على الشروط وسياسة الخصوصية ومعالجة بياناتي لإصدار البطاقة.";
+  // the offers sentence is fixed (not merchant text): it is what the customer agrees to by issuing the card (2026-12-20)
   const full =
     str(s, ["privacyFull", "privacyFullText", "privacyPolicyText", "privacyBody"]) ||
     `يجمع ${brand} البيانات التي تُدخلها في هذا النموذج (مثل الاسم ورقم الجوال) لإصدار بطاقة الولاء الرقمية الخاصة بك وتشغيلها فقط.\n\n` +
       "• نستخدم رقم الجوال للتعرّف على بطاقتك ومنع تكرارها.\n" +
       "• لا نبيع بياناتك ولا نشاركها مع أي طرف ثالث لأغراض تسويقية.\n" +
-      "• إذا وافقت على استلام العروض فقد تصلك إشعارات على البطاقة، ويمكنك إيقافها في أي وقت.\n" +
+      "• تصلك العروض والرسائل التسويقية من النشاط التجاري على البطاقة، ويمكنك إيقافها في أي وقت من صفحة تفاصيل البطاقة.\n" +
       "• يمكنك إزالة البطاقة من صفحة التفاصيل، أو طلب حذف بياناتك بالتواصل مع النشاط التجاري.\n\n" +
       "تُشغَّل هذه البطاقة عبر منصة صِلة.";
   return { consent, full };
 }
 
-export function marketingText(cfg: CardConfig) {
-  const s = cfg.settings as unknown as Loose;
-  return str(s, ["marketingText", "marketingConsentText"]) || "أرغب في استلام العروض والإشعارات على بطاقتي.";
-}
+/** Under the consent box on every join form: issuing the card includes the offers, and the way out (2026-12-20, owner).
+ *  The noun phrase is the one the card details switch uses («استلام العروض والرسائل التسويقية»), never «إشعارات»
+ *  (those are the card updates the customer cannot stop). */
+export const OFFERS_INCLUDED_TEXT = "تشمل الموافقة استلام العروض والرسائل التسويقية من النشاط التجاري على بطاقتك، ويمكنك إيقافها في أي وقت من صفحة تفاصيل البطاقة.";
+/** The same, for a card whose merchant hid the consent box (settings.privacyPolicy off): there is no «موافقة» to refer to. */
+export const OFFERS_NO_BOX_TEXT = "بإصدار البطاقة تصلك العروض والرسائل التسويقية من النشاط التجاري عليها، ويمكنك إيقافها في أي وقت من صفحة تفاصيل البطاقة.";
 
 export function termsText(cfg: CardConfig) {
   const t = (cfg.info.terms || "").trim();

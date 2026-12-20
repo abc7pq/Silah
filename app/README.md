@@ -57,7 +57,7 @@ Demo cards:
 | Customers | `/dashboard/customers` (pills, filter drawer, import/export, bulk actions), `/dashboard/customers/{id}?tab=…`, `/dashboard/customers/feedback` |
 | Messages | `/dashboard/messages/push`, `/auto-push`, `/custom-push` (round 16 removed the inbox, campaigns and the automation flow editor; their old addresses redirect, see `next.config.ts`) |
 | Locations / managers | `/dashboard/locations`, `/dashboard/managers` |
-| Settings | `/dashboard/settings` (plan), `/personal`, `/rfm`, `/wallets` (round 16 removed integrations, services, webhooks and notifications: none of them did anything) |
+| Settings | `/dashboard/settings` (plan), `/personal`, `/wallets` (round 16 removed integrations, services, webhooks and notifications: none of them did anything; the RFM editor was hidden on 2026-12-20, `/rfm` redirects, the nine segments keep their defaults) |
 | Customer short link | `/c/{cardSlug}` → `/join/{cardSlug}?utm_source=qr` |
 | Issue page | `/join/{cardSlug}` (`?ref={serial}` for referrals, `utm_*` params stored) |
 | Customer card (PWA) | `/app/{serial}`, `/app/{serial}/details` (the old `/p/{id}` redirect was removed in round 31; `/app/{serial}/push`, the removed opt-in step, redirects to the card since round 17) |

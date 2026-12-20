@@ -7,6 +7,7 @@ import { origin } from "@/lib/origin";
 import { logSend } from "@/lib/outbox";
 import { walletSync } from "@/lib/wallet/sync";
 import { isWalletAdmin, redactPreflight, walletPreflight } from "@/lib/wallet/preflight";
+import { NO_OFFERS_MSG } from "@/lib/sendGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
   const message = typeof b.message === "string" ? b.message.trim().slice(0, 240) : "";
   if (message) {
     if (cc.status === "removed") return NextResponse.json({ error: "أزال العميل هذه البطاقة، فلا تُرسل لها رسائل." }, { status: 403 });
-    if (!cc.customer.marketing) return NextResponse.json({ error: "هذا العميل لم يوافق على استلام العروض، لذلك لا تُرسل له رسائل يدوية. تصله تحديثات بطاقته (الأختام والمكافآت) تلقائيًا." }, { status: 403 });
+    if (!cc.customer.marketing) return NextResponse.json({ error: NO_OFFERS_MSG }, { status: 403 });
     const limited = limitedByKey(`wallet-message:${m.id}`, 10, 10 * 60e3);
     if (limited) return limited;
     const row = await logSend({ merchantId: m.id, channel: "push", customerCardId: cc.id, to: `${cc.customer.name} · ${cc.code}`, subject: "اختبار المحفظة", body: message, source: "wallet-test" });

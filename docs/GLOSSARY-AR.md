@@ -35,6 +35,7 @@ One word per idea, everywhere: dashboard, customers, messages, scanner, customer
 | Undo a scanner action | **تراجع** (creates a reverse operation, never deletes history) |
 | Test operation on a non-activated card | **عملية تجريبية** |
 | Card status | **نشطة** / **تجريبية** / **موقوفة** |
+| The merchant's offers pushed to a customer's card (what the join consent includes and the card details switch stops) | **العروض والرسائل التسويقية** («استلام العروض والرسائل التسويقية») — never «إشعارات» for them: an «إشعار» is a card update the customer cannot stop |
 | Scanner | **الماسح** |
 | The code printed under a pass's barcode (the 12-character scan code, or the 12-digit serial of older passes) | **رقم البطاقة** (what the pass and the card page call it; the kiosk asks the customer to type it) — never «الرقم التسلسلي» to a customer |
 | The barcode / QR on a pass | **الباركود** («امسح الباركود»); the image's label is **رمز البطاقة** — never ask a customer to «type» the رمز |

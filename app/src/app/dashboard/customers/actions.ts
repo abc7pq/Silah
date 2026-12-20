@@ -12,6 +12,7 @@ import { logSend } from "@/lib/outbox";
 import { countSegment, parseRules, type Rule } from "@/lib/segments";
 import { arCount } from "@/components/dashboard/plural";
 import { recordConsents } from "@/lib/consent";
+import { NO_OFFERS_MSG } from "@/lib/sendGuard";
 import { purgeCustomers } from "./[id]/data";
 import { latinDigits, parseNumberInput } from "@/lib/digits";
 import { cleanName } from "@/lib/phone";
@@ -113,7 +114,8 @@ export async function addCustomerAction(input: { name: string; phone: string; em
     if (isUniqueViolation(e)) return { error: "يوجد عميل بنفس رقم الجوال" };
     throw e;
   }
-  if (input.marketing) await recordConsents(m.id, c.id, [{ kind: "marketing", granted: true }], "dashboard");
+  // the box is pre-ticked since 2026-12-20: an untick is the merchant recording the customer's wish, so both states are logged
+  await recordConsents(m.id, c.id, [{ kind: "marketing", granted: !!input.marketing }], "dashboard");
   let warning = "";
   let activate = "";
   if (input.cardId) {
@@ -346,7 +348,7 @@ export async function sendCustomerPush(input: { customerId: string; cardId: stri
   const cc = c.cards.find((x) => x.cardId === input.cardId) ?? pickSendCard(c.cards);
   if (!cc) return { error: "لا توجد بطاقة لهذا العميل. أصدر له بطاقة أولا." };
   // a message the merchant writes to one customer is marketing like every other push (PDPL; review 2026-12-12)
-  if (!c.marketing) return { error: "هذا العميل لم يوافق على استلام العروض، لذلك لا تُرسل له رسائل يدوية. تصله تحديثات بطاقته (الأختام والمكافآت) تلقائيًا." };
+  if (!c.marketing) return { error: NO_OFFERS_MSG };
   // the same guards the scheduler applies at send time, said up front (review 2026-12-19B, L32)
   const block = sendBlock(cc, c, cc.card);
   if (block === "removed") return { error: `أزال العميل بطاقة «${cc.card.name}» من محفظته، لذلك لا تصله إشعاراتها. اختر له بطاقة أخرى أو أصدر له بطاقة جديدة.` };

@@ -20,12 +20,11 @@ export function rfmSegment(visits: number, last: Date | null, segs: RfmSeg[] = R
   return segs.find((s) => f >= s.fFrom && f <= s.fTo && r >= s.rFrom && r <= s.rTo)?.name ?? "خامل";
 }
 
-/** The merchant's RFM settings (Merchant.settings.rfm) with defaults as fallback. */
-export function merchantRfm(settings: string | null | undefined): RfmSeg[] {
-  try {
-    const v = JSON.parse(settings || "{}").rfm;
-    if (Array.isArray(v) && v.length && v.every((s) => s && typeof s.name === "string")) return v as RfmSeg[];
-  } catch {}
+/** The RFM bands of a merchant. Since 2026-12-20 (owner) every merchant uses the defaults: the editor under
+ *  «الإعدادات › شرائح العملاء» is hidden and an old `settings.rfm` value is ignored, so pills, segments, the dashboard
+ *  and the «تغيّر شريحة» rules all mean the same thing everywhere. The parameter stays so the callers do not change. */
+export function merchantRfm(settings?: string | null): RfmSeg[] {
+  void settings;
   return RFM_DEFAULTS;
 }
 

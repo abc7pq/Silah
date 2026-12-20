@@ -35,7 +35,7 @@ Legend: **MVP** = first build. **Later** = after the MVP works.
    - Require purchase amount at scan
    - Card issuing form builder: add, rename and delete fields; Required / Unique flags; phone or email always required
    - UTM-tagged install links + QR code
-   - Privacy policy checkbox, marketing consent checkbox (editable text)
+   - Privacy policy checkbox (editable text); since 2026-12-20 no separate marketing box: a fixed line says the offers are included and can be stopped from the card details page
    - Google Wallet button, "install as web app" button
    - Limits and bonuses: max cards issued, max stamps per day, starting stamps (birthday stamps removed in round 17)
    - Custom analytics script
