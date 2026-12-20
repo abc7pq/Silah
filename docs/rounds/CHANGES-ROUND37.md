@@ -65,7 +65,9 @@ checkout untouched (2f259dd).
 
 ## 4. Deploy
 
-Not yet: waiting for the owner's «ارفع وانشر». No migration; a plain `deploy.sh` run.
+**Deployed 2026-12-20 (ae6ec62)** on the owner's «نعم، ارفع وانشر». No migration; a plain `deploy.sh` run (build id ricxx9g9vq6qAwEMX4wl1, `local http 200`).
+
+Live checks after the deploy: `/`, `/login`, `/admin/login`, `/join/demo-stamp` 200; `/dashboard` 307; a cross-site POST to `/api/issue/demo-stamp` 403; `/api/health` `{"ok":true,"db":true,"scheduler":"running"}`; `silah`, `caddy`, `silah-backup.timer`, `silah-watch.timer` active; 0 warnings and 0 errors in the journal; `npm run showcase:check` OK (8 demo cards, `demo-coupon` by days, showcase merchant trial=false paidUntil=null, 0 `@silah.test`).
 
 ## 5. Owner steps after the deploy (3 minutes, your /admin sign-in)
 
