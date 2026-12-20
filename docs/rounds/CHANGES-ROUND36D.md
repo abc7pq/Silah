@@ -70,7 +70,12 @@ free; the live checkout untouched (a9a71a0).
 
 ## 4. Deploy
 
-Not deployed yet: waiting for «ارفع وانشر» (the two legal sentences above go live with it).
+**Deployed 2026-12-20 (8e42685)** on the owner's «ارفع و انشر»: `deploy.sh` pulled a9a71a0 → 8e42685, `npm ci`, build, no
+pending migrations, swap + restart, `local http 200`. Live checks: `/`, `/login`, `/join/demo-stamp`, `/privacy`, `/terms`,
+`/scanner` 200; `/dashboard/settings/rfm` 307 (to the sign-in, then the settings page); cross-site POST 403; health ok; the
+live join page has exactly one checkbox and the line «تشمل الموافقة استلام العروض والرسائل التسويقية…» and no «أرغب في
+استلام»; /privacy shows version 2026-12-20b and the new sentence, /terms the new sentence and no «موافقة مستقلة
+واختيارية»; 4 services active; 0 warnings and 0 errors in the journal; showcase OK.
 
 ## 5. Owner steps after the deploy (3 minutes)
 
