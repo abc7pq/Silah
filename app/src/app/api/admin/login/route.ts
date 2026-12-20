@@ -37,7 +37,8 @@ export async function POST(req: Request) {
     const emailOk = a.length === e.length && timingSafeEqual(a, e);
     // the bcrypt compare always runs, whatever the e-mail, so timing reveals nothing
     const pwOk = await verifyPasswordOrDummy(String(b.password ?? "").slice(0, 200), cfg.passwordHash);
-    step = verifyTotp(cfg.totpSecret, String(b.code ?? ""), { afterStep: lastTotpStep() });
+    // Arabic-Indic / Persian digits from an Arabic keyboard count (verifyTotp normalises; review 2026-12-19B, L30)
+    step = verifyTotp(cfg.totpSecret, String(b.code ?? "").slice(0, 20), { afterStep: lastTotpStep() });
     ok = emailOk && pwOk && step !== null;
   } catch (err) {
     r.settle(false);

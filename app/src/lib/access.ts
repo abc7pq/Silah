@@ -48,7 +48,13 @@ export const isLocked = (m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUnt
 export const sendsStopped = (m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUntil"> & { suspendedAt?: Date | null }, now = Date.now()) =>
   !!m.suspendedAt || isLocked(m, now);
 
-/** Join page and card issuing of a locked account (customers who already hold a card keep it). */
+/** No new card from this account's join links: the account is locked, or the platform owner suspended it on /admin
+ *  (round 37, owner decision 6, review L34). Customers who already hold a card keep it and the returning-customer
+ *  path of /api/issue still answers them. */
+export const joinClosed = (m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUntil"> & { suspendedAt?: Date | null }, now = Date.now()) =>
+  !!m.suspendedAt || isLocked(m, now);
+
+/** Join page and card issuing of a locked or suspended account (customers who already hold a card keep it). */
 export const JOIN_LOCKED = "لا يمكن إصدار بطاقات جديدة من هذا النشاط حاليًا. إن كانت لديك بطاقة منه فهي ما زالت في محفظتك.";
 
 /** What a locked account gets: nothing (no features, no active cards / scanner logins / geo-push addresses). */

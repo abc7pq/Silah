@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { latinDigits } from "./digits";
 
 /**
  * TOTP (RFC 6238: HMAC-SHA1, 30-second steps, 6 digits), the codes Google Authenticator, Microsoft Authenticator,
@@ -67,10 +68,11 @@ export function totp(secret: string, now = Date.now(), digits = 6): string {
 /**
  * The time step `code` matches, or null. Accepts one step either side (a phone clock 30 s off still works).
  * `afterStep`: steps at or before it are refused, so a code that was already used cannot be replayed.
+ * Arabic-Indic / Persian digits (an Arabic keyboard) count as 0–9 (round 37, review 2026-12-19B L30).
  */
 export function verifyTotp(secret: string, code: string, opts: { now?: number; afterStep?: number; window?: number } = {}): number | null {
   const key = base32Decode(secret);
-  const c = String(code ?? "").replace(/\s/g, "");
+  const c = latinDigits(code).replace(/\s/g, "");
   if (!key || !key.length || !/^\d{6}$/.test(c)) return null;
   const cur = totpStep(opts.now);
   const w = opts.window ?? 1;

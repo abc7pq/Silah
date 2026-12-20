@@ -13,7 +13,7 @@ import { deviceSerials } from "@/components/customer/server";
 import { Analytics } from "@/components/customer/Analytics";
 import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
 import { OFFERS_INCLUDED_TEXT, OFFERS_NO_BOX_TEXT, cardInfoRows, deviceFromUA, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
-import { isLocked, JOIN_LOCKED } from "@/lib/access";
+import { joinClosed, JOIN_LOCKED } from "@/lib/access";
 import { DEFAULT_OG_IMAGE, usableLogo } from "@/lib/ogImage";
 
 const TEST_LIMIT = 10;
@@ -74,7 +74,8 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
 
   let blocked: string | null = null;
   if (paused) blocked = "هذه البطاقة متوقفة مؤقتًا من قِبل النشاط التجاري، ولا يمكن إصدار بطاقات جديدة حاليًا.";
-  else if (isLocked(card.merchant)) blocked = JOIN_LOCKED;
+  // locked account, or suspended on /admin (round 37, decision 6): same sentence, existing cards stay
+  else if (joinClosed(card.merchant)) blocked = JOIN_LOCKED;
   // a fixed expiry date that passed: the card would be born expired (review 2026-12-19B, M8)
   else if (fixedExpiryPassed(s)) blocked = `انتهت صلاحية هذه البطاقة، ولا يمكن إصدار بطاقات جديدة منها. تواصل مع ${brand}.`;
   else if (test && issued >= TEST_LIMIT)

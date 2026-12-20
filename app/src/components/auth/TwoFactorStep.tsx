@@ -3,19 +3,31 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { NETWORK_ERROR } from "./AuthForm";
 
-export type Challenge = { twoFactor: "totp" | "sms"; sms?: string; smsUsable?: boolean; phoneHint?: string };
+import { SMS_DOWN_TEXT, smsDown, type Challenge } from "@/lib/twoFactorText";
+
+export type { Challenge };
 
 /**
  * The second step of sign-in (round 19): an authenticator code, an SMS code or a backup code, and
  * «تذكّر هذا الجهاز 30 يومًا». `onRestart` goes back to the password step (challenge expired or too many tries).
+ * When no SMS can be sent at all, the step says so and opens the backup-code field (round 37, L26: `smsDown`).
  */
 export function TwoFactorStep({ challenge, onRestart }: { challenge: Challenge; onRestart: (msg: string) => void }) {
   const router = useRouter();
+  const down = smsDown(challenge);
   const [code, setCode] = useState("");
   const [remember, setRemember] = useState(true);
-  const [backup, setBackup] = useState(false);
+  const [backup, setBackup] = useState(down);
   const [err, setErr] = useState("");
-  const [note, setNote] = useState(challenge.twoFactor === "sms" && challenge.sms !== "sent" ? (challenge.sms === "limited" ? "أرسلنا عدة رموز مؤخرًا. انتظر قليلًا ثم اضغط «أرسل الرمز مرة أخرى»، أو استخدم رمزًا احتياطيًا." : "تعذّر إرسال الرسالة الآن. استخدم رمزًا احتياطيًا، أو اضغط «أرسل الرمز مرة أخرى» بعد قليل.") : "");
+  const [note, setNote] = useState(
+    challenge.twoFactor === "sms" && challenge.sms !== "sent"
+      ? down
+        ? SMS_DOWN_TEXT
+        : challenge.sms === "limited"
+          ? "أرسلنا عدة رموز مؤخرًا. انتظر قليلًا ثم اضغط «أرسل الرمز مرة أخرى»، أو استخدم رمزًا احتياطيًا."
+          : "تعذّر إرسال الرسالة الآن. استخدم رمزًا احتياطيًا، أو اضغط «أرسل الرمز مرة أخرى» بعد قليل."
+      : "",
+  );
   const [busy, setBusy] = useState(false);
   const sms = challenge.twoFactor === "sms";
 
@@ -86,10 +98,13 @@ export function TwoFactorStep({ challenge, onRestart }: { challenge: Challenge; 
       {err && <p role="alert" className="mt-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{err}</p>}
       <button disabled={busy} className="btn btn-am mt-5 w-full py-3 text-[15px]">{busy ? "لحظة…" : "تأكيد الدخول"}</button>
       <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[13px]">
-        {sms && !backup && <button type="button" onClick={resend} className="font-semibold text-navy underline">أرسل الرمز مرة أخرى</button>}
-        <button type="button" onClick={() => { setBackup((v) => !v); setCode(""); setErr(""); }} className="font-semibold text-navy underline">
-          {backup ? (sms ? "استخدم رمز الرسالة" : "استخدم تطبيق المصادقة") : "استخدم رمزًا احتياطيًا"}
-        </button>
+        {sms && !backup && !down && <button type="button" onClick={resend} className="font-semibold text-navy underline">أرسل الرمز مرة أخرى</button>}
+        {/* no way back to «رمز الرسالة» while no message can be sent */}
+        {!(down && backup) && (
+          <button type="button" onClick={() => { setBackup((v) => !v); setCode(""); setErr(""); }} className="font-semibold text-navy underline">
+            {backup ? (sms ? "استخدم رمز الرسالة" : "استخدم تطبيق المصادقة") : "استخدم رمزًا احتياطيًا"}
+          </button>
+        )}
       </div>
       <p className="mt-3 text-center text-xs leading-6 text-mut">فقدت جوالك ورموزك الاحتياطية؟ تواصل مع فريق صِلة لإعادة ضبط التحقق بخطوتين بعد التأكد من هويتك.</p>
     </form>

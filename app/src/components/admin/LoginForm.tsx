@@ -38,7 +38,8 @@ export function AdminLoginForm() {
       <label className="lb" htmlFor="ad-pw">كلمة المرور</label>
       <input id="ad-pw" name="password" type="password" autoComplete="current-password" dir="ltr" lang="en" required className="inp en" />
       <label className="lb" htmlFor="ad-code">رمز التحقق (6 أرقام من تطبيق المصادقة)</label>
-      <input id="ad-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} dir="ltr" required className="inp en tracking-[0.3em]" />
+      {/* no pattern: Arabic-Indic digits from an Arabic keyboard are accepted and normalised by the server (round 37, L30) */}
+      <input id="ad-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" required className="inp en tracking-[0.3em]" />
       {err && (
         <p role="alert" className="mt-3 text-[13px] text-bad">
           {err}

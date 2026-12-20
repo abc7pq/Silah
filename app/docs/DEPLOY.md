@@ -158,8 +158,14 @@ Scan the QR code with an authenticator app, save the password, then sign in at `
 open admin session. `--keep-totp <secret>` changes only the password. Every sign-in (and failed attempt) and every change
 is written to `AdminAudit` and shown on «سجل الإدارة».
 
-Suspending a merchant blocks their dashboard and scanner (owner and staff, sessions end at once); their customers'
-cards, wallet passes and join page keep working.
+Suspending a merchant blocks their dashboard and scanner (owner and staff, sessions end at once), stops every message to
+their customers (round 28) and closes their join links to new cards (round 37, decision 6: the join page and
+`/api/issue` answer with the same sentence as a locked account); their customers' existing cards and wallet passes keep
+working. «تعديل البيانات» on the merchant page stores the phone in international form, drops the confirmation of a
+changed phone or e-mail (confirm the e-mail again with «تأكيده يدويًا» after checking it) and refuses a phone change while
+the merchant's two-step sign-in is by SMS (use «إيقافه (إعادة ضبط)» first, after checking who is asking). The admin
+sign-out also ends a «فتح لوحة التاجر كأنك هو» session open in the same browser. «حذف الحساب» leaves an audit row with the
+merchant id, a masked e-mail and the counts only (round 37).
 
 **Subscriptions (round 13).** «الاشتراكات» lists the merchants' subscribe requests. Call back, take payment outside
 Silah, then press «دفع — فعّل الآن» or make a code (shown once, with a WhatsApp message to copy). The merchant page has

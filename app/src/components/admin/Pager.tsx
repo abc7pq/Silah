@@ -33,6 +33,9 @@ const NOTICES: Record<string, string> = {
   note: "تم حفظ الملاحظة.",
   pw: "تم تعيين كلمة المرور الجديدة وإنهاء جلسات صاحبها.",
   edited: "تم حفظ البيانات.",
+  edited_reset: "تم حفظ البيانات. ما تغيّر من البريد أو الجوال لم يعد مؤكَّدًا حتى يؤكده التاجر من جديد (أو تؤكد البريد يدويًا).",
+  bad_phone: "رقم الجوال غير صحيح، مثل 05X XXX XXXX، لم يتغير شيء.",
+  phone_2fa: "جوال هذا التاجر يستقبل رموز الدخول (التحقق بخطوتين برسالة نصية)، لم يتغير شيء. إن كان الطلب منه فعلًا، أوقف التحقق بخطوتين من «إيقافه (إعادة ضبط)» أولًا ثم غيّر الرقم.",
   staff_on: "تم تفعيل الموظف.",
   staff_off: "تم إيقاف الموظف وإنهاء جلساته.",
   signed_out: "تم إنهاء كل الجلسات (المالك والموظفين).",
@@ -55,7 +58,7 @@ const NOTICES: Record<string, string> = {
 export function Notice({ done }: { done: string }) {
   const text = NOTICES[done];
   if (!text) return null;
-  const bad = ["bad", "delete_confirm", "missing", "pw_short", "pw_weak", "pw_latin", "pw_space", "bad_email", "email_taken", "suspended_open", "no_end"].includes(done);
+  const bad = ["bad", "delete_confirm", "missing", "pw_short", "pw_weak", "pw_latin", "pw_space", "bad_email", "email_taken", "bad_phone", "phone_2fa", "suspended_open", "no_end"].includes(done);
   return (
     <p role="status" className={`mb-4 rounded-lg px-3 py-2 text-sm ${bad ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}>
       {text}

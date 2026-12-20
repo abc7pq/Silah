@@ -76,7 +76,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
       {m.suspendedAt && (
         <p className="mb-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
           موقوف منذ <bdi className="en">{dt(m.suspendedAt)}</bdi>{m.suspendReason ? ` · السبب: ${m.suspendReason}` : ""}
-          {" · رسائله للعملاء متوقفة، والمجدولة منها تُرسل بعد إعادة التفعيل"}
+          {" · رسائله للعملاء متوقفة (المجدولة منها تُرسل بعد إعادة التفعيل)، وروابط الانضمام لا تُصدر بطاقات جديدة؛ بطاقات عملائه الحالية تعمل"}
         </p>
       )}
 
@@ -128,10 +128,10 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         <h2 className="h2">تعديل البيانات</h2>
         <form action={updateMerchant} className="mt-1 grid gap-x-3 md:grid-cols-4">
           <input type="hidden" name="id" value={m.id} />
-          <div><label className="lb" htmlFor="ed-email">البريد (اسم الدخول)</label><input id="ed-email" name="email" type="email" dir="ltr" defaultValue={m.email} required className="inp en" /></div>
+          <div><label className="lb" htmlFor="ed-email">البريد (اسم الدخول)</label><input id="ed-email" name="email" type="email" dir="ltr" defaultValue={m.email} required className="inp en" aria-describedby="ed-email-h" /><p id="ed-email-h" className="mt-1 text-xs leading-5 text-mut">بحروف إنجليزية. تغييره يلغي تأكيده حتى يؤكده التاجر أو تؤكده يدويًا.</p></div>
           <div><label className="lb" htmlFor="ed-name">الاسم</label><input id="ed-name" name="name" defaultValue={m.name} className="inp" /></div>
           <div><label className="lb" htmlFor="ed-co">النشاط</label><input id="ed-co" name="companyName" defaultValue={m.companyName} className="inp" /></div>
-          <div><label className="lb" htmlFor="ed-ph">الجوال</label><input id="ed-ph" name="phone" dir="ltr" defaultValue={m.phone} className="inp en" /></div>
+          <div><label className="lb" htmlFor="ed-ph">الجوال</label><input id="ed-ph" name="phone" type="tel" inputMode="tel" dir="ltr" defaultValue={m.phone} placeholder="05X XXX XXXX" className="inp en" aria-describedby="ed-ph-h" /><p id="ed-ph-h" className="mt-1 text-xs leading-5 text-mut">يُحفظ بالصيغة الدولية (<bdi className="en" dir="ltr">+9665…</bdi>). تغييره يلغي تأكيده{m.twoFactor === "sms" ? "، ولا يُغيَّر ما دام التحقق بخطوتين برسالة نصية مفعّلًا" : ""}.</p></div>
           <div className="mt-3 md:col-span-4"><button className="btn">حفظ البيانات</button></div>
         </form>
       </section>
@@ -240,7 +240,7 @@ export default async function MerchantPage({ params, searchParams }: { params: P
         ) : (
           <details className="mt-2">
             <summary className="cursor-pointer text-sm text-bad">إيقاف هذا الحساب…</summary>
-            <p className="sub">يُمنع الدخول إلى لوحة التحكم والماسح، وتنتهي جلسات المالك والموظفين فورًا، وتتوقف رسائله للعملاء (التلقائية والمجدولة والعروض). بطاقات العملاء ومحافظهم تبقى تعمل.</p>
+            <p className="sub">يُمنع الدخول إلى لوحة التحكم والماسح، وتنتهي جلسات المالك والموظفين فورًا، وتتوقف رسائله للعملاء (التلقائية والمجدولة والعروض)، وتتوقف روابط الانضمام عن إصدار بطاقات جديدة. بطاقات العملاء الحالية ومحافظهم تبقى تعمل.</p>
             <form action={suspendMerchant} className="mt-2 flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={m.id} />
               <div className="min-w-60 flex-1">

@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createHash, timingSafeEqual } from "crypto";
 import { db } from "./db";
-import { encodeToken, MERCHANT_COOKIE, SCANNER_COOKIE, SCANNER_OUT_COOKIE, SIGNED_IN_HINT, signFor } from "./auth";
+import { encodeToken, IMPERSONATE_COOKIE, MERCHANT_COOKIE, SCANNER_COOKIE, SCANNER_OUT_COOKIE, SIGNED_IN_HINT, signFor } from "./auth";
 import { clientIp } from "./rateLimit";
 
 /**
@@ -68,8 +68,16 @@ export async function startAdminSession(c: AdminConfig) {
   });
 }
 
+/** Sign the admin out. A «فتح لوحة التاجر كأنك هو» session open in this browser ends with it (it was an admin session
+ *  in disguise and would otherwise outlive the admin sign-in by up to 2 hours; review 2026-12-19B, L31). Only when the
+ *  marker is genuine (signed, unexpired, and this browser still holds a valid admin session, checked before the admin
+ *  cookie goes): a merchant signed in on their own in this browser is left alone, and a real sign-in clears any stale
+ *  marker first (`loginMerchant`). */
 export async function endAdminSession() {
-  (await cookies()).delete(ADMIN_COOKIE);
+  const impersonating = !!(await impersonatedMerchantId());
+  const jar = await cookies();
+  jar.delete(ADMIN_COOKIE);
+  if (impersonating) await stopImpersonation();
 }
 
 /** The signed-in admin's e-mail, or null. */
@@ -107,8 +115,9 @@ export const rememberTotpStep = (s: number) => {
 
 /* ---------- open a merchant's dashboard as them ("impersonation") ---------- */
 
-/** Marks the dashboard session as opened from /admin: the dashboard shows a banner with a way back. */
-export const IMPERSONATE_COOKIE = "silah_admin_as";
+/** `IMPERSONATE_COOKIE` (lib/auth) marks the dashboard session as opened from /admin: the dashboard shows a banner with a
+ *  way back, and a real sign-in or the admin sign-out removes it. */
+export { IMPERSONATE_COOKIE };
 export const IMPERSONATE_MS = 2 * 60 * 60e3;
 
 /** Signs this browser into the merchant's dashboard for 2 hours (its own cookie, not a password login). */

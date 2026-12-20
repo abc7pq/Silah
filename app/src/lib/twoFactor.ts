@@ -5,6 +5,7 @@ import { db } from "./db";
 import { COOKIE_SECURE, purposeKey, signFor } from "./auth";
 import { seal, unseal, spendBackupCode, looksLikeBackupCode } from "./twoFactorCore";
 import { verifyTotp } from "./totp";
+import { latinDigits } from "./digits";
 import { checkSmsCode, isSaudiMobile, sendSmsCode, smsConfigured, type SmsSend } from "./sms";
 import { hit } from "./rateLimit";
 
@@ -113,7 +114,7 @@ export async function checkSecondFactor(m: TwoFactorOwner, code: string): Promis
     const u = await db.merchant.updateMany({ where: { id: m.id, backupCodes: m.backupCodes }, data: { backupCodes: rest } });
     return u.count === 1 ? "backup" : null;
   }
-  const digits = c.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\s/g, "");
+  const digits = latinDigits(c).replace(/\s/g, "");
   if (m.twoFactor === "totp") {
     const secret = openTotpSecret(m.totpSecret);
     if (!secret) return null;

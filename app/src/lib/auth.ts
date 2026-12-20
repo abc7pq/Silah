@@ -25,6 +25,8 @@ export const SCANNER_OUT_COOKIE = "silah_scanner_out";
 /** Readable by scripts and carries nothing but "1": lets the static landing page show «لوحة التحكم» to a signed-in
  *  owner (QA 2026-12-08). Never trusted for access; the session cookie decides. */
 export const SIGNED_IN_HINT = "silah_in";
+/** Marks a dashboard session opened from /admin («فتح لوحة التاجر كأنك هو»); written and read in lib/admin.ts. */
+export const IMPERSONATE_COOKIE = "silah_admin_as";
 const MAX_AGE = 60 * 60 * 24 * 30;
 
 /** `v` = the account's sessionVersion when the token was issued (Merchant for "m" and for an owner "s", Manager for a
@@ -108,6 +110,9 @@ export async function loginMerchant(merchantId: string, sessionVersion?: number)
   // a scanner session of ANOTHER merchant (or an invalid one) on this browser must not hijack the new owner's scanner
   const sp = decodeToken(jar.get(SCANNER_COOKIE)?.value);
   if (jar.get(SCANNER_COOKIE) && (!sp || sp.k !== "s" || sp.mid !== merchantId)) jar.delete(SCANNER_COOKIE);
+  // a real sign-in ends any «opened from /admin» marker left in this browser, so the admin sign-out never mistakes this
+  // session for an impersonation (round 37, L31)
+  jar.delete(IMPERSONATE_COOKIE);
   const v = sessionVersion ?? (await merchantVersion(merchantId));
   await setCookie(MERCHANT_COOKIE, { k: "m", id: merchantId, mid: merchantId, exp: Date.now() + MAX_AGE * 1000, v });
   jar.delete(SCANNER_OUT_COOKIE);

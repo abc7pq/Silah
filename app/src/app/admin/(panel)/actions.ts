@@ -6,7 +6,9 @@
  */
 import { revalidatePath } from "next/cache";
 import { passwordProblem } from "@/lib/passwordPolicy";
-import { PASSWORD_LATIN_MSG, PASSWORD_SPACE_MSG, emailProblem } from "@/lib/latin";
+import { PASSWORD_LATIN_MSG, PASSWORD_SPACE_MSG } from "@/lib/latin";
+import { editAuditDetail, planMerchantEdit } from "@/lib/adminEdit";
+import { maskEmail } from "@/lib/phone";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from "@/lib/admin";
@@ -21,7 +23,7 @@ const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim
 const DAY = 864e5;
 
 async function merchantOr404(id: string) {
-  const m = await db.merchant.findUnique({ where: { id }, select: { id: true, plan: true, trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true, email: true } });
+  const m = await db.merchant.findUnique({ where: { id }, select: { id: true, plan: true, trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true, email: true, phone: true, twoFactor: true } });
   if (!m) redirect("/admin/merchants?done=missing");
   return m;
 }
@@ -66,18 +68,22 @@ export async function activateMerchant(fd: FormData) {
  * Delete a merchant and everything it owns (round 20: the merchant's «اطلب حذف حسابي», confirmed by phone). The owner
  * types the merchant's e-mail to confirm. Wallet passes are voided first (Apple keeps a void pass, Google objects are
  * expired), like deleting a card; then the row goes and the database cascades to cards, customers, transactions, staff.
+ * The audit row keeps the id, a masked e-mail and the counts, never the address itself: the site promises «يُحذف الحساب
+ * وكل بياناته نهائيًا» (review 2026-12-19B, L35; owner decision 8).
  */
 export async function deleteMerchant(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
   const m = await merchantOr404(id);
   if (str(fd, "confirm").toLowerCase() !== m.email.toLowerCase()) back(id, "delete_confirm");
-  const cards = await db.card.findMany({ where: { merchantId: id }, select: { id: true } });
+  const [cards, customers] = await Promise.all([db.card.findMany({ where: { merchantId: id }, select: { id: true } }), db.customer.count({ where: { merchantId: id } })]);
   let voided = 0;
   // googleJobs: false → the Google objects are voided now, by id (the merchant's scheduled jobs are cascaded away; round 35, M19)
   for (const c of cards) voided += await voidWalletPasses({ cardId: c.id }, 8000, { googleJobs: false }).catch(() => 0);
   await db.merchant.delete({ where: { id } });
-  await adminAudit("delete", id, `${m.email} · ${cards.length} cards · ${voided} wallet passes voided`);
+  // earlier rows about this account named its staff («staff <name>»): the names go with the account, the rows stay
+  await db.adminAudit.updateMany({ where: { target: id, action: { in: ["staff", "password"] } }, data: { detail: "" } }).catch(() => {});
+  await adminAudit("delete", id, `${maskEmail(m.email)} · ${cards.length} cards · ${customers} customers · ${voided} wallet passes voided`);
   revalidatePath("/admin", "layout");
   redirect("/admin/merchants?done=deleted");
 }
@@ -169,8 +175,9 @@ export async function endTrial(fd: FormData) {
 }
 
 /**
- * Suspend: the dashboard and scanner refuse the account and every signed-in session (owner and staff) ends now.
- * Customer cards, wallet passes and the join page keep working, so the merchant's customers are not affected.
+ * Suspend: the dashboard and scanner refuse the account and every signed-in session (owner and staff) ends now; no
+ * message goes to its customers (round 28) and its join links issue no new card (round 37, decision 6: `joinClosed`).
+ * Customer cards and wallet passes keep working, so the merchant's existing customers are not affected.
  */
 export async function suspendMerchant(fd: FormData) {
   await requireAdmin();
@@ -275,18 +282,21 @@ export async function setMerchantPassword(fd: FormData) {
   back(id, "pw");
 }
 
-/** Edit the owner's contact details. The e-mail must stay unique (it is the sign-in name). */
+/**
+ * Edit the owner's contact details. The e-mail must stay unique (it is the sign-in name). The rules (phone stored in
+ * international form, a changed phone or e-mail loses its confirmation, no phone change while SMS two-step sign-in is
+ * on) are `planMerchantEdit` (lib/adminEdit; round 37, review 2026-12-19B M15 + L28).
+ */
 export async function updateMerchant(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
-  const email = str(fd, "email").toLowerCase();
-  const data = { email, name: str(fd, "name", 120), companyName: str(fd, "companyName", 120), phone: str(fd, "phone", 30) };
   const m = await merchantOr404(id);
-  if (email !== m.email && emailProblem(email)) back(id, "bad_email");
-  if (email !== m.email && (await db.merchant.findUnique({ where: { email }, select: { id: true } }))) back(id, "email_taken");
-  await db.merchant.update({ where: { id }, data });
-  await adminAudit("edit", id, email !== m.email ? `e-mail changed` : "details");
-  back(id, "edited");
+  const plan = planMerchantEdit(m, { email: str(fd, "email"), name: str(fd, "name", 120), companyName: str(fd, "companyName", 120), phone: str(fd, "phone", 30) });
+  if (!plan.ok) return back(id, plan.code);
+  if (plan.emailChanged && (await db.merchant.findUnique({ where: { email: plan.data.email }, select: { id: true } }))) back(id, "email_taken");
+  await db.merchant.update({ where: { id }, data: plan.data });
+  await adminAudit("edit", id, editAuditDetail(plan));
+  back(id, plan.emailChanged || plan.phoneChanged ? "edited_reset" : "edited");
 }
 
 async function managerOf(fd: FormData) {

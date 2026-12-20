@@ -22,7 +22,7 @@ async function optedOut(customerId: string) {
 }
 import { hasFeature } from "@/lib/limits";
 import { jsonBody } from "@/lib/http";
-import { isLocked, JOIN_LOCKED } from "@/lib/access";
+import { joinClosed, JOIN_LOCKED } from "@/lib/access";
 
 const TEST_LIMIT = 10;
 const PHOTO_MAX = 400_000; // data URL chars (client resizes to ~256px)
@@ -97,6 +97,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   // (log-only until a provider exists) and, since round 16, the page no longer claims it was sent: it points to the
   // customer's own phone or the cashier's search instead.
   let customer = await db.customer.findUnique({ where: { merchantId_phone: { merchantId: card.merchantId, phone } } });
+  // the account is locked, or suspended on /admin (round 37, decision 6): a holder on their own device still gets their
+  // card back below, but nothing else is issued, queued (no card-link SMS row) or explained in another way than JOIN_LOCKED
+  const acct = await db.merchant.findUnique({ where: { id: card.merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } });
+  const closed = !acct || joinClosed(acct);
   // this device holds one of the customer's cards (issued or opened here, device cookie) → it is the customer.
   // Otherwise typing a phone number must not open or change the profile behind it, on this card or on another card
   // of the same merchant (name, e-mail, birthday, custom fields, marketing consent): the link goes to the phone by SMS.
@@ -163,8 +167,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         syncWallets(existing.id, { reason: "restored" });
       }
       if (sameDevice) return NextResponse.json({ id: existing.id, serial: existing.code, existing: true, sameDevice: true, restored, pushOptIn: existing.pushOptIn });
+      if (closed) return err(JOIN_LOCKED, 403);
       return smsAnswer(existing.code, true);
     }
+    if (!sameDevice && closed) return err(JOIN_LOCKED, 403);
     // a customer the merchant added or imported without any card, on a device that holds none: a card issued here would
     // show their stored profile to whoever typed the number, and the SMS link is log-only, so nothing is issued and
     // nothing is created; the cashier issues it from the customer's profile (review 2026-12-19B, M1, owner's choice)
@@ -184,10 +190,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   }
 
   // ---- limits ----
-  // the business's trial / subscription is over (lib/access.ts): customers keep the cards they have (the returning-
-  // customer path above still answers), but no new card is issued until the account is activated again
-  const acct = await db.merchant.findUnique({ where: { id: card.merchantId }, select: { trial: true, trialEndsAt: true, paidUntil: true } });
-  if (!acct || isLocked(acct)) return err(JOIN_LOCKED, 403);
+  // the business's trial / subscription is over, or the platform owner suspended it (lib/access.ts `joinClosed`; round 37,
+  // decision 6): customers keep the cards they have (the returning-customer path above still answers), but no new card
+  // is issued until the account is activated again
+  if (closed) return err(JOIN_LOCKED, 403);
   // a fixed expiry date that passed: nothing new is issued (review 2026-12-19B, M8). A pending membership (expiresAt = now
   // by design, «بانتظار التفعيل») is not this case and still issues
   if (fixedExpiryPassed(cfg.settings)) return err("انتهت صلاحية هذه البطاقة، ولا يمكن إصدار بطاقات جديدة منها. تواصل مع النشاط التجاري.", 403);
