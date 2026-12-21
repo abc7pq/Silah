@@ -94,6 +94,9 @@ export async function savePreset(input: { cardId: string; key: string; enabled: 
   const config: RuleConfig = { unit: def.unit, amount, direction: def.direction, ...(def.segment ? { segment: def.segment } : {}) };
   const rows = await db.autoPushRule.findMany({ where: { merchantId: m.id, kind: "preset", cardId: card.id, trigger: def.trigger } });
   const existing = rows.find((r) => presetKey(r.trigger, parseConfig(r.config).segment) === def.key);
+  // the moment the rule was switched on: kept while it stays on, renewed when it is switched on again, so enabling a
+  // rule never back-fills the events of the last two days (round 40, AUT-3)
+  if (input.enabled) config.enabledAt = existing?.enabled && parseConfig(existing.config).enabledAt ? parseConfig(existing.config).enabledAt : new Date().toISOString();
   const data = { name: def.title, delay: describeDelay(config), config: JSON.stringify(config), message: message || def.message, enabled: !!input.enabled };
   if (existing) await db.autoPushRule.update({ where: { id: existing.id }, data });
   else await db.autoPushRule.create({ data: { ...data, merchantId: m.id, cardId: card.id, kind: "preset", trigger: def.trigger } });
@@ -142,6 +145,13 @@ export async function saveCustomRule(input: {
   const cards = await db.card.findMany({ where: { merchantId: m.id, id: { in: ids } }, select: { id: true } });
   if (cards.length === 0) return fail("اختر بطاقة واحدة على الأقل.");
   config.cardIds = cards.map((c) => c.id);
+  if (input.id) {
+    // an edit keeps the moment the rule was switched on (round 40, AUT-3); a rule saved before has none and stays so
+    const cur = await db.autoPushRule.findFirst({ where: { id: input.id, merchantId: m.id, kind: "custom" }, select: { config: true, enabled: true } });
+    if (!cur) return fail("القاعدة غير موجودة.");
+    const prevAt = parseConfig(cur.config).enabledAt;
+    if (cur.enabled && prevAt) config.enabledAt = prevAt;
+  } else config.enabledAt = new Date().toISOString();
   const data = { name, trigger: t.id, message, delay: describeDelay(config), config: JSON.stringify(config), cardId: cards.length === 1 ? cards[0].id : null };
   if (input.id) {
     const r = await db.autoPushRule.updateMany({ where: { id: input.id, merchantId: m.id, kind: "custom" }, data });
@@ -158,7 +168,10 @@ export async function toggleRule(id: string): Promise<ActionResult> {
   // plan gate: switching a rule ON needs its feature; switching it off is always allowed
   const locked = r.enabled ? null : requireFeature(m, r.kind === "custom" ? "custom_push" : "auto_push");
   if (locked) return fail(locked);
-  await db.autoPushRule.update({ where: { id }, data: { enabled: !r.enabled } });
+  // switching on records the moment (round 40, AUT-3): events due before it are never sent
+  const cfg = parseConfig(r.config);
+  if (!r.enabled) cfg.enabledAt = new Date().toISOString();
+  await db.autoPushRule.update({ where: { id }, data: { enabled: !r.enabled, config: JSON.stringify(cfg) } });
   revalidatePath(P + "/custom-push");
   return ok(r.enabled ? "تم إيقاف القاعدة." : "تم تفعيل القاعدة.");
 }

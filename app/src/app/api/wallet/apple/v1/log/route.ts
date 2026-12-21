@@ -21,7 +21,9 @@ export async function POST(req: Request) {
   const logs = Array.isArray(b.logs) ? b.logs.map(String).slice(0, 20) : [];
   for (const l of logs) {
     const msg = l.slice(0, 500);
-    console.warn("[wallet:apple:log]", msg);
+    // the serial is the card's bearer key: the journal gets its last three digits only (review 2026-12-21, OPS-9); the
+    // full message is kept per card in WalletSyncLog below
+    console.warn("[wallet:apple:log]", msg.replace(/\d{6}-?\d{3}-?\d{3}/g, (s) => `…${s.slice(-3)}`));
     const m = /serial number[\s:]+([0-9]{6}-?[0-9]{3}-?[0-9]{3})/i.exec(msg);
     if (!m) continue;
     const cc = await db.customerCard.findUnique({ where: { code: normalizeSerial(m[1]) }, select: { id: true } });

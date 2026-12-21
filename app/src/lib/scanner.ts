@@ -9,7 +9,7 @@ import { cardTypeInfo } from "@/config/cardTypes";
 import { arCount } from "@/components/dashboard/plural";
 import { hasFeature } from "./limits";
 import { ALL_PERMISSIONS, effectivePermissions, type PermissionKey } from "./permissions";
-import { guardSerial } from "./serialGuard";
+import { guardRef } from "./serialGuard";
 import type { ScannerUser } from "./auth";
 
 /* ---------- per-manager permissions (Business «صلاحيات مخصصة لكل موظف») ---------- */
@@ -148,6 +148,9 @@ export function blockFor(cc: Row, cfg: CardConfig, now = new Date()): Block | nu
       ? { code: "expired", pending: true, title: "العضوية بانتظار التفعيل", hint: "انضم العميل من الرابط العام، والعضوية لا تبدأ إلا بتفعيل الموظف. فعّلها من تبويب «صرف» (تجديد) بعد استلام الاشتراك.", allow: ["redeem"] }
       : cfg.type === "membership"
       ? { code: "expired", title: `انتهت العضوية في ${fmtDate(cc.expiresAt)}`, hint: "جدّد العضوية من تبويب «صرف» لتفعيلها من جديد.", allow: ["redeem"] }
+      // a prepaid pack is renewed like a membership (round 40, MDE-2; review R40-C2: the block refused it before applyScan)
+      : cfg.type === "multipass"
+      ? { code: "expired", title: `انتهت صلاحية الباقة في ${fmtDate(cc.expiresAt)}`, hint: "جدّد الباقة من تبويب «صرف» لتعمل من جديد.", allow: ["redeem"] }
       // no extend action exists yet (plan 2026-12 review 2, M18 is after launch): the hint promises nothing
       : { code: "expired", title: `انتهت صلاحية البطاقة في ${fmtDate(cc.expiresAt)}`, hint: "انتهت صلاحية هذه البطاقة ولا تقبل عمليات جديدة. رصيدها يظهر في ملف العميل في لوحة التحكم.", allow: [] };
   if (cfg.type === "coupon" && cc.used)
@@ -331,7 +334,7 @@ export async function codeProblem(merchantId: string, raw: string, scanned: bool
       title: "هذا الرمز ليس بطاقة ولاء",
       hint: `قد يكون رمز دفع أو رابطًا آخر. اطلب من العميل فتح بطاقة الولاء من المحفظة (Apple أو Google) ثم امسحها${opts.codeOnly ? "" : "، أو ابحث بجواله"}.`,
     };
-  return { reason: "unknown", title: "لا توجد نتائج", hint: opts.codeOnly ? "جرّب الرقم التسلسلي كاملا (12 رقمًا) أو امسح رمز البطاقة." : "جرّب الرقم التسلسلي كاملا أو رقم الجوال أو الاسم." };
+  return { reason: "unknown", title: "لا توجد نتائج", hint: opts.codeOnly ? "جرّب رقم البطاقة كاملا (12 حرفًا ورقمًا تحت الباركود) أو امسح الباركود." : "جرّب رقم البطاقة كاملا أو رقم الجوال أو الاسم." };
 }
 
 /** life: stamp-life info from loadStampLife() — when given, only still-valid stamps count.
@@ -494,12 +497,15 @@ export async function writeCardGuarded(
   data: Prisma.CustomerCardUpdateManyMutationInput,
   rows: Prisma.TransactionUncheckedCreateInput[],
   more?: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  /** extra conditions the write must still see, e.g. the card status the step was computed for (review 2026-12-21,
+   * DI-5: a status change between the read and the write used to land a stamp as test on a just-activated card) */
+  where: Prisma.CustomerCardWhereInput = {},
 ): Promise<boolean> {
   try {
     await withWriteSlot(() =>
       db.$transaction(
         async (tx) => {
-          const r = await tx.customerCard.updateMany({ where: { id: cc.id, version: cc.version }, data: { ...data, version: { increment: 1 } } });
+          const r = await tx.customerCard.updateMany({ where: { ...where, id: cc.id, version: cc.version }, data: { ...data, version: { increment: 1 } } });
           if (r.count !== 1) throw new VersionConflict();
           for (const row of rows) await tx.transaction.create({ data: row });
           if (more) await more(tx);
@@ -520,7 +526,11 @@ export async function writeCardGuarded(
 }
 
 const TX_OPTS = { maxWait: 5_000, timeout: 10_000 } as const;
-const isPoolTimeout = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && (e.code === "P2024" || e.code === "P2028");
+// P2024 / P2028 from Prisma, or pg-pool's own waiter timeout, which the pg driver adapter passes through as a plain
+// Error since Prisma 7 (review 2026-12-21, OPS-6): both mean «the pool is busy, try again», never a failed write
+const isPoolTimeout = (e: unknown) =>
+  (e instanceof Prisma.PrismaClientKnownRequestError && (e.code === "P2024" || e.code === "P2028")) ||
+  (e instanceof Error && /timeout exceeded when trying to connect/i.test(e.message));
 
 /**
  * Run `step` (read the card, compute, writeCardGuarded) until it does not answer CONFLICT; CardBusyError after
@@ -590,9 +600,9 @@ export async function findReferrer(cardId: string, ref: unknown) {
   const rc = cleanRefCode(raw);
   const serial = !rc && /^[\d\s-]+$/.test(raw) && raw.replace(/\D/g, "").length === 12 ? normalizeSerial(raw) : null;
   if (!rc && !serial) return null;
-  // a public lookup that answers with a first name: wrong guesses count against the address like any serial lookup
-  // (review 2026-12-19, L12)
-  return guardSerial(() =>
+  // a public lookup that answers with a first name: wrong guesses count against the address (review 2026-12-19, L12),
+  // on the ref counter, so a dead referral link never blocks the address's card pages (review 2026-12-21, DI-4)
+  return guardRef(() =>
     db.customerCard.findFirst({
       where: { ...(rc ? { refCode: rc } : { code: serial! }), cardId, status: "active" },
       include: { card: true, customer: { select: { name: true } } },

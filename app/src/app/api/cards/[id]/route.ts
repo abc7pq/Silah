@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentMerchant } from "@/lib/auth";
 import { CardInputError, serializeConfig } from "@/lib/cardApi";
-import { configFromRow } from "@/lib/cardModel";
+import { configFromRow, endOfRiyadhDay } from "@/lib/cardModel";
 import { arCount } from "@/components/dashboard/plural";
 import { jsonBody } from "@/lib/http";
 import { gateCardConfig } from "@/lib/limits";
@@ -53,9 +53,33 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
         { status: 409 },
       );
   }
+  // fewer visits in a prepaid pack than holders have already used: paid visits would vanish and the scanner would refuse
+  // «انتهت زيارات الباقة»; refused like the stamp decrease, increases stay allowed (review 2026-12-21, MDE-4)
+  if (cfg.type === "multipass" && o.card.type === "multipass") {
+    const nextVisits = configFromRow({ ...o.card, ...cfg }).settings.visitsTotal;
+    if (nextVisits > 0 && nextVisits < configFromRow(o.card).settings.visitsTotal) {
+      const n = await db.customerCard.count({ where: { cardId: o.card.id, visits: { gte: nextVisits } } });
+      if (n > 0)
+        return NextResponse.json(
+          { error: `لا يمكن تقليل زيارات الباقة إلى ${nextVisits}: ${arCount(n, ["عميل واحد استخدم", "عميلان استخدما", "عملاء استخدموا", "عميلا استخدموا"])} هذا العدد أو أكثر من زيارات الباقة المدفوعة. زد العدد أو أنشئ بطاقة جديدة.`, code: "visits_total_locked" },
+          { status: 409 },
+        );
+    }
+  }
   // plan gates: on plans without custom_fields / referral the saved field names / referral settings are kept as they were
   const { data, dropped } = gateCardConfig(o.m, cfg, o.card);
   const card = await db.card.update({ where: { id: o.card.id }, data });
+  // a changed fixed expiry date reaches the holders who carry the OLD date: extending a coupon or campaign used to
+  // change nothing for existing cards, the scanner kept refusing them on the old date (review 2026-12-21, MDE-3).
+  // Switched to «غير محدودة» → those holders lose the date; switched to «مدة» → they keep theirs (issue-based)
+  {
+    const oldX = configFromRow(o.card).settings.expiry;
+    const newX = configFromRow(card).settings.expiry;
+    if (oldX.mode === "date" && oldX.date && (newX.mode !== "date" || newX.date !== oldX.date) && newX.mode !== "days") {
+      const nextAt = newX.mode === "date" && newX.date ? endOfRiyadhDay(newX.date) : null;
+      await db.customerCard.updateMany({ where: { cardId: card.id, expiresAt: endOfRiyadhDay(oldX.date) }, data: { expiresAt: nextAt, version: { increment: 1 } } });
+    }
+  }
   // passes already in Apple / Google Wallet follow the new design, fields and texts (background, a few at a time)
   const prev = o.card as unknown as Record<string, unknown>;
   const now = card as unknown as Record<string, unknown>;

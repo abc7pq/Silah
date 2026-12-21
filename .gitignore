@@ -42,3 +42,4 @@ desktop.ini
 
 # third-party reference screenshots (layout study only): kept out of the public repository
 docs/reference/screens/
+/.node_modules.new/

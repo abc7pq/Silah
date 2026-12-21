@@ -14,7 +14,7 @@ import { devProbe } from "@/lib/devProbe";
 import { fixTanween } from "@/lib/cardModel";
 import { SKIPPED_HINT } from "@/lib/sendGuard";
 
-export default async function Push({ searchParams }: { searchParams: Promise<{ rules?: string; text?: string }> }) {
+export default async function Push({ searchParams }: { searchParams: Promise<{ rules?: string; text?: string; card?: string }> }) {
   const m = await requireMerchant();
   await devProbe("messages");
   const sp = await searchParams; // ?rules=[…]&text=… prefill the segment and the draft (dashboard «ملخص الأسبوع» actions)
@@ -26,7 +26,8 @@ export default async function Push({ searchParams }: { searchParams: Promise<{ r
   const extra = builderExtra(cards);
   const rfmLabels = Object.fromEntries((extra.rfm ?? []).map((o) => [o.value, o.label]));
   const cardName = Object.fromEntries(cards.map((c) => [c.id, c.name]));
-  const defaultCardId = cards.find((c) => c.status === "active")?.id ?? cards[0]?.id ?? "";
+  // ?card= preselects the card (the weekly «close to a reward» link: its audience is counted on that card, round 40)
+  const defaultCardId = cards.find((c) => c.id === sp.card)?.id ?? cards.find((c) => c.status === "active")?.id ?? cards[0]?.id ?? "";
   return (
     <WithPreview>
       <PageHead title="إرسال إشعار" badge="بلا تكلفة رسائل" sub="تظهر الرسالة على شاشة قفل جوال العميل وعلى ظهر بطاقته في المحفظة." />

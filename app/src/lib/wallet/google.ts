@@ -55,7 +55,8 @@ export function loyaltyObject(row: PassRow, c: PassContent, cfg: GoogleConfig, o
     id: objectIdFor(cfg, row.id),
     classId: classIdFor(cfg, row.card.id),
     state: c.removed ? "INACTIVE" : c.voided ? "EXPIRED" : "ACTIVE",
-    accountId: c.serial,
+    // «Member ID» on the pass = the scan code under the barcode, never the serial (the bearer key; review 2026-12-21, PH-2)
+    accountId: c.barcode.altText || c.serial,
     accountName: c.holder.slice(0, 60),
     // Front: the builder's two fields as the two point rows, the strip (live stamps) as the hero image; the header value
     // and holder/validity go to the details text modules.
@@ -66,7 +67,10 @@ export function loyaltyObject(row: PassRow, c: PassContent, cfg: GoogleConfig, o
   };
   if (c.fields[1]) obj.secondaryLoyaltyPoints = { label: c.fields[1].label.slice(0, 30), balance: { string: c.fields[1].value.slice(0, 30) } };
   if (c.barcode.format !== "none") obj.barcode = { type: c.barcode.format === "pdf417" ? "PDF_417" : c.barcode.format === "code128" ? "CODE_128" : "QR_CODE", value: c.barcode.message, alternateText: c.barcode.altText };
-  if (c.expiresAt) obj.validTimeInterval = { end: { date: c.expiresAt.toISOString() } };
+  // Always sent: a PATCH leaves an omitted field unchanged, and an empty object does not clear it either, so an
+  // object that once had an end date (a membership later renewed to «بلا انتهاء», a card switched to no expiry) kept
+  // showing it. `null` clears it (verified on a live object on 2026-12-21, R35-4 / W2).
+  obj.validTimeInterval = c.expiresAt ? { end: { date: c.expiresAt.toISOString() } } : null;
   // No `messages` here: a PATCH replaces the whole array, which wiped every message added with addMessage() and then
   // showed the latest one twice (once from the PATCH, once from addMessage). Messages reach the object only through
   // addMessage() (walletSync with `message`), where Google keeps the history itself.

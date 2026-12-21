@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { currentScanner } from "@/lib/auth";
 import { KIOSK_CARD_TYPES } from "@/config/cardTypes";
 import { clampQueuedAt } from "@/lib/kiosk";
-import { applyScan, configFromRow, fmtNum, isVisitStep, type CardConfig, type CardState, type ScanInput } from "@/lib/cardModel";
+import { applyScan, configFromRow, fmtNum, isVisitStep, SPEND_AMOUNT_TEXT, type CardConfig, type CardState, type ScanInput } from "@/lib/cardModel";
 import {
   balanceOf,
   blockFor,
@@ -176,6 +176,9 @@ export async function POST(req: Request) {
         return { done: NextResponse.json({ ok: false, denied: "kiosk", error: KIOSK_UNSUPPORTED }, { status: 403 }) };
       if (action === "add" && req2.commentRequired && !comment) return { done: fail("التعليق مطلوب لهذه البطاقة", "comment") };
       if (action === "add" && req2.purchaseRequired && purchase <= 0) return { done: fail("أدخل مبلغ الشراء (مطلوب لهذه البطاقة)", "purchase") };
+      // a spend from a balance (cashback, gift) needs its amount; the card screen asks for it, the server checks it too
+      // (review 2026-12-21, MDE-5: a body without it used to deduct 1 SAR)
+      if (action === "redeem" && (cfg.type === "cashback" || cfg.type === "gift") && purchase <= 0) return { done: fail(SPEND_AMOUNT_TEXT, "purchase") };
       // "one visit a day" uses the business day in Riyadh (not the server's local midnight) and limits the step that IS
       // the visit: an add, or the spend on a gift card (a top-up is not a visit; review 2026-12-21, SCN-1)
       if (isVisitStep(cfg.type, action) && cfg.settings.oncePerDay && sameRiyadhDay(cc.lastVisitAt, new Date()))
@@ -237,7 +240,7 @@ export async function POST(req: Request) {
         if (step.countsAsVisit) input.lastVisitAt = new Date();
       }
       // the purchase belongs to the whole operation, not to each repeated step
-      if (times > 1 && action === "add" && "totalSpend" in update) update.totalSpend = cc.totalSpend + purchase;
+      if (times > 1 && action === "add" && "totalSpend" in update) update.totalSpend = Math.round((cc.totalSpend + purchase) * 100) / 100;
       if (times > 1 && action === "redeem") message = `تم استبدال ${arCount(times, ["مكافأة واحدة", "مكافأتين", "مكافآت", "مكافأة"])}: ${cfg.settings.rewardName}`;
       else if (times > 1 && earnedRewardsMsg(cc.rewardsAvailable, st.rewardsAvailable as number)) message = `${addedVisits(times, amount)} — ${cfg.info.msgReward}`;
       else if (times > 1) message = addedVisits(times, amount);
@@ -279,7 +282,7 @@ export async function POST(req: Request) {
           requestId,
           ...(at ? { createdAt: at } : {}),
         },
-      ]);
+      ], undefined, { card: { status: cc.card.status } });
       if (!ok) return CONFLICT;
       return { cc, cfg, kind, amount, message, earnedReward: !!earnedReward, firstVisit, now, txId, at };
     }, String(b.id ?? ""));

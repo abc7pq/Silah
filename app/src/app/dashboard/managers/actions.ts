@@ -11,6 +11,7 @@ import { ALL_PERMISSIONS, serializePermissions, type PermissionKey } from "@/lib
 import { origin } from "@/lib/origin";
 import { storedPhone } from "@/lib/phone";
 import { emailConfigured, sendStaffInviteEmail } from "@/lib/email";
+import { hit } from "@/lib/rateLimit";
 
 export type ManagerInput = {
   id?: string;
@@ -95,7 +96,10 @@ export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   const invite = isNew
     ? `مرحبًا ${name}، أضافك ${m.companyName || "صاحب النشاط"} موظفًا في ماسح صِلة.\nافتح: ${await origin()}/scanner\nالبريد: ${email}\nكلمة المرور: يعطيك إياها صاحب النشاط.`
     : undefined;
-  const emailed = isNew && emailConfigured() ? (await sendStaffInviteEmail({ merchantId: m.id, business: m.companyName, name, email })) === "sent" : false;
+  // the invite e-mail goes out only from an account whose own e-mail is confirmed, at most 10 a day per account: an
+  // unconfirmed trial account could otherwise relay merchant-written text to any address (review 2026-12-21, SEC2-3)
+  const mayEmail = isNew && emailConfigured() && !!m.emailVerifiedAt && hit(`staff-invite:${m.id}`, 10, 24 * 36e5).ok;
+  const emailed = mayEmail ? (await sendStaffInviteEmail({ merchantId: m.id, business: m.companyName, name, email })) === "sent" : false;
   revalidatePath("/dashboard/managers");
   return { ok: true, id, invite, phone: stored, emailed };
 }

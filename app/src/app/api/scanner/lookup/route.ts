@@ -11,7 +11,7 @@ import { hit, tooMany } from "@/lib/rateLimit";
 
 // shown verbatim on the kiosk screen: the customer's words (the card calls the text under the barcode «رقم البطاقة»)
 const KIOSK_CODE_ONLY = "في الكشك لا يمكن البحث بالجوال أو الاسم. امسح الباركود أو اكتب رقم البطاقة الذي تحته كاملا.";
-const PHONE_NEEDS_PERMISSION = "البحث بالجوال يحتاج صلاحية «رؤية بيانات العملاء». امسح رمز البطاقة أو اطلب الرقم التسلسلي.";
+const PHONE_NEEDS_PERMISSION = "البحث بالجوال يحتاج صلاحية «رؤية بيانات العملاء». امسح الباركود أو اطلب رقم البطاقة المكتوب تحته.";
 
 /** Typed digits that look like a phone number rather than (part of) a serial: 9–12 digits, a Saudi mobile form. */
 function looksLikePhone(text: string) {
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     if (kiosk && scan !== true && typed.length >= 2 && (!isCodeLike || looksLikePhone(typed)))
       return NextResponse.json({ cards: [], denied: "kiosk", error: KIOSK_CODE_ONLY });
     if (codeOnly && scan !== true && typed.length >= 2 && !isCodeLike && !kiosk)
-      return NextResponse.json({ cards: [], denied: "customers", error: `${deniedMessage("customers")} ابحث بالرقم التسلسلي أو امسح رمز البطاقة.` });
+      return NextResponse.json({ cards: [], denied: "customers", error: `${deniedMessage("customers")} ابحث برقم البطاقة أو امسح الباركود.` });
     // a phone typed by staff who may not search by phone: say so instead of "not found" (the customer may well exist)
     if (codeOnly && !kiosk && scan !== true && looksLikePhone(typed))
       return NextResponse.json({ cards: [], denied: "customers", error: PHONE_NEEDS_PERMISSION });

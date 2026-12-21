@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { FormField } from "@/lib/cardModel";
 import { Icon } from "@/components/Icon";
@@ -148,6 +148,13 @@ export function JoinForm(p: JoinFormProps) {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  // the button is enabled only once hydrated: before that a tap did a native POST of the phone number to /join/<slug>
+  // and the page came back empty with the input lost (review 2026-12-21, PH-6)
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   // same phone already has this card AND this device opened it before: offer to open it (see /api/issue)
   const [found, setFound] = useState<{ serial: string; restored: boolean } | null>(null);
   const country = countryForDial(dial);
@@ -214,12 +221,19 @@ export function JoinForm(p: JoinFormProps) {
     }
     setBusy(true);
     const joinKey = joinKeyFor(p.slug);
+    // a stalled mobile connection used to leave the button on «لحظة…» for ever (review 2026-12-21, PH-4): 20 s, then
+    // the customer can tap again (the join key makes the retry answer the same card)
+    let timedOut = false;
     const r = await fetch(`/api/issue/${p.slug}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ fields: vals, dial, privacy: terms, utm: p.utm, ref: p.refCode, device: p.device, joinKey }),
-    }).catch(() => null);
-    const j = r ? await r.json().catch(() => ({})) : {};
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20_000) : undefined,
+    }).catch((e: unknown) => {
+      timedOut = e instanceof Error && e.name === "TimeoutError";
+      return null;
+    });
+    const j = r ? await r.json().catch(() => ({})) : timedOut ? { error: "تأخّر الاتصال. تحقق من الشبكة وأعد المحاولة." } : {};
     if (r?.ok && j.serial) {
       forgetJoinKey(p.slug);
       if (j.existing) {
@@ -430,13 +444,13 @@ export function JoinForm(p: JoinFormProps) {
 
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || !ready}
         aria-busy={busy}
         className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-black px-4 py-3.5 text-[15px] font-semibold text-white shadow-md transition active:scale-[.99] disabled:opacity-60"
         style={p.wallet === "pwa" ? { background: p.accent } : undefined}
       >
         <Icon name={p.wallet === "pwa" ? "phone" : "wallet"} size={18} />
-        {busy ? "لحظة…" : btn.label}
+        {busy || !ready ? "لحظة…" : btn.label}
       </button>
       {btn.note && <p className="mt-2 text-center text-[11.5px] leading-5 text-mut">{btn.note}</p>}
     </form>

@@ -13,19 +13,28 @@ import { clientIp, hit, isBlocked } from "./rateLimit";
  */
 export const SERIAL_MISS = { max: 40, windowMs: 15 * 60e3 } as const;
 
-async function missKey(): Promise<string | null> {
+async function missKey(prefix: string): Promise<string | null> {
   try {
     const ip = clientIp({ headers: await headers() });
-    return ip ? `serial-miss:ip:${ip}` : null;
+    return ip ? `${prefix}:ip:${ip}` : null;
   } catch {
     return null; // outside a request (scripts, tests): nothing to count
   }
 }
 
-export async function guardSerial<T>(lookup: () => Promise<T | null>): Promise<T | null> {
-  const key = await missKey();
+async function guarded<T>(prefix: string, lookup: () => Promise<T | null>): Promise<T | null> {
+  const key = await missKey(prefix);
   if (key && isBlocked(key, SERIAL_MISS.max)) return null;
   const row = await lookup();
   if (!row && key) hit(key, SERIAL_MISS.max, SERIAL_MISS.windowMs);
   return row;
 }
+
+export const guardSerial = <T>(lookup: () => Promise<T | null>) => guarded("serial-miss", lookup);
+
+/**
+ * The same count for `?ref=` lookups, on its own key: a dead referral link (the inviter removed their card) shared
+ * among people behind one address blocks only further ref lookups, never their card pages and passes (review
+ * 2026-12-21, DI-4). The join itself goes on without a payout.
+ */
+export const guardRef = <T>(lookup: () => Promise<T | null>) => guarded("ref-miss", lookup);

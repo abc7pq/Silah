@@ -76,6 +76,7 @@ if [ "$site_bad" = 0 ]; then
   what=""
   printf '%s' "$body" | grep -q '"db":false' && what="قاعدة البيانات لا تجيب"
   printf '%s' "$body" | grep -qE '"scheduler":"(stopped|stale)"' && what="${what:+$what، }المهام المجدولة متوقفة"
+  printf '%s' "$body" | grep -q '"scheduler":"errors"' && what="${what:+$what، }المهام المجدولة تفشل كل دورة (راجع journalctl -u silah)"
   # /api/health answers ok for a deliberately disabled scheduler (the owner's PC); on the server that means
   # SCHEDULER_DISABLED=1 reached .env.local and no automation or wallet sync runs: alert like an outage
   if printf '%s' "$body" | grep -q '"scheduler":"disabled"'; then

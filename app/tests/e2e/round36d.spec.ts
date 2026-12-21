@@ -85,7 +85,7 @@ test("join: one consent box, the offers line, marketing on + recorded; an opt-ou
   expect(m.id).toBeTruthy();
 });
 
-test("a card whose merchant hid the consent box: no checkbox, the no-box line, the offers on with no consent row; an unticked «إضافة عملاء» is a recorded withdrawal", async ({ page }) => {
+test("the consent box cannot be hidden (round 40, COPY-4): one checkbox, the offers line, a join without it refused, a join with it recorded; an unticked «إضافة عملاء» is a recorded withdrawal", async ({ page }) => {
   const o = await signUp(page.request, "r36d-nobox");
   const m = await db.merchant.update({ where: { email: o.email }, data: { onboarded: true } });
   const a = (await (await page.request.post("/api/cards", { data: { name: "بطاقة بلا خانة", type: "stamp", design: { stampCount: 5 }, info: { rewardDetails: "مشروب مجاني من اختيارك" }, settings: { privacyPolicy: false } } })).json()) as { id: string; slug: string };
@@ -93,16 +93,18 @@ test("a card whose merchant hid the consent box: no checkbox, the no-box line, t
   const visitor = await page.context().browser()!.newContext();
   const vp = await visitor.newPage();
   await vp.goto(`/join/${a.slug}`);
-  await expect(vp.locator("form input[type=checkbox]")).toHaveCount(0);
-  await expect(vp.getByTestId("offers-included")).toContainText("بإصدار البطاقة تصلك العروض والرسائل التسويقية");
-  await expect(vp.getByText("تشمل الموافقة")).toHaveCount(0);
+  await expect(vp.locator("form input[type=checkbox]")).toHaveCount(1);
+  await expect(vp.getByTestId("offers-included")).toContainText("تشمل الموافقة");
   const p = phone();
-  const r = await visitor.request.post(`/api/issue/${a.slug}`, { data: { phone: p, dial: "+966" } });
+  const refused = await visitor.request.post(`/api/issue/${a.slug}`, { data: { phone: p, dial: "+966", privacy: false } });
+  expect(refused.status()).toBe(400);
+  expect(String(((await refused.json()) as { error?: string }).error)).toContain("الموافقة");
+  const r = await visitor.request.post(`/api/issue/${a.slug}`, { data: { phone: p, dial: "+966", privacy: true } });
   expect(r.ok(), await r.text()).toBeTruthy();
   const cc = await db.customerCard.findUniqueOrThrow({ where: { id: ((await r.json()) as { id: string }).id } });
   const cu = await db.customer.findUniqueOrThrow({ where: { id: cc.customerId } });
   expect(cu.marketing).toBe(true);
-  expect(await db.consentRecord.count({ where: { customerId: cu.id } })).toBe(0);
+  expect(await db.consentRecord.count({ where: { customerId: cu.id } })).toBeGreaterThan(0);
   await visitor.close();
 
   // the merchant adds a customer and unticks the box: marketing off AND a dashboard withdrawal row

@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { after } from "next/server";
 import { requireMerchant, hashPassword, verifyPassword, refreshMerchantSession } from "@/lib/auth";
 import { notifyOwner } from "@/lib/notifyOwner";
+import { hit, isBlocked, reset } from "@/lib/rateLimit";
 import { jsonObject } from "@/lib/jsonObject";
 import { storedPhone } from "@/lib/phone";
 import { cleanBusinessType } from "@/config/cardTypes";
@@ -85,7 +86,14 @@ export async function savePersonal(fd: FormData) {
     if (pw.length < 8 || pw !== String(fd.get("password2") ?? "")) redirect("/dashboard/settings/personal?error=password");
     const weak = passwordProblem(pw, m.email);
     if (weak) redirect(`/dashboard/settings/personal?error=${weak === PASSWORD_LATIN_MSG ? "latin" : weak === PASSWORD_SPACE_MSG ? "space" : "weak"}`);
-    if (!(await verifyPassword(String(fd.get("current") ?? ""), m.passwordHash))) redirect("/dashboard/settings/personal?error=current");
+    // the same 10 tries per 15 minutes as the /api/account actions: a device left signed in must not be able to guess
+    // the current password at bcrypt speed (review 2026-12-21, SEC2-4); a right password ends the count
+    if (isBlocked(`acct-pw:${m.id}`, 10)) redirect("/dashboard/settings/personal?error=current_limit");
+    if (!(await verifyPassword(String(fd.get("current") ?? ""), m.passwordHash))) {
+      hit(`acct-pw:${m.id}`, 10, 15 * 60e3);
+      redirect("/dashboard/settings/personal?error=current");
+    }
+    reset(`acct-pw:${m.id}`);
     data.passwordHash = await hashPassword(pw);
     // a new password ends every other session (other browsers, the owner's scanner sign-ins); this one is re-issued below
     data.sessionVersion = { increment: 1 };

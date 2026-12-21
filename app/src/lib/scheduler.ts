@@ -40,6 +40,12 @@ import { ALL_PRESETS, buildEvents, dueRules, parseConfig, riyadhDateKey, trigger
 import { audienceRows, cleanRules, recipientVars } from "@/components/messages/audience";
 import { parseAudience } from "@/components/messages/ops";
 import { hasFeature } from "./limits";
+import { TRIAL_DAYS } from "@/config/plans";
+import { maskEmail } from "./phone";
+
+/** the same test as lib/email.ts emailConfigured(), without importing it (email.ts pulls next/server, which the pure
+ * unit runner cannot load) */
+const emailDeliveryOn = () => !!(process.env.RESEND_API_KEY?.trim() || process.env.SENDGRID_API_KEY?.trim());
 import { sendsStopped } from "./access";
 import { merchantRfm } from "./rfm";
 import { NOT_UNDONE, REFERRAL_NOTES } from "./scanner";
@@ -101,6 +107,8 @@ type State = {
   inFlight?: Promise<TickResult>;
   ticks: number;
   lastTick?: TickResult;
+  /** ticks in a row that ended with a step error (health reports «errors» from 3; review 2026-12-21, OPS-2) */
+  errorTicks?: number;
   lastRuleEvalAt: Record<string, number>;
   /** per card id: when its wallet holders were last checked for expired stamps (g) */
   lastStampRefreshAt: Record<string, number>;
@@ -134,6 +142,17 @@ export async function pruneOldRows(now: Date, merchantId?: string) {
   const outbox = await db.outboxLog.deleteMany({ where: { ...mWhere, createdAt: { lt: before(RETENTION.outboxDays) } } });
   // voided Apple passes of deleted cards (round 17C): kept VOIDED_PASS_KEEP_DAYS for iPhones that ask late (global only)
   if (!merchantId) await db.voidedPass.deleteMany({ where: { voidedAt: { lt: before(VOIDED_PASS_KEEP_DAYS) } } });
+  // sign-ups that never confirmed their e-mail, made no card and whose trial is over (14 days): junk rows a sign-up
+  // flood leaves behind (review 2026-12-21, SEC2-2). Only where e-mail delivery exists (a test server confirms nobody),
+  // never an account that paid or was activated by hand (paidUntil / trial off), global only
+  if (!merchantId && emailDeliveryOn()) {
+    const junkWhere = { emailVerifiedAt: null, trial: true, paidUntil: null, cards: { none: {} }, createdAt: { lt: before(TRIAL_DAYS) } };
+    const junkRows = await db.merchant.findMany({ where: junkWhere, select: { id: true, email: true }, take: 200 });
+    if (junkRows.length) {
+      const junk = await db.merchant.deleteMany({ where: { ...junkWhere, id: { in: junkRows.map((r) => r.id) } } });
+      console.log(`[scheduler] prune: ${junk.count} unconfirmed sign-up(s) older than ${TRIAL_DAYS} days with no card removed: ${junkRows.map((r) => maskEmail(r.email)).join(", ")}`);
+    }
+  }
   return { jobs: jobs.count, outbox: outbox.count };
 }
 const G = globalThis as unknown as { __silahScheduler?: State };
@@ -151,7 +170,7 @@ export function schedulerStatus() {
   // set and /api/health said "stopped" for a deliberately disabled scheduler (found in the round 38 drill): read the
   // env here too, so "disabled" is honest wherever the loop was never started.
   const disabled = !!s.disabled || process.env.SCHEDULER_DISABLED === "1";
-  return { running: !!s.timer, disabled, startedAt: s.startedAt ?? null, intervalMs: s.intervalMs ?? null, ticks: s.ticks, lastTick: s.lastTick ?? null };
+  return { running: !!s.timer, disabled, startedAt: s.startedAt ?? null, intervalMs: s.intervalMs ?? null, ticks: s.ticks, lastTick: s.lastTick ?? null, errorTicks: s.errorTicks ?? 0 };
 }
 
 /** Start the single background loop (idempotent: HMR / a double register never starts two loops). */
@@ -231,6 +250,7 @@ async function doTick(opts: TickOpts): Promise<TickResult> {
   res.ms = Date.now() - t0;
   s.ticks++;
   s.lastTick = res;
+  s.errorTicks = res.stepErrors.length ? (s.errorTicks ?? 0) + 1 : 0;
   const busy = res.jobs.done + res.jobs.failed + res.jobs.retried + res.jobs.skipped + res.runsResumed + res.ruleJobs + res.scheduledPushes + res.promotionJobs + res.triggerJobs;
   if (busy || res.error || res.reason !== "interval")
     console.log(`[scheduler] tick(${res.reason}) jobs ${res.jobs.done}✓/${res.jobs.failed}✗/${res.jobs.retried}↻/${res.jobs.skipped}⊘ · runs ${res.runsResumed} · rules ${res.ruleJobs} · scheduled ${res.scheduledPushes} · promos ${res.promotionJobs} · triggers ${res.triggerJobs}${res.stepErrors.length ? ` · ${res.stepErrors.length} step error(s)` : ""} · ${res.ms}ms`);
@@ -247,7 +267,15 @@ function tickSteps(opts: TickOpts, now: Date, res: TickResult): TickStep[] {
       run: async () => {
         // a claimed job's runAt is its lease end (claim + JOB_LEASE_MS); a "running" job past it was interrupted
         // (restart / crash) → retry it. A job another live process is running keeps its lease and is left alone.
-        await db.scheduledJob.updateMany({ where: { ...mWhere, status: "running", runAt: { lt: now } }, data: { status: "pending" } });
+        // A job interrupted MAX_ATTEMPTS times ends «فشل» with a visible reason instead of being claimed for ever
+        // (review 2026-12-21, OPS-7: every restart used to burn an attempt silently)
+        const orphan = { ...mWhere, status: "running", runAt: { lt: now } };
+        const dead = await db.scheduledJob.updateMany({
+          where: { ...orphan, attempts: { gte: MAX_ATTEMPTS } },
+          data: { status: "failed", doneAt: now, lastError: `انقطع التشغيل ${MAX_ATTEMPTS} مرات (إعادة تشغيل الخادم)` },
+        });
+        if (dead.count) console.warn(`[scheduler] ${dead.count} job(s) interrupted ${MAX_ATTEMPTS} times, failed`);
+        await db.scheduledJob.updateMany({ where: orphan, data: { status: "pending", lastError: "انقطع التشغيل (إعادة تشغيل الخادم)، يُعاد" } });
       },
     },
     // (a) due jobs first: what is due now is never delayed by the enqueue steps below
@@ -294,48 +322,62 @@ function tickSteps(opts: TickOpts, now: Date, res: TickResult): TickStep[] {
   ];
 }
 
-/** (a) jobs: batches of 100 until the tick's budget (time / count) is used; jobs queued by a job (fan-outs) follow. */
+/**
+ * How many jobs run at once inside a tick (round 40, AUT-2). Jobs used to run strictly one after another, and a push
+ * waits for its wallet sync (up to 15 s) and the Web Push call (10 s): a 1,000-recipient send took about an hour.
+ * Three in flight keep the database pool (5 pooled connections) free for web requests; each claim is still atomic.
+ */
+export const JOB_CONCURRENCY = 3;
+
+/** One claimed-or-skipped job: claim with a lease, run, settle. Never throws (the loop runs several at once). */
+async function runOneJob(j: { id: string; kind: string; merchantId: string; payload: string; attempts: number; runAt: Date; createdAt: Date }, res: TickResult) {
+  // claim with a lease (runAt = lease end while running); the real due time is put back when it finishes
+  const claimed = await db.scheduledJob.updateMany({ where: { id: j.id, status: "pending" }, data: { status: "running", attempts: { increment: 1 }, runAt: new Date(Date.now() + JOB_LEASE_MS) } });
+  if (claimed.count !== 1) return;
+  const attempts = j.attempts + 1;
+  // the completion writes match the row only while it is still ours ("running"): a job deleted meanwhile (a
+  // customer erased, a promotion or card deleted) ends quietly instead of throwing P2025 out of the loop (round 34, L37)
+  const finish = (data: Parameters<typeof db.scheduledJob.updateMany>[0]["data"]) => db.scheduledJob.updateMany({ where: { id: j.id, status: "running" }, data });
+  try {
+    await runJob(j.kind, j.merchantId, parse(j.payload), attempts, j.createdAt);
+    await finish({ status: "done", doneAt: new Date(), lastError: "", runAt: j.runAt });
+    res.jobs.done++;
+  } catch (e) {
+    if (e instanceof Postpone) {
+      // the account is stopped / the card is paused for now: the job waits, and this claim does not count as an attempt
+      await finish({ status: "pending", attempts: j.attempts, runAt: new Date(Date.now() + e.ms), lastError: e.message });
+      return;
+    }
+    if (e instanceof Skip) {
+      // the send can no longer go out (consent withdrawn, card removed / test / paused too long): a visible «لم تُرسل»
+      await finish({ status: "skipped", doneAt: new Date(), lastError: e.message, runAt: j.runAt });
+      res.jobs.skipped++;
+      return;
+    }
+    const msg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+    if (attempts < MAX_ATTEMPTS) {
+      await finish({ status: "pending", runAt: new Date(Date.now() + BACKOFF_MS[attempts - 1]), lastError: msg });
+      res.jobs.retried++;
+    } else {
+      await finish({ status: "failed", doneAt: new Date(), lastError: msg, runAt: j.runAt });
+      res.jobs.failed++;
+    }
+  }
+}
+
+/** (a) jobs: batches of 100, JOB_CONCURRENCY at a time, until the tick's budget (time / count) is used; jobs queued by
+ * a job (fan-outs) follow in the next batch. */
 async function runDueJobs(mWhere: { merchantId?: string }, res: TickResult) {
   const jobDeadline = Date.now() + JOB_TICK_BUDGET_MS;
   let jobsSeen = 0;
   while (jobsSeen < JOB_TICK_MAX && Date.now() < jobDeadline) {
     const due = await db.scheduledJob.findMany({ where: { ...mWhere, status: "pending", runAt: { lte: new Date() } }, orderBy: { runAt: "asc" }, take: 100 });
     if (!due.length) break;
-    for (const j of due) {
+    for (let i = 0; i < due.length; i += JOB_CONCURRENCY) {
       if (jobsSeen >= JOB_TICK_MAX || Date.now() >= jobDeadline) break;
-      jobsSeen++;
-      // claim with a lease (runAt = lease end while running); the real due time is put back when it finishes
-      const claimed = await db.scheduledJob.updateMany({ where: { id: j.id, status: "pending" }, data: { status: "running", attempts: { increment: 1 }, runAt: new Date(Date.now() + JOB_LEASE_MS) } });
-      if (claimed.count !== 1) continue;
-      const attempts = j.attempts + 1;
-      // the completion writes match the row only while it is still ours ("running"): a job deleted meanwhile (a
-      // customer erased, a promotion or card deleted) ends quietly instead of throwing P2025 out of the loop (round 34, L37)
-      const finish = (data: Parameters<typeof db.scheduledJob.updateMany>[0]["data"]) => db.scheduledJob.updateMany({ where: { id: j.id, status: "running" }, data });
-      try {
-        await runJob(j.kind, j.merchantId, parse(j.payload), attempts, j.createdAt);
-        await finish({ status: "done", doneAt: new Date(), lastError: "", runAt: j.runAt });
-        res.jobs.done++;
-      } catch (e) {
-        if (e instanceof Postpone) {
-          // the account is stopped / the card is paused for now: the job waits, and this claim does not count as an attempt
-          await finish({ status: "pending", attempts: j.attempts, runAt: new Date(Date.now() + e.ms), lastError: e.message });
-          continue;
-        }
-        if (e instanceof Skip) {
-          // the send can no longer go out (consent withdrawn, card removed / test / paused too long): a visible «لم تُرسل»
-          await finish({ status: "skipped", doneAt: new Date(), lastError: e.message, runAt: j.runAt });
-          res.jobs.skipped++;
-          continue;
-        }
-        const msg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
-        if (attempts < MAX_ATTEMPTS) {
-          await finish({ status: "pending", runAt: new Date(Date.now() + BACKOFF_MS[attempts - 1]), lastError: msg });
-          res.jobs.retried++;
-        } else {
-          await finish({ status: "failed", doneAt: new Date(), lastError: msg, runAt: j.runAt });
-          res.jobs.failed++;
-        }
-      }
+      const chunk = due.slice(i, Math.min(i + JOB_CONCURRENCY, i + JOB_TICK_MAX - jobsSeen));
+      jobsSeen += chunk.length;
+      await Promise.all(chunk.map((j) => runOneJob(j, res)));
     }
   }
 }

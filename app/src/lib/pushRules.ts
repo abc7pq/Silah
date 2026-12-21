@@ -5,7 +5,9 @@ import { RFM_DEFAULTS, type RfmSeg } from "./rfm";
 export type Unit = "hours" | "days";
 export type Direction = "after" | "before";
 /** Stored as AutoPushRule.config JSON. */
-export type RuleConfig = { unit: Unit; amount: number; direction?: Direction; segment?: string; threshold?: number; cardIds?: string[] };
+/** `enabledAt`: when the rule was last switched on (ISO); a send whose due moment is before it never goes out, so
+ * enabling a rule does not back-fill the last two days of events (round 40, AUT-3). Absent on rows saved before. */
+export type RuleConfig = { unit: Unit; amount: number; direction?: Direction; segment?: string; threshold?: number; cardIds?: string[]; enabledAt?: string };
 
 export const RFM_SEGMENTS = RFM_DEFAULTS.map((s) => s.name);
 
@@ -120,7 +122,7 @@ const RFM_MSG: Record<string, string> = {
 
 export const BASE_PRESETS: PresetDef[] = [
   {
-    key: "feedback", trigger: "feedback", title: "طلب تقييم", desc: "يُرسل بعد كل ختم ليقيّم العميل زيارته.", unit: "hours", amount: 1, direction: "after",
+    key: "feedback", trigger: "feedback", title: "طلب تقييم", desc: "يُرسل بعد كل زيارة ليقيّم العميل زيارته.", unit: "hours", amount: 1, direction: "after",
     message: "شكرًا لزيارتك يا {customerFirstName} ☕ كيف كانت تجربتك في {brandName}؟ رأيك يهمنا ولن يستغرق سوى ثوان.",
   },
   {
@@ -257,6 +259,9 @@ export function parseConfig(json: string | null | undefined, fallback?: Partial<
     segment: c.segment ?? fallback?.segment,
     threshold: c.threshold !== undefined && Number.isFinite(Number(c.threshold)) ? Number(c.threshold) : fallback?.threshold,
     cardIds: Array.isArray(c.cardIds) ? c.cardIds.map(String) : fallback?.cardIds,
+    // when the rule was switched on (round 40, AUT-3); the scheduler builds every rule through here, so the floor in
+    // dueRules only exists if this line keeps it (review R40-C1: it was dropped and the floor never fired)
+    enabledAt: typeof c.enabledAt === "string" && Number.isFinite(Date.parse(c.enabledAt)) ? c.enabledAt : undefined,
   };
 }
 
@@ -291,6 +296,8 @@ export function dueRules(rules: EvalRule[], events: PushEvent[], now: Date, opts
     if (!type) continue;
     const cards = rule.config.cardIds?.length ? rule.config.cardIds : rule.cardId ? [rule.cardId] : null;
     const dir = rule.config.direction ?? "after";
+    // nothing due from before the rule was switched on (round 40, AUT-3)
+    const floor = rule.config.enabledAt ? Date.parse(rule.config.enabledAt) : NaN;
     for (const ev of events) {
       if (ev.type !== type) continue;
       if (cards && !cards.includes(ev.cardId)) continue;
@@ -300,6 +307,9 @@ export function dueRules(rules: EvalRule[], events: PushEvent[], now: Date, opts
       const at = ev.at.getTime();
       const due = ruleDueAt(ev.at, rule.config, dir).getTime();
       if (due > t || due <= t - lookback) continue;
+      // an «after» send whose due moment is before the switch-on is back-fill; a «before» send is judged by its event
+      // (switching «قبل يوم» on at noon must still send for tomorrow's birthday; review R40-C5)
+      if (Number.isFinite(floor) && (dir === "before" ? at : due) < floor) continue;
       // the moment already passed: too late for a "before" message. A 0 "before" («فورًا», e.g. on the birthday itself)
       // is due at the moment or on its day, so it still goes out that day (review 2026-12-19, M3: it never went out)
       const sameDay = !(Number(rule.config.amount) > 0);
@@ -379,6 +389,9 @@ export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: Cu
   for (const tx of p.txs) {
     const c = byId.get(tx.customerCardId);
     if (!c || c.status === "removed") continue;
+    // «طلب تقييم» follows every counted VISIT, not only a stamp: points, cashback, a membership or pack visit, a
+    // gift / coupon spend with a purchase (review 2026-12-21, COPY-3: the preset was offered for every card type)
+    if (tx.kind !== "stamp" && tx.visit && !tx.referral) out.push({ ...base(c), type: "stamp", at: tx.createdAt });
     if (tx.kind === "stamp") {
       // a referral payout is not a visit: no «طلب تقييم» for it, but its stamps count toward the thresholds below
       if (!tx.referral) out.push({ ...base(c), type: "stamp", at: tx.createdAt });

@@ -36,7 +36,9 @@ export type WalletStateRow = {
 export function walletState(cc: WalletStateRow): WalletState {
   const apple = cc.appleDevices === undefined ? cc.installedVia === "apple" : cc.appleDevices > 0;
   const google = cc.installedVia === "google" || !!parseExtra(cc.extra).googleConfirmedAt;
-  const web = cc.installedVia === "pwa";
+  // the web word, or the durable mark the install route writes on every standalone launch (round 40, W1: a web card
+  // saved to Google Wallet and then deleted there used to lose its web evidence with the word)
+  const web = cc.installedVia === "pwa" || !!parseExtra(cc.extra).webAt;
   return { apple, google, web, inWallet: apple || google, via: apple ? "apple" : google ? "google" : web ? "pwa" : "" };
 }
 
@@ -51,7 +53,7 @@ export async function reconcileInstalledVia(customerCardId: string): Promise<str
   if (!cc) return null;
   const s = walletState({ installedVia: cc.installedVia, extra: cc.extra, appleDevices: cc._count.appleDevices });
   // installedVia «google» with no confirmation key is a save recorded before this round: still evidence, keep it
-  const next = s.apple ? "apple" : s.google ? "google" : cc.installedVia === "pwa" ? "pwa" : "";
+  const next = s.apple ? "apple" : s.google ? "google" : s.web ? "pwa" : "";
   if (next === cc.installedVia) return next;
   // no `extra` change → no version bump needed (like the registration route); guarded on the word we read
   await db.customerCard.updateMany({ where: { id: customerCardId, installedVia: cc.installedVia }, data: { installedVia: next } });

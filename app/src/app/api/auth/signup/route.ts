@@ -4,7 +4,7 @@ import { emailProblem } from "@/lib/latin";
 import { db } from "@/lib/db";
 import { hashPassword, loginMerchant } from "@/lib/auth";
 import { TRIAL_DAYS, TRIAL_PLAN } from "@/config/plans";
-import { hitIp, tooMany } from "@/lib/rateLimit";
+import { clientIp, hit, hitIp, tooMany } from "@/lib/rateLimit";
 import { POLICY_VERSION } from "@/lib/consent";
 import { crossSiteResponse, isSameOriginRequest } from "@/lib/origin";
 import { jsonBody } from "@/lib/http";
@@ -14,7 +14,8 @@ import { sendVerificationEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   if (!isSameOriginRequest(req)) return crossSiteResponse();
-  // account-creation spam guard: 20 sign-ups per address (behind the proxy) per hour
+  // account-creation spam guard: 20 sign-ups per address (behind the proxy) per hour, and 30 an hour for the whole
+  // platform (review 2026-12-21, SEC2-2: a flood from a few addresses used up the day's e-mail quota for everyone)
   const limit = hitIp(req, "signup", 20, 60 * 60e3);
   if (!limit.ok) {
     const { body, init } = tooMany(limit.retryAfterSec);
@@ -40,6 +41,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "يجب الموافقة على الشروط والأحكام وسياسة الخصوصية لإنشاء الحساب", field: "acceptTerms" }, { status: 400 });
   if (await db.merchant.findUnique({ where: { email } }))
     return NextResponse.json({ error: "هذا البريد مسجّل مسبقًا، سجّل الدخول" }, { status: 409 });
+  // platform-wide ceiling (round 40, SEC2-2): counted only for a request that passed validation (invalid posts cannot
+  // use it up, review R40-C6) and only behind the proxy; loopback (dev, the e2e suite) is exempt like every per-address limit
+  if (clientIp(req)) {
+    const global = hit("signup:global", 30, 60 * 60e3);
+    if (!global.ok) {
+      const { body, init } = tooMany(global.retryAfterSec);
+      return NextResponse.json(body, init);
+    }
+  }
   let m;
   try {
     m = await db.merchant.create({

@@ -15,7 +15,7 @@ how to update it. Everything here is a plain Ubuntu box: no Docker, no third-par
 | Old SQLite file | `/var/lib/silah/silah.db` (+ `-wal` / `-shm`) and `/var/lib/silah/backups/silah-2026-12-06.db`: kept as the pre-migration backup, no longer read by anything |
 | Nightly backups | `/var/lib/silah/backups/silah-YYYY-MM-DD.sql.gz` (14 kept; `pg_dump` through the session pooler, `silah-backup.timer` at 03:00 UTC; [`deploy/backup.sh`](../../deploy/backup.sh)) |
 | App service | `systemd` unit `silah.service` ([copy](../../deploy/silah.service)): `next start -H 127.0.0.1 -p 3000` as user `silah`, `TZ=Asia/Riyadh`, `EnvironmentFile=/opt/silah/repo/app/.env`, restarts on failure, starts at boot, `ProtectSystem=strict` with write access only to the checkout and `/var/lib/silah` |
-| Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`, copy in `deploy/Caddyfile`): `silah.win` with automatic Let's Encrypt TLS and `encode gzip` (zstd tried in round 21 and reverted: larger JS than gzip on Caddy 2.6), `www` → apex, the bare IP on http; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
+| Reverse proxy and TLS | Caddy (`/etc/caddy/Caddyfile`, copy in `deploy/Caddyfile`): `silah.win` with automatic Let's Encrypt TLS, `encode gzip` and (round 40) `request_body { max_size 4MB }` (zstd tried in round 21 and reverted: larger JS than gzip on Caddy 2.6), `www` → apex, the bare IP on http; `TRUSTED_PROXY_HOPS=1` so the app reads the client address and `https` from Caddy's forwarded headers |
 | Firewall and SSH | `ufw`: OpenSSH, 80, 443 only. `fail2ban` (sshd jail: 5 failures in 10 min → 1 h ban; 4,447 password attempts were logged on 2026-12-06 alone). SSH is **key-only** (`/etc/ssh/sshd_config.d/10-silah-hardening.conf`: `PasswordAuthentication no`, `PermitRootLogin prohibit-password`); the owner's key is in `/root/.ssh/authorized_keys`, the Hetzner web console is the password fallback |
 
 Secrets are generated on the server (`AUTH_SECRET`, `SCHEDULER_TICK_SECRET`, the VAPID key pair with `web-push`).
@@ -41,18 +41,21 @@ merchant signs up at `/signup`.
 sudo /opt/silah/deploy.sh
 ```
 
-The script (also kept in this repository as [`deploy/deploy.sh`](../../deploy/deploy.sh)) reads the two database URLs
-from `app/.env` and does, as user `silah`: `git pull --ff-only` → `npm ci` **only when `package-lock.json` changed**
-(its sha256 is kept in `node_modules/.silah-lock-sha256`; before it runs, a hard-link copy of `node_modules` is kept
-as `/opt/silah/repo/.node_modules.old` for the rollback: outside `app/`, because tsconfig's `**/*.ts` type-checks any
-copy inside it and the build ran out of memory in the first drill) → `prisma generate` (always) → `next build` into
+The script (also kept in this repository as [`deploy/deploy.sh`](../../deploy/deploy.sh)) runs every step as user
+`silah` through `as_silah` (a `silah` shell that sources `app/.env` itself, so the two database URLs never appear on a
+command line; until round 40 they were passed as `env DATABASE_URL=…` arguments and landed in the journal and auth.log):
+`git pull --ff-only` → `npm ci` **only when `package-lock.json` changed** (its sha256 is kept in
+`node_modules/.silah-lock-sha256`; since round 40 the install runs in the sibling `/opt/silah/repo/.node_modules.new`
+with `--ignore-scripts` and is swapped in with one rename, the previous tree becoming `.node_modules.old` for the
+rollback: outside `app/`, because tsconfig's `**/*.ts` type-checks any copy inside it and the build ran out of memory
+in the first drill) → `prisma generate` (always) → `next build` into
 `.next.new` (the live `.next` keeps serving; building into it in place made requests fail mid-build on 2026-12-06),
 printing the build id → `prisma migrate deploy` → swap `.next.new` into `.next`, keeping the previous build as
 `.next.old` → `systemctl restart silah` → **poll `/api/health` for up to 45 s** (round 38, plan M17; one probe waits
 10 s, the route itself waits up to 8 s for the database). Only when it answers `{"ok":true}` are `.next.old` and
 `.node_modules.old` deleted; it then prints the service status and `local http 200`. One deploy runs at a time
-(`flock` on `/run/lock/silah-deploy.lock`); the two database URLs are read from `app/.env` with `sed`, not sourced
-(the file is writable by `silah`, the script runs as root).
+(`flock` on `/run/lock/silah-deploy.lock`); root never sources `app/.env` (the file is writable by `silah`): only the
+`silah` shells do.
 
 What happens when a step fails (exit 1 in every case):
 
@@ -79,7 +82,16 @@ install -o root -g root -m 750 /opt/silah/repo/deploy/deploy.sh /opt/silah/deplo
 ```
 
 The first run of a new script version re-runs `npm ci` once (no lock stamp yet) and writes the stamp; the next run says
-«package-lock.json unchanged: npm ci skipped». After a deploy expect no `== ROLLBACK` line and none of `app/.next.old`,
+«package-lock.json unchanged: npm ci skipped». Since round 40 the install happens in `/opt/silah/repo/.node_modules.new`
+(package.json + lock copied, scripts off, `prisma generate` runs in the app afterwards) and the finished tree is swapped
+in with one rename, so the live service never runs on a half-installed `node_modules`; and the two database URLs are
+read inside each step's `silah` shell (`as_silah`), never put on a command line (they used to land in the journal and
+auth.log through `sudo … env DATABASE_URL=…`).
+
+**Caddy body limit (round 40, once, by hand):** copy `deploy/Caddyfile` to `/etc/caddy/Caddyfile` (or add the
+`request_body { max_size 4MB }` block to the `silah.win` site), then `caddy validate --config /etc/caddy/Caddyfile` and
+`systemctl reload caddy`. Bodies above 4 MB answer 413 before they reach the app; the app itself reads at most 1.5 MB of
+JSON (`MAX_JSON_BYTES`). After a deploy expect no `== ROLLBACK` line and none of `app/.next.old`,
 `app/.next.failed`, `/opt/silah/repo/.node_modules.old` left behind.
 
 **Drill (round 38 did this on 2026-12-21, `docs/rounds/CHANGES-ROUND38.md` §3; repeat after any change to the
@@ -240,7 +252,8 @@ The token is a secret like the others: never in the repo or in chat.
 `deploy/silah-watch.sh` runs every 2 minutes from `silah-watch.timer` as user `silah` and sends the owner a Telegram
 message (same bot as above) when something breaks, and a «🟢» one when it is fixed: the site not answering 200 (two
 runs in a row), `/api/health` not ok (database or scheduler; two runs in a row; since round 38 a scheduler reported
-`disabled` counts as a failure too, so `SCHEDULER_DISABLED=1` can never reach the server unnoticed), the disk ≥ 85 %,
+`disabled` counts as a failure too, so `SCHEDULER_DISABLED=1` can never reach the server unnoticed; since round 40 so does
+`errors`: three ticks in a row with a failing step, «المهام المجدولة تفشل كل دورة»), the disk ≥ 85 %,
 the newest dump ≥ 26 h old, the HTTPS certificate < 14 days, **the Apple Wallet pass certificate < 60 days** (round 38,
 plan L33: read from the file `APPLE_PASS_CERT` points at in `.env.local`, or from the inline PEM; once a day, with the
 renewal steps in WALLETS.md), the PC copy marker `.pc-copy` ≥ 3 days old. State: `/var/lib/silah/watch`.

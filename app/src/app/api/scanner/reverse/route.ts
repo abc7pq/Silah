@@ -105,6 +105,8 @@ export async function POST(req: Request) {
           },
         ],
         (t) => t.transaction.update({ where: { id: tx.id }, data: { device: `${tx.device || "scanner"}${UNDO_MARK}ne` } }),
+        // the card status the undo was computed for must still hold at the write (review 2026-12-21, DI-5)
+        { card: { status: cc.card.status } },
       );
       return ok ? { ok: true as const, after } : CONFLICT;
     }, cc0.id);

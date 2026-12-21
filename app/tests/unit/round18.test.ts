@@ -29,9 +29,13 @@ check("reset: subject and 30 minutes", r.subject === "تعيين كلمة مرو
 // merchant-typed text is escaped in the HTML part
 const s = staffInviteEmail({ name: "<b>خالد</b>", business: 'مقهى "<script>"', email: "k@example.com", url: "https://silah.win/scanner" });
 check("staff: names are escaped in html", !s.html.includes("<script>") && !s.html.includes("<b>خالد</b>") && s.html.includes("&lt;script&gt;"));
-check("staff: subject names the business", s.subject.startsWith("أضافك مقهى"));
+// round 40 (SEC2-3): the subject is fixed (merchant text never reaches a signed subject); the business stays in the body
+check("staff: the subject is fixed and names no merchant text", s.subject === "أضافك نشاط تجاري موظفًا في ماسح صِلة");
+check("staff: the body still names the business", s.html.includes("مقهى") && s.text.includes("مقهى"));
 check("staff: never contains a password", !/كلمة المرور:\s*\S+\d/.test(s.text) && s.text.includes("ولا نرسلها بالبريد"));
-check("staff: empty business falls back", staffInviteEmail({ name: "خالد", business: " ", email: "k@example.com", url: "https://x" }).subject === "أضافك صاحب النشاط موظفًا في صِلة");
+check("staff: empty business falls back in the body", staffInviteEmail({ name: "خالد", business: " ", email: "k@example.com", url: "https://x" }).text.includes("أضافك صاحب النشاط"));
+const linky = staffInviteEmail({ name: "ادفع عبر https://evil.example/pay", business: "فاتورتك متأخرة www.pay-example.net الآن", email: "k@example.com", url: "https://x" });
+check("staff: links and addresses in merchant text are stripped", !/evil\.example|www\.|pay-example/.test(linky.text) && !/evil\.example|www\.|pay-example/.test(linky.html) && linky.text.includes("افتح الماسح: https://x"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

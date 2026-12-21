@@ -7,7 +7,14 @@ import { riyadhDateKey } from "@/lib/pushRules";
 
 // spreadsheet formula guard: a cell starting with = @ or with + / - not followed by a plain number gets a leading apostrophe
 const safe = (v: string) => (/^[=@\t\r]/.test(v) || (/^[+-]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) ? `'${v}` : v);
-const esc = (v: unknown) => `"${safe(String(v ?? "")).replace(/"/g, '""')}"`;
+// a phone number as spreadsheet TEXT: Excel reads a bare +9665XXXXXXXX as the number 9.665E+11 and drops the «+»
+// (review 2026-12-21, MDE-7); the explicit string formula survives opening and re-saving, and re-imports as typed
+const PHONE_FORMULA = /^="\+?\d[\d ]*"$/;
+export const phoneCell = (p: string) => (p ? `="${p}"` : "");
+const esc = (v: unknown) => {
+  const s = String(v ?? "");
+  return `"${(PHONE_FORMULA.test(s) ? s : safe(s)).replace(/"/g, '""')}"`;
+};
 const VIA: Record<string, string> = { apple: "Apple Wallet", google: "Google Wallet", pwa: "تطبيق ويب" };
 const GENDER: Record<string, string> = { m: "ذكر", f: "أنثى" };
 
@@ -32,7 +39,7 @@ export async function GET(req: Request) {
   const lines = list.rows.map((r) => {
     const cc = cards.filter((x) => x.customerId === r.id);
     return [
-      r.name, maskPhones ? maskPhone(r.phone) : r.phone, r.email, GENDER[r.gender] ?? "", r.birthday, riyadhDateKey(r.createdAt) /* the Riyadh day, as the dashboard shows it (QA 2026-12-08: was UTC) */, sourceLabel(r.utmSource), r.utmSource, r.utmMedium, r.utmCampaign, r.device === "—" ? "" : r.device,
+      r.name, maskPhones ? maskPhone(r.phone) : phoneCell(r.phone), r.email, GENDER[r.gender] ?? "", r.birthday, riyadhDateKey(r.createdAt) /* the Riyadh day, as the dashboard shows it (QA 2026-12-08: was UTC) */, sourceLabel(r.utmSource), r.utmSource, r.utmMedium, r.utmCampaign, r.device === "—" ? "" : r.device,
       r.installedVias.map((v) => VIA[v] ?? v).join(" | ") || "غير مثبتة", cc.map((x) => x.card.name).join(" | "), cc.map((x) => x.code).join(" | "),
       r.visits, r.totalSpend, r.rfm, r.rating === null ? "" : r.rating.toFixed(1), r.marketing ? "نعم" : "لا", ...customKeys.map((k) => r.extra[k] ?? ""),
     ]

@@ -158,7 +158,7 @@ test("Business: scanner UI hides «صرف», customer details and today's summar
   await expect(page.getByTestId("scanner-user")).toHaveText("خالد");
   await expect(page.getByTestId("today-summary")).toHaveCount(0);
   await page.getByRole("button", { name: "البحث عن عميل" }).click();
-  await expect(page.getByTestId("search-hint")).toContainText("بالرقم التسلسلي فقط");
+  await expect(page.getByTestId("search-hint")).toContainText("برقم البطاقة فقط");
   await page.getByRole("searchbox", { name: "بحث" }).fill("سارة");
   await page.getByRole("button", { name: "بحث", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "البحث عن عميل" })).toContainText(deniedMessage("customers"));

@@ -1,4 +1,5 @@
 import { publicOrigin } from "./publicUrl";
+import { TRIAL_DAYS } from "@/config/plans";
 
 /**
  * The branded Arabic account e-mails (round 18). One layout: right-to-left, brand v2 (teal #0E3B43 header, gold
@@ -75,9 +76,9 @@ export function verifyEmail(p: { name: string; url: string; hours: number }): Em
       title: "أكّد بريدك الإلكتروني",
       paragraphs: [esc(hello(p.name)), "شكرًا لتسجيلك في صِلة. أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك وإصدارها لعملائك."],
       button: { label: "تأكيد البريد", url: p.url },
-      after: [`الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."],
+      after: [`الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, `يُحذف الحساب تلقائيًا بعد ${TRIAL_DAYS} يومًا إن لم يُؤكَّد البريد ولم تُنشأ بطاقة.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."],
     }),
-    text: plain([hello(p.name), "", "شكرًا لتسجيلك في صِلة. أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك وإصدارها لعملائك:", p.url, "", `الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."]),
+    text: plain([hello(p.name), "", "شكرًا لتسجيلك في صِلة. أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك وإصدارها لعملائك:", p.url, "", `الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, `يُحذف الحساب تلقائيًا بعد ${TRIAL_DAYS} يومًا إن لم يُؤكَّد البريد ولم تُنشأ بطاقة.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."]),
   };
 }
 
@@ -96,22 +97,26 @@ export function resetPasswordEmail(p: { name: string; url: string; minutes: numb
   };
 }
 
+/** Merchant-written text never carries a link or an address into an e-mail we sign (review 2026-12-21, SEC2-3). */
+const noLinks = (s: string) => s.replace(/https?:\/\/\S+|www\.\S+|\S+\.(com|net|org|sa|io|co|me|info|app|win|shop|store|site|online|xyz)(\/\S*)?/gi, "").replace(/\s+/g, " ").trim();
+
 export function staffInviteEmail(p: { name: string; business: string; email: string; url: string }): EmailContent {
-  const business = p.business.trim() || "صاحب النشاط";
-  const subject = `أضافك ${business} موظفًا في صِلة`;
+  const business = noLinks(p.business) || "صاحب النشاط";
+  // a fixed subject: the business name is merchant text and stays in the body
+  const subject = "أضافك نشاط تجاري موظفًا في ماسح صِلة";
   return {
     subject,
     html: layout({
       preheader: "رابط ماسح البطاقات وبيانات الدخول.",
       title: "أصبحت موظفًا في ماسح صِلة",
       paragraphs: [
-        esc(hello(p.name)),
+        esc(hello(noLinks(p.name))),
         `أضافك <strong>${esc(business)}</strong> موظفًا في ماسح صِلة، لتضيف الأختام وتصرف المكافآت من جوالك.`,
         `ادخل ببريدك: <span dir="ltr">${esc(p.email)}</span>. كلمة المرور يعطيك إياها صاحب النشاط، ولا نرسلها بالبريد.`,
       ],
       button: { label: "افتح الماسح", url: p.url },
       after: ["إن لم تكن تتوقع هذه الرسالة فتجاهلها."],
     }),
-    text: plain([hello(p.name), "", `أضافك ${business} موظفًا في ماسح صِلة، لتضيف الأختام وتصرف المكافآت من جوالك.`, `افتح الماسح: ${p.url}`, `ادخل ببريدك: ${p.email}`, "كلمة المرور يعطيك إياها صاحب النشاط، ولا نرسلها بالبريد."]),
+    text: plain([hello(noLinks(p.name)), "", `أضافك ${business} موظفًا في ماسح صِلة، لتضيف الأختام وتصرف المكافآت من جوالك.`, `افتح الماسح: ${p.url}`, `ادخل ببريدك: ${p.email}`, "كلمة المرور يعطيك إياها صاحب النشاط، ولا نرسلها بالبريد."]),
   };
 }

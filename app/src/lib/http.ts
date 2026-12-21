@@ -7,10 +7,42 @@ import { hit, hitIp, tooMany } from "./rateLimit";
  * `jsonBody`: the request body as an object, whatever was sent. `req.json()` rejects on malformed JSON (→ `{}`), but a
  * literal `null`, a number or a string parse fine and then `b.email` throws a TypeError (a 500 for a two-byte body).
  */
+/** The largest legitimate JSON body (a join with a ≤ 400 KB photo data URL, a card save with logo data URLs ≈ 1 MB). */
+export const MAX_JSON_BYTES = 1_500_000;
+
+/** Reads at most MAX_JSON_BYTES of the body; an oversized body (declared or streamed) parses as `{}`, so the route
+ * answers its usual validation error instead of buffering gigabytes into the one Node process (review 2026-12-21, SEC2-1). */
+async function boundedText(req: Request): Promise<string | null> {
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_JSON_BYTES) return null;
+  if (!req.body) return await req.text().catch(() => null);
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_JSON_BYTES) {
+      await reader.cancel().catch(() => null);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks.map((c) => Buffer.from(c))));
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function jsonBody(req: Request): Promise<Record<string, any>> {
-  const v = await req.json().catch(() => ({}));
-  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  const text = await boundedText(req);
+  if (text === null || !text.trim()) return {};
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return {};
+  }
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
 
 /** The 429 response for a per-address limit, or null when the request may go on (loopback is never limited). */

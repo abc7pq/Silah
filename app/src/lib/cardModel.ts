@@ -349,6 +349,9 @@ export function normalizeConfig(c: CardConfig, raw?: { settings?: Partial<Settin
     expiry: obj(DEFAULT_SETTINGS.expiry, s.expiry),
     analytics: obj(DEFAULT_SETTINGS.analytics, s.analytics),
     locationIds: Array.isArray(s.locationIds) ? s.locationIds : [],
+    // the consent box can no longer be hidden: every join records privacy + terms (+ offers) consent, as the legal
+    // pages promise (review 2026-12-21, COPY-4); rows saved with it off read as on
+    privacyPolicy: true,
     utmLinks: Array.isArray(s.utmLinks) ? s.utmLinks : [],
     barcode: (["qr", "pdf417", "none", "code128"] as const).includes(s.barcode) ? s.barcode : "qr",
     stampsPerAmount: Math.max(1, Number(s.stampsPerAmount) || 1),
@@ -415,6 +418,9 @@ export function renderMessage(tpl: string, remaining: number | string) {
 }
 
 /** Parse "3,5,7" → [3,5,7] (sorted, unique, within 1..total-1 when total given). */
+/** A cashback / gift spend with no amount (round 40, MDE-5): the same sentence in the route and the card model. */
+export const SPEND_AMOUNT_TEXT = "أدخل المبلغ المراد خصمه من الرصيد";
+
 export function parseMultiRewards(s: string, total?: number): number[] {
   const out = Array.from(
     new Set(
@@ -481,7 +487,8 @@ export function validateConfig(cfg: CardConfig, now = new Date()): ValidationErr
   req("name", cfg.name, "اسم البطاقة");
   // settings
   if (cfg.type === "stamp") {
-    s.rewardTiers.forEach((t, k) => {
+    // only the first tier is shown and edited since round 40 (one reward name); a hidden legacy tier never blocks the save
+    s.rewardTiers.slice(0, 1).forEach((t, k) => {
       if (!t.name.trim()) e[`settings.rewardTiers.${k}.name`] = "اسم المكافأة مطلوب";
       if (t.kind === "percent" && (t.value <= 0 || t.value > 100)) e[`settings.rewardTiers.${k}.value`] = "النسبة بين 1 و100";
       if (t.kind === "amount" && t.value <= 0) e[`settings.rewardTiers.${k}.value`] = "أدخل قيمة الخصم";
@@ -504,7 +511,8 @@ export function validateConfig(cfg: CardConfig, now = new Date()): ValidationErr
   if (cfg.design.labelLeft.trim() && cfg.design.labelLeft.trim() === cfg.design.labelRight.trim()) e["design.labelRight"] = "اسم الحقل الثاني مكرر";
   if (s.happyHours.enabled) {
     if (!s.happyHours.days.length) e["settings.happyHours.days"] = "اختر يومًا واحدًا على الأقل";
-    if (s.happyHours.from >= s.happyHours.to) e["settings.happyHours.to"] = "وقت النهاية يجب أن يكون بعد البداية";
+    // a window may cross midnight (22:00 → 01:00, a café open late): only a zero-length window is refused (MDE-6)
+    if (s.happyHours.from === s.happyHours.to) e["settings.happyHours.to"] = "وقت النهاية يجب أن يختلف عن البداية (نافذة تعبر منتصف الليل مقبولة، مثل 22:00 إلى 01:00)";
     if (!(s.happyHours.multiplier > 1)) e["settings.happyHours.multiplier"] = "المضاعف أكبر من 1";
   }
   if (s.expiry.mode === "date" && !s.expiry.date) e["settings.expiry.date"] = "حدد تاريخ الانتهاء";
@@ -832,7 +840,9 @@ export function expiryNotice(cfg: CardConfig, life: StampLifeInfo | null | undef
 
 export function currentDiscount(cfg: CardConfig, totalSpend: number) {
   const tiers = [...cfg.settings.discountTiers].sort((a, b) => a.spend - b.spend);
-  let pct = tiers[0]?.percent ?? 0;
+  // no discount below the lowest tier's own threshold (review 2026-12-21, MDE-1: the first tier's percent used to be
+  // granted from 0 ر.س, whatever its spend said)
+  let pct = 0;
   for (const t of tiers) if (totalSpend >= t.spend) pct = t.percent;
   return pct;
 }
@@ -1176,11 +1186,18 @@ export function inHappyHours(cfg: CardConfig, now: Date) {
   const h = cfg.settings.happyHours;
   if (!h.enabled) return false;
   const c = riyadhClock(now);
-  if (Array.isArray(h.days) && h.days.length && !h.days.includes(c.wd)) return false;
   const m = c.h * 60 + c.min;
   const [fh, fm] = h.from.split(":").map(Number);
   const [th, tm] = h.to.split(":").map(Number);
-  return m >= fh * 60 + fm && m < th * 60 + tm;
+  const a = fh * 60 + fm;
+  const b = th * 60 + tm;
+  // a window that crosses midnight (22:00 → 01:00) belongs to the weekday it STARTED on: the part after midnight
+  // counts for the previous day's weekday (review 2026-12-21, MDE-6)
+  const overnight = a > b;
+  const inWindow = overnight ? m >= a || m < b : m >= a && m < b;
+  if (!inWindow) return false;
+  const wd = overnight && m < b ? (c.wd + 6) % 7 : c.wd;
+  return !(Array.isArray(h.days) && h.days.length && !h.days.includes(wd));
 }
 
 const sameDay = sameRiyadhDate;
@@ -1198,7 +1215,8 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
   const s = cfg.settings;
   const purchase = Math.max(0, Number(inp.purchase) || 0);
   const qty = Math.max(0, Number(inp.qty) || 0);
-  if (st.expiresAt && new Date(st.expiresAt) < now && !(cfg.type === "membership" && inp.action === "redeem"))
+  // an expired membership or prepaid pack can still be renewed (the renewal is what gives it a new validity)
+  if (st.expiresAt && new Date(st.expiresAt) < now && !((cfg.type === "membership" || cfg.type === "multipass") && inp.action === "redeem"))
     return { ok: false, error: "البطاقة منتهية الصلاحية" };
   if (s.oncePerDay && isVisitStep(cfg.type, inp.action) && inp.lastVisitAt && sameDay(new Date(inp.lastVisitAt), now))
     return { ok: false, error: "تم تسجيل زيارة لهذه البطاقة اليوم (زيارة واحدة في اليوم)" };
@@ -1314,8 +1332,9 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
     }
     case "cashback": {
       if (inp.action === "redeem") {
-        const amt = purchase || qty;
-        if (amt <= 0) return { ok: false, error: "أدخل المبلغ المراد استخدامه" };
+        // the amount comes from the purchase field alone: a body without it must not spend «qty» = 1 SAR (MDE-5)
+        const amt = purchase;
+        if (amt <= 0) return { ok: false, error: SPEND_AMOUNT_TEXT };
         if (amt > r2(st.balance)) return { ok: false, error: "الرصيد غير كاف" };
         return {
           ok: true,
@@ -1372,8 +1391,9 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
           countsAsVisit: false,
         };
       }
-      const amt = purchase || qty;
-      if (amt <= 0) return { ok: false, error: "أدخل مبلغ الشراء" };
+      // the spend comes from the purchase field alone (MDE-5: a body without it used to deduct «qty» = 1 SAR)
+      const amt = purchase;
+      if (amt <= 0) return { ok: false, error: SPEND_AMOUNT_TEXT };
       if (amt > r2(st.balance)) return { ok: false, error: "الرصيد غير كاف" };
       return {
         ok: true,
@@ -1397,12 +1417,28 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
     }
     case "multipass": {
       if (inp.action === "redeem") {
+        // a new pack: the visits start again and, with a day-based validity, the pack is valid for its days from
+        // now (or from the current end, when it has not passed yet), like a membership renewal (review 2026-12-21,
+        // MDE-2: the second pack used to expire on the first pack's date, and an expired pack could not be renewed)
+        const update: { visits: number; expiresAt?: Date | null } = { visits: 0 };
+        let until = "";
+        const expired = !!st.expiresAt && new Date(st.expiresAt) < now;
+        // a fixed programme date that passed cannot be renewed into: the pack would stay expired (review R40-C2)
+        if (expired && s.expiry.mode === "date") return { ok: false, error: "انتهت صلاحية هذه الباقة بتاريخ ثابت. غيّر تاريخ الانتهاء في إعدادات البطاقة قبل التجديد." };
+        // no programme expiry (a link's own limit set the date): the new pack is open-ended
+        if (expired && s.expiry.mode !== "days") update.expiresAt = null;
+        if (s.expiry.mode === "days" && s.expiry.days > 0) {
+          const base = st.expiresAt && new Date(st.expiresAt) > now ? new Date(st.expiresAt) : now;
+          const exp = endOfRiyadhDayAfter(base, s.expiry.days);
+          update.expiresAt = exp;
+          until = ` حتى ${fmtDate(exp, cfg)}`;
+        }
         return {
           ok: true,
-          update: { visits: 0 },
+          update,
           kind: "adjust",
           amount: s.visitsTotal,
-          message: `تم تجديد الباقة (${arCount(s.visitsTotal, ["زيارة واحدة", "زيارتان", "زيارات", "زيارة"])})`,
+          message: `تم تجديد الباقة (${arCount(s.visitsTotal, ["زيارة واحدة", "زيارتان", "زيارات", "زيارة"])})${until}`,
           countsAsVisit: false,
         };
       }

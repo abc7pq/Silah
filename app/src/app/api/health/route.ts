@@ -26,8 +26,10 @@ export async function GET() {
   // before the first tick (3 s after boot) count from the start
   const lastAt = Date.parse(s.lastTick?.at ?? s.startedAt ?? "");
   const interval = s.intervalMs ?? 60_000;
-  // running with a tick inside the last 5 intervals (the loop ticks every interval even when there is nothing to do)
-  const scheduler = s.disabled ? "disabled" : !s.running ? "stopped" : Date.now() - lastAt < interval * 5 ? "running" : "stale";
+  // running with a tick inside the last 5 intervals (the loop ticks every interval even when there is nothing to do);
+  // «errors» when the last three ticks each ended with a failing step (jobs, scheduled pushes, …): the loop is alive but
+  // not doing its work, which used to look like «running» (review 2026-12-21, OPS-2)
+  const scheduler = s.disabled ? "disabled" : !s.running ? "stopped" : Date.now() - lastAt >= interval * 5 ? "stale" : s.errorTicks >= 3 ? "errors" : "running";
   const ok = dbOk && (scheduler === "running" || scheduler === "disabled");
   return NextResponse.json(
     { ok, db: dbOk, scheduler },

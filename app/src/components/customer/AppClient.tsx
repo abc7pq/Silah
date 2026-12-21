@@ -124,9 +124,11 @@ export async function enablePush(serial: string): Promise<PushResult> {
   if (!pushSupported() || !VAPID_KEY) return fail("unsupported");
   if (!window.isSecureContext) return fail("insecure");
   try {
-    const reg = await swRegistration();
+    // the permission prompt FIRST, right after the tap: WebKit lets a prompt open only inside the tap's activation,
+    // and waiting for the service worker (up to 8 s on a slow network) used to spend it (review 2026-12-21, PH-3)
     const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
     if (perm !== "granted") return fail(perm === "denied" ? "denied" : "default");
+    const reg = await swRegistration();
     const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_KEY) }));
     const r = await fetch(`/api/pass/${serial}/subscribe`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), permission: perm }) });
     if (!r.ok) {

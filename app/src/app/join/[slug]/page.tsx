@@ -12,7 +12,7 @@ import { JoinFooter } from "@/components/customer/JoinFooter";
 import { deviceSerials } from "@/components/customer/server";
 import { Analytics } from "@/components/customer/Analytics";
 import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
-import { OFFERS_INCLUDED_TEXT, OFFERS_NO_BOX_TEXT, cardInfoRows, deviceFromUA, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
+import { OFFERS_INCLUDED_TEXT, cardInfoRows, deviceFromUA, inAppBrowser, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
 import { joinClosed, JOIN_LOCKED } from "@/lib/access";
 import { DEFAULT_OG_IMAGE, usableLogo } from "@/lib/ogImage";
 
@@ -59,11 +59,15 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const cfg = configFromRow(card);
   const d = cfg.design;
   const brand = cfg.info.companyName || card.merchant.companyName || card.name;
-  const device = deviceFromUA((await headers()).get("user-agent"));
+  const ua = (await headers()).get("user-agent");
+  const device = deviceFromUA(ua);
+  // inside Instagram / Snapchat / TikTok / Facebook (how cafés share links) the wallet hand-off cannot work: the card is
+  // issued as a web card and the page says how to add it to the wallet (review 2026-12-21, PH-1)
+  const inApp = inAppBrowser(ua);
   const s = cfg.settings;
   // a real wallet button only when the server has that wallet's credentials (see /dashboard/settings/wallets)
   const avail = walletAvailability(cfg);
-  const wallet = device === "iPhone" && avail.apple ? "apple" : device === "Android" && avail.google ? "google" : "pwa";
+  const wallet = inApp ? "pwa" : device === "iPhone" && avail.apple ? "apple" : device === "Android" && avail.google ? "google" : "pwa";
 
   const onBg = d.showBgOnForm;
   const pageBg = onBg ? d.bg : "#F1F5F9";
@@ -181,13 +185,18 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
               wallet={wallet}
               privacyRequired={s.privacyPolicy}
               consentText={consent}
-              offersText={s.privacyPolicy ? OFFERS_INCLUDED_TEXT : OFFERS_NO_BOX_TEXT}
+              offersText={OFFERS_INCLUDED_TEXT}
               defaultDial={s.countryCode}
               utm={utm}
               refCode={referrerCode}
               blocked={blocked}
               accent={isLightColor(d.bg) ? "#0E3B43" : d.bg}
             />
+          )}
+          {inApp && !blocked && (device === "iPhone" ? avail.apple : avail.google) && (
+            <p className="mt-3 text-center text-[12px] leading-5 text-mut" data-testid="in-app-note">
+              لإضافة البطاقة إلى {device === "iPhone" ? "Apple Wallet" : "Google Wallet"} افتح هذا الرابط في {device === "iPhone" ? "Safari" : "Chrome"} (من قائمة ⋯ اختر «فتح في المتصفح»). هنا تحصل على بطاقة الويب وتعمل بالكامل.
+            </p>
           )}
         </div>
 

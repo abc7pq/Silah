@@ -1,5 +1,9 @@
 "use client";
 import { useState } from "react";
+import { TRIAL_DAYS } from "@/config/plans";
+
+/** The nightly prune of unconfirmed, cardless sign-ups (round 40): said here and in the confirmation e-mail. */
+const UNCONFIRMED_DELETE_TEXT = `يُحذف الحساب تلقائيًا بعد ${TRIAL_DAYS} يومًا إن لم يُؤكَّد البريد ولم تُنشأ بطاقة.`;
 
 /**
  * Dashboard strip while the e-mail is not confirmed (round 18): cards cannot go live until it is. `failed`: the latest
@@ -40,6 +44,7 @@ export function ConfirmEmailStrip({ email, failed = false }: { email: string; fa
           {state === "busy" ? "لحظة…" : "أعد إرسال الرابط"}
         </button>
       )}
+      {state !== "sent" && <span className="block font-normal">{UNCONFIRMED_DELETE_TEXT}</span>}
     </div>
   );
 }

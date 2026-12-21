@@ -86,7 +86,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   if (digits.length < 9 || digits.length > 15) return err("رقم الجوال غير صحيح، تأكد من رمز الدولة والرقم");
   // a Saudi number is a mobile: +966 5XXXXXXXX, like the lead form (QA 2026-12-08 M4: 412345678 was accepted)
   if (digits.startsWith("966") && !/^9665\d{8}$/.test(digits)) return err("رقم الجوال غير صحيح: 9 أرقام تبدأ بـ 5");
-  if (cfg.settings.privacyPolicy && !b.privacy) return err("يجب الموافقة على الشروط وسياسة الخصوصية");
+  // always required since round 40 (COPY-4): every join writes its consent rows, as the legal pages promise
+  if (!b.privacy) return err("يجب الموافقة على الشروط وسياسة الخصوصية");
 
   const fullName = byKind.name || [byKind.first, byKind.last].filter(Boolean).join(" ").trim();
   const dob = byKind.dob ? parseDmy(byKind.dob) : null;
@@ -245,11 +246,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   } else if (viaSms) {
     // not this device: the stored profile is neither shown nor changed
   } else if (freshJoin) {
-    // a fresh self-join on a profile with no card left: the typed details replace the stored ones (never shown)
-    customer = await db.customer.update({
-      where: { id: customer.id },
+    // a fresh self-join on a profile with no card left: the typed details replace the stored ones (never shown).
+    // Guarded on «still no card»: the profile's first card may be in flight in another request (review 2026-12-21,
+    // DI-1), and then whoever typed the number is not its device: nothing stored is overwritten or answered
+    const r = await db.customer.updateMany({
+      where: { id: customer.id, cards: { none: {} } },
       data: { name: fullName || "عميل", email: byKind.email ?? "", birthday: dob ? `${pad2(dob.d)}/${pad2(dob.m)}` : "", utm, device, marketing: !(await optedOut(customer.id)), extra: JSON.stringify(extra) },
     });
+    if (r.count !== 1) return err("وصل طلبك مرتين في اللحظة نفسها، انتظر لحظة ثم أعد المحاولة", 409);
+    customer = await db.customer.findUniqueOrThrow({ where: { id: customer.id } });
   } else {
     // known customer joining another card of the same merchant: fill blanks only
     const old = (() => {
@@ -302,7 +307,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   // a double submit for a known customer: the first request's card is answered instead of a second one
   if (!isNewCustomer) {
     const again = await db.customerCard.findFirst({ where: { cardId: card.id, customerId: customer.id } });
-    if (again) return viaSms ? smsAnswer(again.code, true) : NextResponse.json({ id: again.id, serial: again.code, existing: true, sameDevice: true, restored: false, pushOptIn: again.pushOptIn });
+    // the serial goes back only to the customer's own device; anyone else gets the SMS answer (review 2026-12-21, DI-1)
+    if (again) return sameDevice ? NextResponse.json({ id: again.id, serial: again.code, existing: true, sameDevice: true, restored: false, pushOptIn: again.pushOptIn }) : smsAnswer(again.code, true);
   }
   let code = serialCode();
   while (await db.customerCard.findUnique({ where: { code } })) code = serialCode();
@@ -332,7 +338,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     if ((e as { code?: string }).code !== "P2002") throw e;
     const again = await db.customerCard.findFirst({ where: { cardId: card.id, customerId: customer.id } });
     if (!again) throw e;
-    return viaSms ? smsAnswer(again.code, true) : NextResponse.json({ id: again.id, serial: again.code, existing: true, sameDevice: true, restored: false, pushOptIn: again.pushOptIn });
+    // a brand-new customer's double tap is this device; a known customer's serial goes only to their own device (DI-1)
+    return sameDevice || isNewCustomer ? NextResponse.json({ id: again.id, serial: again.code, existing: true, sameDevice: true, restored: false, pushOptIn: again.pushOptIn }) : smsAnswer(again.code, true);
   }
   // maxCards / test limit under concurrent joins: the count above can be passed by parallel requests; keep only the
   // cards issued within the limit (by creation order) and take this one back when it came after the limit

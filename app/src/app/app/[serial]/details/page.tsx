@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { awaitingActivation, configFromRow, fmtDate, fmtNum, stampsPhrase, type CardState } from "@/lib/cardModel";
+import { formatScanCode } from "@/lib/scanCode";
 import { passViewFor } from "@/components/customer/view";
 import { Icon } from "@/components/Icon";
 import { MiniPass, validUntil } from "@/components/customer/Pass";
@@ -160,7 +161,7 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
       <Block>
         <Row k="اسم البطاقة" v={cc.card.name} />
         <Row k="النشاط التجاري" v={brand} />
-        <Row k="الرقم التسلسلي" v={cc.code} en />
+        <Row k="رقم البطاقة" v={cc.scanCode ? formatScanCode(cc.scanCode) : cc.code} en />
         <Row k="تاريخ الإصدار" v={fmtDate(cc.createdAt, cfg)} en />
       </Block>
 

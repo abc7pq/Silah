@@ -132,7 +132,7 @@ function SearchDialog({ onPick, onClose, announce, codeOnly = false }: { onPick:
       >
         <div className="px-4 pt-4">
           <h2 id="sc-search-title" className="text-[16px] font-bold text-navy">البحث عن عميل</h2>
-          <p className="mt-0.5 text-[12.5px] text-mut" data-testid="search-hint">{codeOnly ? "بالرقم التسلسلي فقط (البحث بالاسم والجوال يحتاج صلاحية «رؤية بيانات العملاء»)" : "الرقم التسلسلي، الاسم، الجوال أو البريد"}</p>
+          <p className="mt-0.5 text-[12.5px] text-mut" data-testid="search-hint">{codeOnly ? "برقم البطاقة فقط (البحث بالاسم والجوال يحتاج صلاحية «رؤية بيانات العملاء»)" : "رقم البطاقة، الاسم، الجوال أو البريد"}</p>
           <input
             data-autofocus
             value={q}
@@ -261,7 +261,7 @@ const SETTINGS: { k: keyof Prefs; icon: string; t: string; d: string }[] = [
   { k: "vibrate", icon: "vibrate", t: "الاهتزاز", d: "اهتزاز قصير عند قراءة الرمز ونجاح العملية (على الأجهزة الداعمة)." },
   { k: "beep", icon: "sound", t: "صوت التنبيه", d: "نغمة قصيرة عند نجاح المسح، ونغمة منخفضة عند الخطأ." },
   { k: "showResult", icon: "result", t: "عرض شاشة النتيجة", d: "شاشة كاملة بما تغيّر والرصيد الجديد بعد كل عملية. عند الإيقاف تظهر رسالة قصيرة أعلى الشاشة." },
-  { k: "copySerial", icon: "clip", t: "نسخ الرقم التسلسلي", d: "نسخ رقم البطاقة إلى الحافظة بعد كل مسح (لنظام نقاط البيع مثلا)." },
+  { k: "copySerial", icon: "clip", t: "نسخ رقم البطاقة", d: "نسخ رقم البطاقة (قيمة الباركود) إلى الحافظة بعد كل مسح (لنظام نقاط البيع مثلا)." },
 ];
 
 function SettingsView({ prefs, setPrefs, onBack }: { prefs: Prefs; setPrefs: (p: Prefs) => void; onBack: () => void }) {
@@ -540,8 +540,9 @@ export function ScannerApp({
     setFromScan(scanned);
     setCard(c);
     if (scanned) feedback(prefs, true);
+    // the raw code, as the barcode carries it (a POS matches the scanned value), not the dashed display form (COPY-5)
     if (prefs.copySerial)
-      void copyText(c.code).then((ok) => ok && setToast({ ok: true, text: "تم نسخ رقم البطاقة", code: c.code }));
+      void copyText(c.code.replace(/-/g, "")).then((ok) => ok && setToast({ ok: true, text: "تم نسخ رقم البطاقة (قيمة الباركود)", code: c.code.replace(/-/g, "") }));
   }
 
   /** The camera (or a "silah:scan" bridge event) decoded a code. The camera stays mounted (paused) under the card. */
@@ -559,7 +560,7 @@ export function ScannerApp({
       feedback(prefs, false);
       const p: Problem = r.network
         ? { title: "تعذّر الاتصال بالخادم", hint: "تحقق من الإنترنت ثم امسح مجددًا. العمليات المرسلة من قبل محفوظة.", reason: "network" }
-        : r.data.problem ?? { title: r.data.error || "لم نجد البطاقة", hint: may("customers") ? "امسح مجددًا أو ابحث بجوال العميل." : "امسح مجددًا أو ابحث برقم البطاقة التسلسلي." };
+        : r.data.problem ?? { title: r.data.error || "لم نجد البطاقة", hint: may("customers") ? "امسح مجددًا أو ابحث بجوال العميل." : "امسح مجددًا أو ابحث برقم البطاقة." };
       setProblem(p);
       announce(`${p.title}. ${p.hint}`);
       return;

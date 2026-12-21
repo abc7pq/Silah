@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireMerchant } from "@/lib/auth";
 import { withMerchantLock } from "@/lib/limits";
-import { configFromRow, initialState } from "@/lib/cardModel";
+import { configFromRow, fixedExpiryPassed, initialState, parseMultiRewards } from "@/lib/cardModel";
 import { newScanCode, serialCode } from "@/lib/ids";
 import { logSend } from "@/lib/outbox";
 import { countSegment, parseRules, type Rule } from "@/lib/segments";
@@ -60,6 +60,9 @@ async function issueCard(merchantId: string, customerId: string, cardId: string,
   // a paused card issues nothing (as on the join page); it is not a test card either (review 2026-12-19, L1)
   if (card.status === "paused") return { ok: false, error: `«${card.name}» موقوفة مؤقتًا. أعد تفعيلها لإصدار بطاقات جديدة.` };
   const cfg = configFromRow(card);
+  // a passed fixed expiry issues nothing here either: the join page refuses it, and a card issued now would be expired
+  // at birth (review 2026-12-21, DI-8)
+  if (fixedExpiryPassed(cfg.settings)) return { ok: false, error: `انتهت صلاحية «${card.name}»: حدّد تاريخ انتهاء جديدًا قبل إصدار بطاقات منها.` };
   const init = initialState(cfg);
   let code = serialCode();
   while (await db.customerCard.findUnique({ where: { code } })) code = serialCode();
@@ -305,15 +308,38 @@ export async function adjustStat(fd: FormData) {
       const data: Record<string, number | Date> = { [field]: whole ? cur + delta : Math.round((cur + delta) * 100) / 100 };
       let after = data[field] as number;
       let n = `تعديل يدوي: ${ADJUSTABLE[field]} ${delta > 0 ? "+" : "−"}${Math.abs(delta)}`;
-      if (field === "stamps" && cc.card.type === "stamp") {
-        const total = Math.max(1, configFromRow(cc.card).design.stampCount);
-        if (after >= total) {
-          const earned = Math.floor(after / total);
-          after = after % total;
-          data.stamps = after;
-          data.rewardsAvailable = cc.rewardsAvailable + earned;
+      if (field === "stamps" && cc.card.type === "stamp" && delta > 0) {
+        // the same rule as the scanner (cardModel.applyScan): a full card and every «مكافآت متعددة» milestone earn a
+        // reward, and with «صرف تلقائي» it counts as redeemed, not as available (review 2026-12-21, DI-6: the manual
+        // adjust used to wrap the full card into rewardsAvailable only)
+        const cfgC = configFromRow(cc.card);
+        const total = Math.max(1, cfgC.design.stampCount);
+        const milestones = parseMultiRewards(cfgC.info.multiRewards, total);
+        let stamps = cur;
+        let avail = cc.rewardsAvailable;
+        let redeemed = cc.rewardsRedeemed;
+        let earned = 0;
+        for (let k = 0; k < delta; k++) {
+          stamps++;
+          let hitM = false;
+          if (stamps >= total) {
+            stamps = 0;
+            hitM = true;
+          } else if (milestones.includes(stamps)) hitM = true;
+          if (hitM) {
+            earned++;
+            if (cfgC.info.autoRedeem) redeemed++;
+            else avail++;
+          }
+        }
+        after = stamps;
+        data.stamps = stamps;
+        if (earned) {
+          data.rewardsAvailable = avail;
+          data.rewardsRedeemed = redeemed;
           data.lastRewardAt = new Date();
-          n += ` — اكتملت ${arCount(earned, ["مكافأة واحدة", "مكافأتان", "مكافآت", "مكافأة"])}`;
+          if (cfgC.info.autoRedeem) data.lastRedeemAt = new Date();
+          n += ` — اكتملت ${arCount(earned, ["مكافأة واحدة", "مكافأتان", "مكافآت", "مكافأة"])}${cfgC.info.autoRedeem ? " (صُرفت تلقائيًا)" : ""}`;
         }
       }
       if (field === "rewardsAvailable" && delta > 0) data.lastRewardAt = new Date();

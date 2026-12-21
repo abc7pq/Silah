@@ -77,6 +77,8 @@ export function LiveRefresh({ serial, v, every = 8000 }: { serial: string; v: st
 
 const CARD_CACHE = "silah-card-v1";
 const STALE_MS = 90_000;
+/** a server/phone clock difference up to this is skew, not age (phones are often a few minutes off) */
+const SKEW_TOLERANCE_MS = 10 * 60e3;
 /** Cache key prefix of the per-page asset lists (JSON array of URLs) that cacheCardPage keeps for its trim. */
 const ASSET_INDEX = "/__silah-assets";
 
@@ -140,8 +142,20 @@ async function cacheCardPage() {
 export function OfflineCard({ renderedAt }: { renderedAt: number }) {
   const [online, setOnline] = useState(true);
   const [now, setNow] = useState(renderedAt);
+  // the age of this copy is measured on the phone's own clock from the moment it mounted; the server/phone difference
+  // at mount counts only when it is far too large to be clock skew (a cached copy from long ago), so a phone a few
+  // minutes off never sees a false «آخر تحديث» note (review 2026-12-21, PH-5)
+  // measured in the effect, not in the first render: the server HTML (and a cached copy of it) holds the empty note,
+  // so the first client render must match it (review R40-CLI-2)
+  const [mount, setMount] = useState({ at: renderedAt, ageAtArrival: 0 });
+  const measured = useRef(false);
   useEffect(() => {
     const upd = () => {
+      if (!measured.current) {
+        measured.current = true;
+        const skew = Date.now() - renderedAt;
+        setMount({ at: Date.now(), ageAtArrival: Math.abs(skew) > SKEW_TOLERANCE_MS ? Math.max(0, skew) : 0 });
+      }
       setOnline(navigator.onLine !== false);
       setNow(Date.now());
     };
@@ -154,7 +168,7 @@ export function OfflineCard({ renderedAt }: { renderedAt: number }) {
       window.removeEventListener("online", upd);
       window.removeEventListener("offline", upd);
     };
-  }, []);
+  }, [renderedAt]);
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
     // register once the page is idle (never competes with the card's first paint); failures are harmless
@@ -165,14 +179,15 @@ export function OfflineCard({ renderedAt }: { renderedAt: number }) {
     if (document.readyState === "complete") setTimeout(go, 300);
     else window.addEventListener("load", () => setTimeout(go, 300), { once: true });
   }, []);
-  const stale = now - renderedAt > STALE_MS;
+  const ageMs = mount.ageAtArrival + Math.max(0, now - mount.at);
+  const stale = ageMs > STALE_MS;
   if (online && !stale) return <div role="status" aria-live="polite" className="sr-only" />;
   return (
     <div role="status" aria-live="polite" data-cache-note className="mb-3 flex items-center gap-2 rounded-2xl bg-white/[.07] px-3.5 py-2 text-[12.5px] leading-5 text-white/80 ring-1 ring-white/10">
       <Icon name="clock" size={16} className="shrink-0 text-amber" />
       <span>
         {online ? "" : "أنت غير متصل بالإنترنت — "}
-        آخر تحديث {arRelative(new Date(renderedAt), new Date(now))}. يمكنك عرض الرمز للموظف كالمعتاد.
+        آخر تحديث {arRelative(new Date(now - ageMs), new Date(now))}. يمكنك عرض الرمز للموظف كالمعتاد.
       </span>
     </div>
   );

@@ -372,7 +372,7 @@ export async function DashBody({
             </div>
           </div>
         ) : (
-          <div className="box"><NoData text="لا توجد تقييمات في هذه الفترة" body="اطلب من عملائك تقييم زيارتهم بإشعار تلقائي بعد كل ختم." action={A.review} /></div>
+          <div className="box"><NoData text="لا توجد تقييمات في هذه الفترة" body="اطلب من عملائك تقييم زيارتهم بإشعار تلقائي بعد كل زيارة." action={A.review} /></div>
         )}
       </Section>
 

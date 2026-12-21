@@ -1,5 +1,10 @@
 import "server-only";
 import { db } from "./db";
+import { hit } from "./rateLimit";
+import { notifyOwner } from "./notifyOwner";
+
+/** E-mails a day before sendEmail stops sending (the Resend free plan allows 100). */
+export const EMAIL_DAILY_BUDGET = 90;
 import { createResetToken, createVerifyToken, RESET_TTL_MS, VERIFY_TTL_HOURS } from "./auth";
 import { publicUrl } from "./publicUrl";
 import { resetPasswordEmail, staffInviteEmail, verifyEmail } from "./emailTemplates";
@@ -108,7 +113,14 @@ export async function sendEmail(p: {
   const sk = sendgridKey();
   let status: EmailStatus = "logged";
   let detail = "";
-  if (rk || sk) {
+  // a daily sending budget under the provider's free quota (Resend: 100 a day): a sign-up flood then degrades to
+  // «failed» rows and one Telegram line to the owner instead of silently eating every real confirmation and reset
+  // e-mail of the day (review 2026-12-21, SEC2-2)
+  if ((rk || sk) && !hit("email:day", EMAIL_DAILY_BUDGET, 24 * 36e5).ok) {
+    status = "failed";
+    detail = " [daily budget]";
+    if (hit("email:day:alert", 1, 24 * 36e5).ok) void notifyOwner(`⚠️ صِلة: بلغ البريد حد ${EMAIL_DAILY_BUDGET} رسالة خلال 24 ساعة؛ لا يُرسل شيء حتى تنتهي المدة (قد تكون تسجيلات مزعجة: راجع /admin/signups).`).catch(() => null);
+  } else if (rk || sk) {
     try {
       const r = rk ? await viaResend(rk, p) : await viaSendgrid(sk, p);
       status = r.ok ? "sent" : "failed";

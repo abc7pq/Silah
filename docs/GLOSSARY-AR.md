@@ -38,6 +38,7 @@ One word per idea, everywhere: dashboard, customers, messages, scanner, customer
 | Card status | **نشطة** / **تجريبية** / **موقوفة** |
 | The merchant's offers pushed to a customer's card (what the join consent includes and the card details switch stops) | **العروض والرسائل التسويقية** («استلام العروض والرسائل التسويقية») — never «إشعارات» for them: an «إشعار» is a card update the customer cannot stop |
 | Scanner | **الماسح** |
+| The web card (the card page opened in the browser and added to the home screen) | **بطاقة ويب** on the landing and in the plan text, **بطاقة الويب** with the article inside a sentence (the in-app browser note); the CSV export's **تطبيق ويب** names the install channel, not the card (round 40) |
 | The code printed under a pass's barcode (the 12-character scan code, or the 12-digit serial of older passes) | **رقم البطاقة** (what the pass and the card page call it; the kiosk asks the customer to type it) — never «الرقم التسلسلي» to a customer |
 | The barcode / QR on a pass | **الباركود** («امسح الباركود»); the image's label is **رمز البطاقة** — never ask a customer to «type» the رمز |
 | Push notification | **إشعار** (pl. إشعارات)؛ «إشعار فوري» only where the type matters |

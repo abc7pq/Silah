@@ -167,7 +167,14 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
               )}
               <Err msg={err("settings.amountPerStamp")} />
             </Sec>
-            <Sec title="المكافآت" req hint="يمكنك إضافة أكثر من مكافأة؛ تُمنح بالترتيب عند الأرقام المحددة في «مكافآت متعددة» (خطوة المعلومات، قبل هذه الخطوة).">
+            {/* one reward name: it is what the full card (and every «مكافآت متعددة» milestone) grants. The former list of
+                tiers with a kind and a value promised ordered, valued rewards that nothing ever granted (review
+                2026-12-21, COPY-2): only the first name was used. Older cards keep their saved tiers; the first is shown. */}
+            <Sec title="المكافأة" req hint="اسم المكافأة التي يصرفها العميل عند اكتمال البطاقة، وعند كل رقم تحدده في «مكافآت متعددة» (خطوة المعلومات).">
+              <input className={`inp ${errCls(err("settings.rewardTiers.0.name"))}`} value={s.rewardTiers[0]?.name ?? ""} placeholder="مثل: قهوة مجانية" aria-label="اسم المكافأة" onChange={(e) => setTier(0, { name: e.target.value })} />
+              <Err msg={err("settings.rewardTiers.0.name")} />
+            </Sec>
+            {false && (
               <div className="space-y-2">
                 {s.rewardTiers.map((r, i) => (
                   <div key={i}>
@@ -191,7 +198,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                 </button>
                 <p>{s.rewardTiers.map((r) => (r.kind === "amount" ? `${r.name || "—"}: خصم ${r.value} ر.س` : r.kind === "percent" ? `${r.name || "—"}: خصم ${r.value}%` : r.name || "—")).join(" · ")}</p>
               </div>
-            </Sec>
+            )}
           </>
         )}
 
@@ -309,9 +316,9 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         {adv && (
           <div id="adv-settings" data-testid="adv-settings">
             <p className="mb-0.5 mt-4 text-[11px] font-semibold uppercase tracking-wide text-mut">البطاقة</p>
-        <Sec title="نوع الباركود" hint="يظهر على البطاقة ويحمل رقمها التسلسلي، ويقرؤه ماسح صِلة بالكاميرا.">
+        <Sec title="نوع الباركود" hint="يظهر على البطاقة ويحمل رقم البطاقة، ويقرؤه ماسح صِلة بالكاميرا.">
           <Chips value={s.barcode === "code128" ? "pdf417" : s.barcode} onChange={(v) => setS("barcode", v)} options={[["pdf417", "PDF417"], ["qr", "QR Code"], ["none", "بدون باركود"]]} />
-          {s.barcode === "none" && <p className="mt-2">تُعرض البطاقة برقمها التسلسلي فقط، ويبحث الموظف عنها بالرقم في الماسح.</p>}
+          {s.barcode === "none" && <p className="mt-2">تُعرض البطاقة برقمها فقط، ويكتبه الموظف في الماسح.</p>}
           {s.barcode === "code128" && <p className="mt-2">هذه البطاقة محفوظة بباركود Code 128 (إعداد قديم) وما زال يعمل. اختر PDF417 أو QR للتحويل.</p>}
         </Sec>
 
@@ -371,7 +378,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
           </Sec>
         )}
 
-        <Sec title="المواقع" hint="الفروع المرتبطة بالبطاقة (للإشعارات الجغرافية وتقارير الفروع).">
+        <Sec title="المواقع" hint="الفروع التي تظهر عندها بطاقتك على شاشة قفل العميل عند الاقتراب في Apple Wallet على iPhone (البطاقة تحمل أول 10 مواقع). يمكنك أيضًا ربط البطاقات من صفحة «المواقع».">
           {ctx.locations.length === 0 ? (
             <p>لا توجد مواقع بعد.</p>
           ) : (
@@ -516,7 +523,9 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
           <Err msg={err("settings.countryCode")} />
         </Sec>
 
-        <Sec title="الموافقة على الخصوصية" req right={<Tg on={s.privacyPolicy} onChange={(v) => setS("privacyPolicy", v)} label="إظهار خانة الموافقة" />} hint="نص خانة الموافقة في نموذج الإصدار، والنص الكامل الذي يظهر عند الضغط عليه.">
+        {/* the consent box is always shown (review 2026-12-21, COPY-4: hiding it issued cards with no consent record,
+            while the legal pages promise one for every join); only its texts are editable */}
+        <Sec title="الموافقة على الخصوصية" req hint="تظهر خانة الموافقة في كل نموذج إصدار وتُسجَّل الموافقة مع كل انضمام. هنا نصّها، والنص الكامل الذي يظهر عند الضغط عليه.">
           <label className="lb mt-0">نص الموافقة</label>
           <EText value={s.privacyText} onChange={(v) => setS("privacyText", v)} err={err("settings.privacyText")} emoji={false} label="نص الموافقة" />
           <label className="lb">النص الكامل لسياسة الخصوصية</label>

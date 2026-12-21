@@ -71,11 +71,14 @@ export function brandOf(cfg: CardConfig, row: PassRow) {
   return cfg.info.companyName || row.card.merchant.companyName || row.card.name;
 }
 
-/** Locations of the merchant that apply to this card (empty cardIds = none; the dashboard assigns cards explicitly). */
-export function passLocations(cardId: string, rows: LocationRow[]): PassLocation[] {
+/** Locations of the merchant that apply to this card: assigned from /dashboard/locations (`Location.cardIds`) or
+ * ticked in the builder's «المواقع» chips (`settings.locationIds`, read since round 40: they were written and never
+ * read, review 2026-12-21, COPY-1). `LocationRow.id` is optional for callers that have no ids. */
+export function passLocations(cardId: string, rows: (LocationRow & { id?: string })[], chosenIds: string[] = []): PassLocation[] {
   return rows
     .filter((l) => l.active && typeof l.lat === "number" && typeof l.lng === "number")
     .filter((l) => {
+      if (l.id && chosenIds.includes(l.id)) return true;
       try {
         const ids = JSON.parse(l.cardIds || "[]");
         return Array.isArray(ids) && ids.includes(cardId);
@@ -113,7 +116,9 @@ export function passContent(row: PassRow, opts: { cfg?: CardConfig; state?: Card
   const iss = rows.find((r) => r.label === "المُصدر");
   if (iss) back.push({ key: "issuer", label: T.issuer, value: iss.value });
   const links = rows.filter((r) => r.href).map((r) => ({ label: r.label, href: r.href as string }));
-  back.push({ key: "serial", label: T.serial, value: row.code });
+  // «رقم البطاقة» on the back = the number printed under the barcode (the scan code), never the serial, which is the
+  // card's bearer key (review 2026-12-21, PH-2); rows made before round 17C's backfill keep their serial as both
+  back.push({ key: "serial", label: T.serial, value: row.scanCode ? formatScanCode(row.scanCode) : row.code });
 
   let message = "";
   try {
@@ -143,7 +148,7 @@ export function passContent(row: PassRow, opts: { cfg?: CardConfig; state?: Card
     expiresAt,
     voided: expired || removed,
     removed,
-    locations: passLocations(row.cardId, opts.locations ?? []),
+    locations: passLocations(row.cardId, opts.locations ?? [], cfg.settings.locationIds),
     message,
     stampGrid: v.grid ? { total: v.grid.total, filled: v.grid.filled, kind: v.grid.kind ?? "stamps" } : null,
   };

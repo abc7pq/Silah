@@ -13,21 +13,17 @@ export const MapPicker = dynamic(() => import("./LeafletMap"), {
 
 export type GeoHit = { label: string; lat: number; lng: number };
 
-async function nominatim(q: string, saudiOnly: boolean): Promise<GeoHit[]> {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=ar${saudiOnly ? "&countrycodes=sa" : ""}&q=${encodeURIComponent(q)}`;
-  const r = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!r.ok) throw new Error("geocode");
-  const rows = (await r.json()) as { display_name: string; lat: string; lon: string }[];
-  return rows
-    .map((x) => ({ label: x.display_name, lat: +Number(x.lat).toFixed(6), lng: +Number(x.lon).toFixed(6) }))
-    .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
-}
-
-/** Geocode via OpenStreetMap Nominatim — only on an explicit search. Saudi Arabia first; the world only when nothing
+/** Geocode through our own server (`/api/geocode`, round 40: a named app with a cache and a rate limit instead of the
+ *  browser calling OpenStreetMap itself) — only on an explicit search. Saudi Arabia first; the world only when nothing
  *  matches there (a merchant abroad, or a spelling OSM only knows elsewhere). */
 export async function geocode(q: string): Promise<GeoHit[]> {
-  const sa = await nominatim(q, true);
-  return sa.length ? sa : nominatim(q, false);
+  // a network failure throws the generic marker, never the browser's English «Failed to fetch» (review R40-CLI-1)
+  const r = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } }).catch(() => {
+    throw new Error("geocode");
+  });
+  const j = (await r.json().catch(() => ({}))) as { hits?: GeoHit[]; error?: string };
+  if (!r.ok) throw new Error(j.error || "geocode");
+  return j.hits ?? [];
 }
 
 /** Search box + result list. Searches only when the user presses Enter or the button; a pasted Google Maps link is
@@ -94,8 +90,10 @@ export function AddressSearch({
       const h = await geocode(q);
       setHits(h);
       if (!h.length) setErr("لم نجد نتائج. جرّب اسمًا أدق، أو الصق رابط المكان من خرائط Google أو Apple، أو حدد الموقع على الخريطة.");
-    } catch {
-      setErr("تعذّر الاتصال بخدمة البحث. حدد الموقع على الخريطة يدويًا.");
+    } catch (e) {
+      // the server's own sentence when it has one (too many searches, the search service down), else the generic one
+      const msg = e instanceof Error && e.message && e.message !== "geocode" ? e.message : "تعذّر الاتصال بخدمة البحث. حدد الموقع على الخريطة يدويًا.";
+      setErr(msg);
       setHits(null);
     } finally {
       setBusy(false);

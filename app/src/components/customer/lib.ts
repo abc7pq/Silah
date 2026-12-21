@@ -10,6 +10,13 @@ export function deviceFromUA(ua: string | null | undefined): Device {
   return "Desktop";
 }
 
+/** An in-app browser (Instagram, Facebook, Snapchat, TikTok, X, LINE, the Google app, an Android WebView): the Apple /
+ * Google Wallet hand-off cannot complete there, so the join issues a web card and says how to open the real browser. */
+export function inAppBrowser(ua: string | null | undefined): boolean {
+  const s = ua ?? "";
+  return /Instagram|FBAN|FBAV|FB_IAB|Snapchat|TikTok|BytedanceWebview|musical_ly|Twitter|Line\/|GSA\/|; wv\)/i.test(s);
+}
+
 /**
  * Explicit direction for a short value ("9 من 10", "120 ر.س", "Gold"): rtl when its first strong letter is Arabic,
  * else ltr. Used instead of dir="auto", which Safari/WebKit resolves to RTL in style but lays out left-to-right
@@ -204,8 +211,6 @@ export function privacyTexts(cfg: CardConfig, brand: string) {
  *  The noun phrase is the one the card details switch uses («استلام العروض والرسائل التسويقية»), never «إشعارات»
  *  (those are the card updates the customer cannot stop). */
 export const OFFERS_INCLUDED_TEXT = "تشمل الموافقة استلام العروض والرسائل التسويقية من النشاط التجاري على بطاقتك، ويمكنك إيقافها في أي وقت من صفحة تفاصيل البطاقة.";
-/** The same, for a card whose merchant hid the consent box (settings.privacyPolicy off): there is no «موافقة» to refer to. */
-export const OFFERS_NO_BOX_TEXT = "بإصدار البطاقة تصلك العروض والرسائل التسويقية من النشاط التجاري عليها، ويمكنك إيقافها في أي وقت من صفحة تفاصيل البطاقة.";
 
 export function termsText(cfg: CardConfig) {
   const t = (cfg.info.terms || "").trim();

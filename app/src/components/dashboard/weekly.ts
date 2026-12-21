@@ -29,7 +29,7 @@ const ymd = (d: Date) => {
 };
 const q = (rules: Rule[]) => encodeURIComponent(JSON.stringify(rules));
 const customersLink = (rules: Rule[]) => `/dashboard/customers?rules=${q(rules)}`;
-const pushLink = (rules: Rule[], text: string) => `/dashboard/messages/push?rules=${q(rules)}&text=${encodeURIComponent(text)}`;
+const pushLink = (rules: Rule[], text: string, card?: string) => `/dashboard/messages/push?rules=${q(rules)}&text=${encodeURIComponent(text)}${card ? `&card=${encodeURIComponent(card)}` : ""}`;
 
 /** 20 → «8 مساءً», 9 → «9 صباحًا», 13 → «1 ظهرًا». */
 const clock = (h: number) => {
@@ -118,19 +118,28 @@ export async function weeklySummary(merchantId: string, cardId: string | null, n
       action: { label: sleeping === 1 ? "أرسل له تذكيرًا" : sleeping === 2 ? "أرسل لهما تذكيرًا" : "أرسل لهم تذكيرًا", href: pushLink(sleepRules, "اشتقنا لك! يسعدنا أن نراك هذا الأسبوع.") },
     });
 
-  // C. close to a reward (stamp cards): 1–2 stamps away
-  const goal = stampCards[0] ? Math.max(1, configFromRow(stampCards[0]).design.stampCount) : 0;
-  if (goal >= 4) {
-    const closeRules: Rule[] = [{ field: "stamps", op: "gte", value: String(goal - 2) }, { field: "stamps", op: "lt", value: String(goal) }];
-    const close = await count(closeRules);
-    if (close > 0)
+  // C. close to a reward (stamp cards): 1–2 stamps away. Per card: the segment is scoped to the card (so «stamps» is
+  // that card's count, not the sum over every card) and judged against that card's own goal (review 2026-12-21,
+  // MDE-8 + R40-C3); the link opens the push composer on the card with the most such customers
+  {
+    let close = 0;
+    let best: { rules: Rule[]; n: number; cardId: string } | null = null;
+    for (const sc of stampCards) {
+      const goal = Math.max(1, configFromRow(sc).design.stampCount);
+      if (goal < 4) continue;
+      const rules: Rule[] = [{ field: "stamps", op: "gte", value: String(goal - 2) }, { field: "stamps", op: "lt", value: String(goal) }];
+      const n = await countSegment(merchantId, rules, sc.id);
+      close += n;
+      if (n > 0 && (!best || n > best.n)) best = { rules, n, cardId: sc.id };
+    }
+    if (close > 0 && best)
       cand.push({
         id: "close",
         tone: "info",
         icon: "gift",
         score: 1.5 + Math.min(1, close / 10),
         text: `${arCount(close, CUSTOMERS)} على بُعد ختم أو ختمين من المكافأة.`,
-        action: { label: close === 1 ? "شجّعه بإشعار" : close === 2 ? "شجّعهما بإشعار" : "شجّعهم بإشعار", href: pushLink(closeRules, "باقي لك ختم أو ختمان على مكافأتك! نراك قريبًا.") },
+        action: { label: close === 1 ? "شجّعه بإشعار" : close === 2 ? "شجّعهما بإشعار" : "شجّعهم بإشعار", href: pushLink(best.rules, "باقي لك ختم أو ختمان على مكافأتك! نراك قريبًا.", best.cardId) },
       });
   }
 

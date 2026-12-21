@@ -87,7 +87,13 @@ export async function GET(req: Request) {
 
   // spreadsheet formula guard (same rule as the customers export): a cell starting with = @ or a non-numeric + / - gets a leading apostrophe
   const safe = (v: string) => (/^[=@\t\r]/.test(v) || (/^[+-]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) ? `'${v}` : v);
-  const esc = (v: unknown) => `"${safe(String(v ?? "")).replace(/"/g, '""')}"`;
+  // phones as spreadsheet text (`="+966…"`), like the customers export (review 2026-12-21, MDE-7)
+  const phoneCell = (p: string | null | undefined) => (p ? `="${p}"` : "");
+  const PHONE_FORMULA = /^="\+?\d[\d ]*"$/;
+  const esc = (v: unknown) => {
+    const s = String(v ?? "");
+    return `"${(PHONE_FORMULA.test(s) ? s : safe(s)).replace(/"/g, '""')}"`;
+  };
   const d = (x: Date) => {
     const r = new Date(x.getTime() + RIYADH_OFFSET_MS);
     return `${String(r.getUTCDate()).padStart(2, "0")}/${String(r.getUTCMonth() + 1).padStart(2, "0")}/${r.getUTCFullYear()}`;
@@ -97,9 +103,9 @@ export async function GET(req: Request) {
   const row = (cells: unknown[], a: Agg) => [...cells, a.ops, a.redeems, money(a.sales), a.undone].map(esc).join(",");
 
   const lines: string[] = [];
-  lines.push(row([`${m.name || "صاحب الحساب"} (المالك)`, m.email, m.phone, "", "المالك", d(m.createdAt)], buckets.get("owner") ?? empty));
+  lines.push(row([`${m.name || "صاحب الحساب"} (المالك)`, m.email, phoneCell(m.phone), "", "المالك", d(m.createdAt)], buckets.get("owner") ?? empty));
   for (const r of managers)
-    lines.push(row([r.name, r.email, r.phone, r.location?.name ?? "", r.active ? "نشط" : "موقوف", d(r.createdAt)], buckets.get(`m:${r.id}`) ?? empty));
+    lines.push(row([r.name, r.email, phoneCell(r.phone), r.location?.name ?? "", r.active ? "نشط" : "موقوف", d(r.createdAt)], buckets.get(`m:${r.id}`) ?? empty));
   // rows whose manager is gone: managerId was set to null by the delete, the name snapshot remains
   const known = new Set(managers.map((r) => `m:${r.id}`));
   for (const [k, a] of buckets) {

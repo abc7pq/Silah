@@ -173,11 +173,17 @@ export function KioskRun({ kiosk, prefs, onExit, onActivity }: { kiosk: KioskPre
     return () => clearTimeout(t);
   }, [ov]);
 
+  // one idempotency key per card until the server answered: a stamp whose response was lost (timeout, a restart during
+  // a deploy, a Wi-Fi blip) is replayed with the same requestId on the rescan, so it is never applied twice (review
+  // 2026-12-21, DI-2); the key is dropped on any answer, including a refusal
+  const pendingId = useRef<Record<string, string>>({});
   /** Add exactly one stamp / visit (the server forces the same for device "kiosk"). */
   async function addOne(c: ScanCard) {
     setBusy(true);
-    const r = await post<ActionResult>("/api/scanner/action", { id: c.id, action: "add", qty: 1, device: "kiosk", requestId: newRequestId() });
+    const requestId = (pendingId.current[c.id] ??= newRequestId());
+    const r = await post<ActionResult>("/api/scanner/action", { id: c.id, action: "add", qty: 1, device: "kiosk", requestId });
     setBusy(false);
+    if (!r.network) delete pendingId.current[c.id];
     if (r.ok) {
       onActivity();
       setOv({ k: "confirm", r: r.data });

@@ -5,6 +5,11 @@
 # X-Forwarded-For / X-Forwarded-Proto; the app trusts one proxy hop (TRUSTED_PROXY_HOPS=1).
 silah.win {
 	encode gzip
+	# no request body above 4 MB reaches the app (the largest legitimate one is a card save with logo data URLs ≈ 1 MB;
+	# server actions allow 3 MB): one oversized POST used to be buffered whole into the Node process (round 40, SEC2-1)
+	request_body {
+		max_size 4MB
+	}
 	reverse_proxy 127.0.0.1:3000
 }
 

@@ -18,6 +18,12 @@ export function poolConfig(raw: string | undefined) {
     max: Number.isInteger(limit) && limit > 0 ? limit : 5,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 300_000,
+    // a pooled socket whose peer vanished without a FIN (pooler failover, maintenance) used to hold its query until
+    // the kernel gave up (minutes) and the pool with it (review 2026-12-21, OPS-4): keepalives notice the dead peer
+    // and no single query may take longer than a minute
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 30_000,
+    query_timeout: 60_000,
   };
 }
 

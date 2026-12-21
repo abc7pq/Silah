@@ -50,18 +50,20 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] KPI row: gross revenue, loyalty revenue, CLV, ROI "1 ر.س ← X ر.س", each with a % change vs the previous period ("جديد" when the previous period is 0)
 - [x] Collapsible sections: Finance, Visits, Performance, Program members (age × gender, gender donut, top 5), Reputation, RFM, Points, Referral, Real-time timeline
 - [x] Round 39: «شرائح العملاء» counts people (visits summed over all their cards, last visit the latest), like the customers list and the profile; only customers holding a live card are counted, like «إجمالي العملاء»
+- [x] Round 40: the weekly «على بُعد ختم أو ختمين» insight is computed per stamp card with that card's goal; the manual stamp adjust on a customer earns rewards exactly like the scanner (milestones, «صرف تلقائي»)
 - [x] Arabic empty states ("لا توجد بيانات كافية بعد") + Suspense skeletons; no NaN/undefined
 - Formulas: loyalty revenue = purchases on repeat visits; referral revenue = purchases from referred cards; investment = plan price × period; ROI = (repeat + referral revenue) ÷ investment
 
 ## 4. Cards: list, templates, builder
 - [x] Cards list: status, duplicate, pause/activate, delete, edit, poster, kit
+- [x] Round 40: a stamp card has ONE reward name (the former tiers with a kind and a value were never granted); the consent box is always shown and recorded (its texts stay editable); happy hours may cross midnight (22:00–01:00 belongs to the day it started); the builder's «المواقع» chips reach the passes; a fixed expiry date change moves the holders who carry the old date (to the new date, or to no expiry); a prepaid pack cannot shrink below a holder's used visits; the dashboard issue refuses a passed fixed date
 - [x] Templates gallery `/dashboard/cards/templates`: "إنشاء بطاقة" tile (قالب / من البداية), **118** industry templates (52 general + 66 Saudi industries, `src/config/{templates,industries-sa}.ts`) in 8 category chips plus «الكل», phone previews; opening one prefills the builder.
 - [x] Builder in 4 steps (round 22: type → design → information → settings; a template and an existing card open on design; settings show the basics, the rest folded under «إعدادات متقدمة» and opened by an error); card name required; stepper with green, amber and red states; help modal; QR icon
 - [x] Draft on first "متابعة" → `/dashboard/cards/{id}/edit?step=…` (survives reload); debounced autosave with "تم الحفظ"; inline red errors + orange toast; `validateConfig()`
 - [x] Step 1: 8 types with badges (ولاء أعلى / لجذب عملاء جدد)
 - [x] Step 2 settings, all from notes.md:
   - barcode PDF417 / QR / none
-  - earn mode: manual / spend / visit, with once-per-day
+  - earn mode: manual / spend / visit, with once-per-day; happy hours may cross midnight (round 40: the window belongs to the weekday it started on)
   - reward tiers: amount off / % off / custom
   - happy hours: multiplier, time window, weekdays
   - promotion modal (Setup / Preview: name, merchant-only description, dates, start and end push; round 17 removed the image, custom fields and usage limits, which customers never saw and nothing enforced)
@@ -70,7 +72,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
   - locations
   - language, date format, separators
   - purchase-required and comment-required at the scanner
-  - issuing-form table with 10 field types, required / unique, phone locked
+  - issuing-form table with 10 field types, required / unique, phone locked; the consent texts are editable but the box itself is always shown (round 40)
   - UTM links (welcome stamps, expiry override, copy link)
   - phone country; privacy consent text + full text
   - Google Wallet and PWA button toggles
@@ -98,13 +100,14 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 
 ## 5. Customer side
 - [x] Short link `/c/{slug}` → `/join/{slug}?utm_source=qr` (the old `/p/{id}` redirect was removed in round 31: it exposed the serial)
+- [x] Round 40: inside an in-app browser (Instagram, Snapchat, TikTok, Facebook, X, an Android WebView) the join issues the web card and shows how to open the link in Safari / Chrome for the wallet; the join button stays disabled until the page is hydrated and the request times out after 20 s with a retry sentence; the pass back and Google «Member ID» show the scan code under the barcode, never the serial; the «آخر تحديث» note measures age on the phone's own clock; a phone-typed join for a profile whose first card is still being created never overwrites it or receives another device's serial
 - [x] Issue page `/join/{slug}`:
-  - card-colour background, description title, strip with stamps
+  - card-colour background, description title, strip with stamps; the consent box is always required (round 40), with the fixed offers line under it
   - form fields from the builder; phone country picker; dd/mm/yyyy segmented date of birth; amber border on filled fields
   - device-specific primary button (Apple / Google / home screen)
   - terms checkbox auto-checked on tap; since 2026-12-20 (owner) no separate marketing box: a fixed line under the consent says the offers are included and can be stopped from the card page; the join sets `Customer.marketing = true` and records a granted marketing consent (a customer who opted out themself stays off on a re-join)
   - footer: copy link + info / privacy / terms modals
-- [x] Explicit Arabic messages for: test mode ("X of 10"), test limit reached, max cards reached, paused card
+- [x] Explicit Arabic messages for: test mode ("X of 10"), test limit reached, max cards reached, paused card; the pass back, the details page and Google's «Member ID» show «رقم البطاقة» = the scan code under the barcode (round 40), the serial stays the bearer key in the URL only
 - [x] UTM stored as `source|medium|campaign`; device stored; phone unique per card (a returning phone gets its existing card back on the device that holds it; from any other device, or for another card of the same merchant, the link goes to the phone by SMS and the stored profile is neither shown nor changed — round 6); referral `?ref={refCode}` → `referredById` (+ bonus when the trigger is card issue; the serial never appears in share links since round 6)
 - [x] Push opt-in (round 17: no separate page; the join tap asks the browser, `/app/{serial}/push` redirects to the card, the card keeps «تفعيل الإشعارات»; `Notification.requestPermission`; real Web Push welcome notification; only browser push-service endpoints are stored, five devices per card)
 - [x] PWA card `/app/{serial}`: dark page, enable-notifications bar, wallet-style card with QR + serial `NNNNNN-NNN-NNN`, details button, star feedback, live refresh (8 s), install bottom sheet (`beforeinstallprompt`) + install guide with SVG steps; per-card manifest
@@ -122,13 +125,14 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Manager login (`Manager`) or owner login; PWA manifest
 - [x] Top bar (camera / logo / menu); menu: home, kiosk, settings, logout
 - [x] Home: logged-in-as, hint, big "مسح" tile (camera QR / PDF417 / Code128), "البحث عن عميل", today's scans / rewards
-- [x] Search dialog with live results by serial (full or prefix), phone, name, email
+- [x] Search dialog with live results by card number (the scan code, full or prefix; a legacy 12-digit serial still matches), phone, name, email; every staff hint says «رقم البطاقة» (round 40)
 - [x] Full card screen: header in card colours, Add | Redeem, big stepper, type-specific action labels, purchase + comment with inline validation (`scanRequirements`), customer info + card info sections
 - [x] Explicit banners instead of silently disabled buttons (inactive, paused, removed, expired, used coupon, not enough stamps or points)
 - [x] Result screen with the change + new balance; settings for vibration, beep, show result, copy serial (localStorage)
 - [x] Kiosk mode: repeat delay (default 10 s), per-card auto-accrue, survives reload only while the server session is a kiosk (round 36), typed entry = the scan code under the barcode or the legacy serial, customer-worded block messages, exit by long-press + password (owner-password tries counted apart from /login)
 - [x] Transactions record device (scanner / kiosk), comment, balance after, last reward / redeem dates; referral bonus paid on the first visit
 - [x] Round 39: «زيارة واحدة في اليوم» limits the step that is the visit: the add on every type, the **spend** on a gift card (a top-up is never limited; the refusal says «يمكن الخصم من الرصيد مجددًا بعد منتصف الليل…، والشحن متاح الآن»); the kiosk refuses to start while offline operations are pending («أرسل العمليات المعلّقة أولا»)
+- [x] Round 40: a cashback / gift spend without an amount is refused by the server (never 1 SAR by default); a discount card grants nothing below its lowest tier spend; a prepaid pack renewal («تجديد الباقة») starts the visits again and, with a day-based validity, gives the pack its days again from now (or from its current end), also when it had expired; the kiosk replays a lost add with the same request id (never twice); the copy option copies the raw scan code; every «الرقم التسلسلي» label became «رقم البطاقة»
 
 ## 7. Customers
 - [x] Sub-tabs Customers | Feedbacks; filtered CSV export; CSV import (mapping, preview, dedupe on phone, optional card issue, summary); add-customer modal
