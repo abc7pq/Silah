@@ -124,8 +124,11 @@ Unit all 32 files passed; selftest ✓; preflight READY / READY; `round36.spec` 
 
 ## 4. Deploy
 
-Not yet: waiting for the owner's «ارفع وانشر». A normal deploy with the installed root script (no server file changed
-this round: `deploy/` is untouched), then the usual live checks.
+**Deployed 2026-12-21 (530064c)** on the owner's «ارفع و انشر», one run of the installed root script: no `NOTE`
+(`deploy/` untouched), `npm ci` skipped, build ok, no pending migration, health ok, no `== ROLLBACK`, no leftovers
+(`.next.old`, `.next.failed`, `.node_modules.old` absent). Live: `/`, `/login`, `/admin/login`, `/join/demo-stamp` 200;
+`/dashboard` 307; cross-site POST 403; `/api/health` `ok:true`, scheduler running; a 5 MB POST 413; 0 warnings in the
+journal; the four services active; `showcase:check` OK, 0 `@silah.test` merchants.
 
 ## 5. Owner steps after the deploy
 
