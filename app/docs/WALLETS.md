@@ -85,6 +85,27 @@ Wallet then calls `GET .../passes/{passTypeId}/{serial}` with `If-Modified-Since
 Field changes with `changeMessage` ("الأختام: %@") appear as lock-screen notifications. Locations assigned to the card
 in **المواقع** become `locations` on the pass, so the card surfaces on the lock screen near the branch with its message.
 
+### Renewing the Pass Type ID certificate
+
+Apple issues it for about a year (the production one, "Silah Pass", expires **2028-01-06**); it does not renew itself.
+The server watchdog (`deploy/silah-watch.sh`, round 38) sends the owner a Telegram alert once a day from 60 days before
+the date in the installed certificate. To renew, on the server as user `silah` in `/opt/silah/repo/app`:
+
+1. A new signing request from a **new** key (the old key keeps working until the swap, nothing is interrupted):
+   `openssl req -new -newkey rsa:2048 -nodes -keyout certs/pass-key.new.pem -out certs/pass.csr -subj "/CN=Silah Pass/O=Silah/C=SA"`
+   and `chmod 600 certs/pass-key.new.pem`. The key never leaves the server.
+2. In the developer portal open the **same** Pass Type ID → **Create Certificate** → upload `certs/pass.csr` (copy its
+   text out; it holds no secret) → download the new `pass.cer` → `scp` it to the server as `certs/pass.cer`.
+3. Install and restart (the command from DEPLOY.md › Wallet credentials, with the new key):
+   `sudo -u silah npm run wallet:install -- --apple-cert certs/pass.cer --apple-key certs/pass-key.new.pem --fetch-wwdr`
+   then `systemctl restart silah`. `wallet:install` refuses a certificate that does not match the key or the Pass Type ID.
+4. Check: `npm run wallet:preflight -- --live` shows `apple: READY` with the new expiry; the dashboard page
+   **الإعدادات › المحافظ الرقمية** shows the new date; the watchdog sends its «🟢» on its next run. Then remove the old
+   key file and update the expiry date in CLAUDE.md §5 and DEPLOY.md.
+
+Passes already in customers' Wallets keep working: they are updated through the same Pass Type ID, signed with the new
+certificate from the next sync on.
+
 ## Google Wallet
 
 1. Go to <https://pay.google.com/business/console/> → **Google Wallet API** → create an issuer account and note the

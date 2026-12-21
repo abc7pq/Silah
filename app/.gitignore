@@ -49,6 +49,10 @@ yarn-error.log*
 next-env.d.ts
 # side builds (NEXT_DIST_DIR=.next-perf / .next-cust / .next-review …)
 /.next-*/
+# deploy.sh (round 38): the build in progress, the previous build kept until the health check, a rolled-back build
+/.next.new/
+/.next.old/
+/.next.failed/
 
 # database copies / backups
 /prisma/*.db.*

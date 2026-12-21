@@ -147,7 +147,11 @@ const state = (): State => {
 
 export function schedulerStatus() {
   const s = state();
-  return { running: !!s.timer, disabled: !!s.disabled, startedAt: s.startedAt ?? null, intervalMs: s.intervalMs ?? null, ticks: s.ticks, lastTick: s.lastTick ?? null };
+  // instrumentation.ts returns before startScheduler() when SCHEDULER_DISABLED=1, so the flag on the state was never
+  // set and /api/health said "stopped" for a deliberately disabled scheduler (found in the round 38 drill): read the
+  // env here too, so "disabled" is honest wherever the loop was never started.
+  const disabled = !!s.disabled || process.env.SCHEDULER_DISABLED === "1";
+  return { running: !!s.timer, disabled, startedAt: s.startedAt ?? null, intervalMs: s.intervalMs ?? null, ticks: s.ticks, lastTick: s.lastTick ?? null };
 }
 
 /** Start the single background loop (idempotent: HMR / a double register never starts two loops). */

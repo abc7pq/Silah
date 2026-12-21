@@ -5,10 +5,12 @@
 #
 # Checks (an alert repeats while the problem lasts: the site every 60 min, the others once a day):
 #   site     https://silah.win/ answers 200                         (alert after 2 failures in a row = ~4 min)
-#   health   /api/health: database answers, scheduler ticking       (alert after 2 failures in a row)
+#   health   /api/health: database answers, scheduler ticking       (alert after 2 failures in a row; round 38: a
+#            scheduler reported "disabled" counts as a failure too, so SCHEDULER_DISABLED=1 never lands unnoticed)
 #   disk     root disk under 85 % full
 #   backup   newest nightly dump in /var/lib/silah/backups under 26 h old
 #   cert     HTTPS certificate valid for 14 more days
+#   apple    the Apple Wallet pass certificate (APPLE_PASS_CERT in .env.local) valid for 60 more days (round 38)
 #   pccopy   the owner's PC copied the dumps within 3 days (pull-backups.ps1 touches .pc-copy after each good run)
 # Blind spot: if the whole server is down this script is down too (an outside check would cover that).
 #
@@ -74,6 +76,11 @@ if [ "$site_bad" = 0 ]; then
   what=""
   printf '%s' "$body" | grep -q '"db":false' && what="قاعدة البيانات لا تجيب"
   printf '%s' "$body" | grep -qE '"scheduler":"(stopped|stale)"' && what="${what:+$what، }المهام المجدولة متوقفة"
+  # /api/health answers ok for a deliberately disabled scheduler (the owner's PC); on the server that means
+  # SCHEDULER_DISABLED=1 reached .env.local and no automation or wallet sync runs: alert like an outage
+  if printf '%s' "$body" | grep -q '"scheduler":"disabled"'; then
+    health_bad=1; what="${what:+$what، }المهام المجدولة معطّلة على الخادم (SCHEDULER_DISABLED=1 في .env.local): لا إشعارات ولا تحديث للبطاقات حتى يُحذف السطر وتُعاد الخدمة"
+  fi
   issue health "$health_bad" 2 60 \
     "🔴 صِلة: فحص الخادم فشل: ${what:-لا رد من /api/health}." \
     "🟢 صِلة: فحص الخادم رجع سليمًا."
@@ -98,6 +105,38 @@ cert_bad=0; days=-1
 if [ -n "$end" ]; then days=$(( ($(date -d "$end" +%s) - now) / 86400 )); [ "$days" -lt 14 ] && cert_bad=1; fi
 # no answer at all is the site check's job; only a short validity counts here
 issue cert "$cert_bad" 1 1440 "🟠 صِلة: شهادة HTTPS تنتهي بعد ${days} يوم ولم تتجدد." "🟢 صِلة: شهادة HTTPS تجددت."
+
+# apple (round 38): the pass certificate does not renew itself (app/docs/WALLETS.md › Renewing); 60 days of notice,
+# once a day. APPLE_PASS_CERT takes every shape the app's readSecret() accepts: a path (relative to the app folder,
+# as `wallet:install` writes `./certs/pass.pem`, or absolute), the PEM text itself (quoted, `\n` for line breaks), or
+# the PEM base64-encoded (what the dev-keys script writes). A value that is set but yields no certificate alerts too,
+# so the 60-day notice can never silently not exist.
+apple_cert=$(envval APPLE_PASS_CERT)
+apple_end=""
+if [ -n "$apple_cert" ]; then
+  case "$apple_cert" in
+    -----*) apple_end=$(grep -m1 "^APPLE_PASS_CERT=" "$ENV_FILE" | cut -d= -f2- | sed "s/^[\"']//; s/[\"']\$//; s/\\\\n/\\n/g" \
+              | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2) ;;
+    /*)     apple_end=$(openssl x509 -in "$apple_cert" -noout -enddate 2>/dev/null | cut -d= -f2) ;;
+    *)      if dec=$(printf '%s' "$apple_cert" | base64 -d 2>/dev/null) && printf '%s' "$dec" | grep -q '^-----BEGIN'; then
+              apple_end=$(printf '%s\n' "$dec" | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+            else
+              apple_end=$(openssl x509 -in "$(dirname "$ENV_FILE")/$apple_cert" -noout -enddate 2>/dev/null | cut -d= -f2)
+            fi ;;
+  esac
+fi
+apple_bad=0; apple_days=-1; apple_date=""
+if [ -n "$apple_end" ]; then
+  apple_days=$(( ($(date -d "$apple_end" +%s) - now) / 86400 )); apple_date=$(date -d "$apple_end" +%F)
+  [ "$apple_days" -lt 60 ] && apple_bad=1
+  apple_msg="🟠 صِلة: شهادة بطاقات Apple Wallet تنتهي يوم ${apple_date} (بعد ${apple_days} يوم). جدّدها قبلها (الخطوات في WALLETS.md › Renewing)، وإلا تتوقف إضافة البطاقات وتحديثها على iPhone."
+elif [ -n "$apple_cert" ]; then
+  echo "[watch] apple: APPLE_PASS_CERT is set but no certificate could be read from it"
+  apple_bad=1
+  apple_msg="🟠 صِلة: تعذّرت قراءة شهادة بطاقات Apple Wallet على الخادم (APPLE_PASS_CERT في .env.local)، فلا أستطيع مراقبة انتهائها. افحصها بـ wallet:preflight."
+fi
+# no APPLE_PASS_CERT at all = a server without Apple Wallet: nothing to watch
+[ -n "$apple_cert" ] && issue apple "$apple_bad" 1 1440 "$apple_msg" "🟢 صِلة: شهادة بطاقات Apple Wallet سليمة من جديد."
 
 # pccopy
 marker=$BACKUPS/.pc-copy

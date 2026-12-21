@@ -18,8 +18,11 @@ const eslintConfig = defineConfig([
     "src/generated/**",
     // One-off CommonJS helper scripts (screenshots, brand assets): not app code, plain Node.
     "scripts/*.cjs",
-    // deploy.sh builds into .next.new beside the live .next, then swaps it in.
+    // deploy.sh builds into .next.new beside the live .next, keeps the previous build as .next.old until the health
+    // check passes and a rolled-back build as .next.failed.
     ".next.new/**",
+    ".next.old/**",
+    ".next.failed/**",
   ]),
   {
     // Tailwind splits class names on whitespace, so `shadow-[0_4px_rgba(14, 59, 67,.2)]` silently becomes three

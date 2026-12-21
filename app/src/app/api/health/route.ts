@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/health: for the server watchdog (`deploy/silah-watch.sh`, every 2 minutes). Answers 200 when the database
  * answers and the scheduler is running (or deliberately disabled, as on the PC), 503 otherwise. Public on purpose and
- * says only yes / no per part: no timings, versions or counts.
+ * says only yes / no per part: no timings, versions or counts. The server watchdog treats "disabled" as a failure
+ * (round 38: SCHEDULER_DISABLED must never reach production); deploy.sh accepts it, so a deploy is judged on the build,
+ * not on the env.
  */
 export async function GET() {
   let dbOk = false;

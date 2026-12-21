@@ -9,6 +9,7 @@ how to update it. Everything here is a plain Ubuntu box: no Docker, no third-par
 | --- | --- |
 | Source checkout (branch `main` of `abc7pq/Silah`) | `/opt/silah/repo` (owner `silah`, a system user with no password) |
 | The app | `/opt/silah/repo/app` |
+| Deploy script | `/opt/silah/deploy.sh` (root, mode 750): a copy of [`deploy/deploy.sh`](../../deploy/deploy.sh) installed by hand. The deploy never updates it (a repo commit must not gain root by itself) and prints a `NOTE:` when the repository copy differs; see «Update to the latest main» |
 | Production env | `/opt/silah/repo/app/.env` (`DATABASE_URL` + `DIRECT_URL`: read by the Prisma CLI, by `deploy.sh` and, as `EnvironmentFile`, by the systemd unit) and `.env.local` (everything else, read by Next). Both owned by `silah`, `chmod 600`, never committed |
 | Database | **Supabase Postgres** since round 9 (project `ovjjwhoyvbdaegeutbmc`, Frankfurt / eu-central-1): the app connects through the transaction pooler (port 6543, `pgbouncer=true`), migrations and backups through the session pooler (port 5432). See "Database" below |
 | Old SQLite file | `/var/lib/silah/silah.db` (+ `-wal` / `-shm`) and `/var/lib/silah/backups/silah-2026-12-06.db`: kept as the pre-migration backup, no longer read by anything |
@@ -41,11 +42,56 @@ sudo /opt/silah/deploy.sh
 ```
 
 The script (also kept in this repository as [`deploy/deploy.sh`](../../deploy/deploy.sh)) reads the two database URLs
-from `app/.env` and does, as user `silah`: `git pull --ff-only` → `npm ci` → `next build` into `.next.new` (the live
-`.next` keeps serving; building into it in place made requests fail mid-build on 2026-12-06) → `prisma migrate deploy` →
-swap `.next.new` into `.next` → `systemctl restart silah`, and prints the build id and the service status. A failed build
-leaves the running service untouched. Postgres applies migrations while the app keeps serving; only a migration that drops or renames a column the
-running build still reads needs `systemctl stop silah` first.
+from `app/.env` and does, as user `silah`: `git pull --ff-only` → `npm ci` **only when `package-lock.json` changed**
+(its sha256 is kept in `node_modules/.silah-lock-sha256`; before it runs, a hard-link copy of `node_modules` is kept
+as `/opt/silah/repo/.node_modules.old` for the rollback: outside `app/`, because tsconfig's `**/*.ts` type-checks any
+copy inside it and the build ran out of memory in the first drill) → `prisma generate` (always) → `next build` into
+`.next.new` (the live `.next` keeps serving; building into it in place made requests fail mid-build on 2026-12-06),
+printing the build id → `prisma migrate deploy` → swap `.next.new` into `.next`, keeping the previous build as
+`.next.old` → `systemctl restart silah` → **poll `/api/health` for up to 45 s** (round 38, plan M17; one probe waits
+10 s, the route itself waits up to 8 s for the database). Only when it answers `{"ok":true}` are `.next.old` and
+`.node_modules.old` deleted; it then prints the service status and `local http 200`. One deploy runs at a time
+(`flock` on `/run/lock/silah-deploy.lock`); the two database URLs are read from `app/.env` with `sed`, not sourced
+(the file is writable by `silah`, the script runs as root).
+
+What happens when a step fails (exit 1 in every case):
+
+| Failure | Result |
+| --- | --- |
+| `npm ci`, `prisma generate`, the build or `migrate deploy` | The running service is not restarted; the half-built `.next.new` is removed and, if `npm ci` had run, the previous `node_modules` is put back (the service kept serving from the modules already loaded in memory; the message says so) |
+| the new build does not answer `/api/health` ok within 45 s | **Rollback:** the failed build is moved to `.next.failed` (kept for a look; delete it afterwards), `.next.old` becomes `.next` again, the previous `node_modules` is restored if `npm ci` had run, the service is restarted and the health check runs again. The checkout stays on the new commit (`git log` shows it) while the restored build is the old one, and the script prints both revisions: fix forward, or `sudo -u silah git -C /opt/silah/repo reset --hard <old> && systemctl restart silah` if `next.config.ts`, `public/` or this run's migrations from the new commit trouble the old build |
+| Ctrl-C or a dropped ssh during `npm ci` | A trap puts the previous `node_modules` back; a leftover `.node_modules.old` without a lock stamp is reused as the rollback copy by the next run |
+
+Postgres applies migrations while the app keeps serving; only a migration that drops or renames a column the running
+build still reads needs `systemctl stop silah` first (and a rollback after such a migration would run the old code
+against the new schema: say so in the round report and avoid deploying that kind of change late at night).
+
+**The root-owned `/opt/silah/deploy.sh` does not update itself** (a repo commit must not gain root by itself). When the
+repository copy differs, the script prints a `NOTE:` with the `diff` and `install` commands on two lines; the owner
+reads the diff first and installs the new copy by hand:
+
+```bash
+diff /opt/silah/deploy.sh /opt/silah/repo/deploy/deploy.sh
+```
+
+```bash
+install -o root -g root -m 750 /opt/silah/repo/deploy/deploy.sh /opt/silah/deploy.sh
+```
+
+The first run of a new script version re-runs `npm ci` once (no lock stamp yet) and writes the stamp; the next run says
+«package-lock.json unchanged: npm ci skipped». After a deploy expect no `== ROLLBACK` line and none of `app/.next.old`,
+`app/.next.failed`, `/opt/silah/repo/.node_modules.old` left behind.
+
+**Drill (round 38 did this on 2026-12-21, `docs/rounds/CHANGES-ROUND38.md` §3; repeat after any change to the
+script):** `cp -a` the checkout to a side folder, start a throw-away copy of `silah.service` on another port with
+`Environment=SCHEDULER_DISABLED=1` added (never a second live scheduler), and run the script with the overrides
+`REPO=/opt/silah/r38 SERVICE=silah-drill PORT=3102 SKIP_PULL=1 HEALTH_WAIT=20`: plain first (the copy gets the current
+code and the stamp), then `DEPLOY_FAIL=health` with the stamp removed (expect `== ROLLBACK`, the previous build id back,
+«previous node_modules restored», «service back on the previous build: local health ok», exit 1), `DEPLOY_FAIL=build`
+(expect the unit's pid unchanged, modules restored, exit 1), then plain twice (expect a new build id and the stamp, then
+«npm ci skipped»). `DEPLOY_FAIL` is refused with `SERVICE=silah` and for any value other than `build` / `health`. Stop and
+delete the unit and the copy afterwards (`ss -ltnp 'sport = :3102'` empty). Never `bash -x` the deploy or the watchdog
+script on the server: a trace prints the database URLs and the Telegram token.
 
 ## Useful commands
 
@@ -193,8 +239,11 @@ The token is a secret like the others: never in the repo or in chat.
 
 `deploy/silah-watch.sh` runs every 2 minutes from `silah-watch.timer` as user `silah` and sends the owner a Telegram
 message (same bot as above) when something breaks, and a «🟢» one when it is fixed: the site not answering 200 (two
-runs in a row), `/api/health` not ok (database or scheduler; two runs in a row), the disk ≥ 85 %, the newest dump
-≥ 26 h old, the HTTPS certificate < 14 days, the PC copy marker `.pc-copy` ≥ 3 days old. State: `/var/lib/silah/watch`.
+runs in a row), `/api/health` not ok (database or scheduler; two runs in a row; since round 38 a scheduler reported
+`disabled` counts as a failure too, so `SCHEDULER_DISABLED=1` can never reach the server unnoticed), the disk ≥ 85 %,
+the newest dump ≥ 26 h old, the HTTPS certificate < 14 days, **the Apple Wallet pass certificate < 60 days** (round 38,
+plan L33: read from the file `APPLE_PASS_CERT` points at in `.env.local`, or from the inline PEM; once a day, with the
+renewal steps in WALLETS.md), the PC copy marker `.pc-copy` ≥ 3 days old. State: `/var/lib/silah/watch`.
 It runs from the checkout, so `deploy.sh` updates it. Blind spot: if the whole server is down, so is the watchdog.
 
 Install (once, after the deploy that added `/api/health`):
@@ -208,7 +257,9 @@ ssh -n silah 'install -d -o silah -g silah /var/lib/silah/watch && touch /var/li
 - Status: `systemctl list-timers silah-watch.timer`; what it did: `journalctl -u silah-watch --since -1h` (each alert is a
   `[watch]` line).
 - Test message: `ssh -n silah 'sudo -u silah bash /opt/silah/repo/deploy/silah-watch.sh --test'`.
-- Test the checks without alerting: run it with `WATCH_ENV_FILE` pointing at a file with blank `TELEGRAM_*` values and
+- Test the checks without alerting: run it with `WATCH_ENV_FILE` pointing at a file with blank `TELEGRAM_*` values (give
+  it `APPLE_PASS_CERT=/opt/silah/repo/app/certs/pass.pem` as an absolute path, or the Apple check is skipped: a relative
+  path resolves against that file's folder) and
   a throw-away `WATCH_STATE` (also `WATCH_URL`, `WATCH_BACKUPS`). Never `pkill -f` a test web server over ssh: kill
   its pid.
 - Turn it off: `systemctl disable --now silah-watch.timer`.

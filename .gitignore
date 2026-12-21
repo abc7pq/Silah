@@ -2,6 +2,8 @@
 
 # dependencies and builds (in case anything is run from the root)
 node_modules/
+# deploy.sh (round 38): hard-link copy of app/node_modules kept beside the checkout until the health check passes
+/.node_modules.old/
 .next/
 .next-*/
 *.tsbuildinfo

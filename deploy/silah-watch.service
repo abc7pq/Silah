@@ -1,5 +1,5 @@
 [Unit]
-Description=Silah watchdog (site, health, disk, backups, certificate; alerts on Telegram)
+Description=Silah watchdog (site, health, disk, backups, HTTPS and Apple certificates; alerts on Telegram)
 After=network-online.target
 Wants=network-online.target
 
