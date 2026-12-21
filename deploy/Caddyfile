@@ -10,6 +10,11 @@ silah.win {
 	request_body {
 		max_size 4MB
 	}
+	# a declared length above ~4.2 MB answers 413 at once. Caddy 2.6 raises the max_size error only while streaming the
+	# body to the app, and reverse_proxy turns that into a 502 (plus one «Error: aborted» line in the app journal); a body
+	# without Content-Length still ends that way, but never reaches the app whole
+	@toobig header_regexp Content-Length ^(4[2-9][0-9]{5}|[5-9][0-9]{6}|[0-9]{8,})$
+	respond @toobig 413
 	reverse_proxy 127.0.0.1:3000
 }
 

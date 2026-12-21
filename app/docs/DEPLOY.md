@@ -90,8 +90,10 @@ auth.log through `sudo … env DATABASE_URL=…`).
 
 **Caddy body limit (round 40, once, by hand):** copy `deploy/Caddyfile` to `/etc/caddy/Caddyfile` (or add the
 `request_body { max_size 4MB }` block to the `silah.win` site), then `caddy validate --config /etc/caddy/Caddyfile` and
-`systemctl reload caddy`. Bodies above 4 MB answer 413 before they reach the app; the app itself reads at most 1.5 MB of
-JSON (`MAX_JSON_BYTES`). After a deploy expect no `== ROLLBACK` line and none of `app/.next.old`,
+`systemctl reload caddy`. Installed 2026-12-21. A body with a declared `Content-Length` above ~4.2 MB answers 413 at
+once (the `@toobig` matcher); a larger body without a declared length is cut by `max_size` while Caddy streams it to the
+app, which Caddy 2.6 reports as a 502 plus one «Error: aborted» line in the app journal: either way nothing above 4 MB
+reaches the app whole. The app itself reads at most 1.5 MB of JSON (`MAX_JSON_BYTES`). After a deploy expect no `== ROLLBACK` line and none of `app/.next.old`,
 `app/.next.failed`, `/opt/silah/repo/.node_modules.old` left behind.
 
 **Drill (round 38 did this on 2026-12-21, `docs/rounds/CHANGES-ROUND38.md` §3; repeat after any change to the

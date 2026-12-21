@@ -146,15 +146,27 @@ permissions, round39, round33, round28, referral-gift, scanner-flow, round36, cu
 round35, wallet, dashboard-new-merchant) **57 / 0 / 2 skipped**; full desktop suite **174 / 0 / 2 skipped** (14.5 min);
 0 `@silah.test` merchants; showcase OK; the copy and the /tmp files deleted, the live checkout untouched (608a199).
 
-## 4. Deploy
+## 4. Deploy (2026-12-21, «ارفع و انشر», 9fa4bbb)
 
-Not yet: waiting for the owner's «ارفع وانشر». Sequence (owner present, ~10 minutes): commit + push; `ssh silah
-/opt/silah/deploy.sh` (the round 38 root script: it prints the `NOTE:` because `deploy/deploy.sh` changed); the owner
-says yes → `install -o root -g root -m 750 /opt/silah/repo/deploy/deploy.sh /opt/silah/deploy.sh`; copy the Caddyfile
-block (`cp /opt/silah/repo/deploy/Caddyfile /etc/caddy/Caddyfile && caddy validate --config /etc/caddy/Caddyfile &&
-systemctl reload caddy`); one more `deploy.sh` run with the new script (expect no `NOTE`, the sibling `npm ci` only if the
-lock changed, health ok); the usual live checks plus `curl -X POST --data-binary @<5MB file> https://silah.win/api/leads`
-→ 413.
+1. Commit 9fa4bbb pushed (65 files, +1319 / −233; `git fetch` first, main in sync).
+2. `ssh silah /opt/silah/deploy.sh` with the round-38 root script: it printed the `NOTE:` (the repo's `deploy/deploy.sh`
+   differs), `npm ci` skipped (lock unchanged), build 22.8 s, no pending migration, health ok in the first probe, no
+   rollback, `local http 200`.
+3. Hand steps, both with the owner's yes in «ارفع و انشر»: `install -o root -g root -m 750` of the repo's `deploy.sh`
+   (byte-identical afterwards) and the Caddyfile with `request_body { max_size 4MB }` (`caddy validate` → «Valid
+   configuration», `systemctl reload caddy`; the previous file kept as `/root/Caddyfile.before-r40`).
+4. Second deploy with the new root script: no `NOTE`, `npm ci` skipped, build 23.0 s, health ok, no rollback; no
+   `.next.old` / `.next.failed` / `.next.new` / `.node_modules.old` / `.node_modules.new` left.
+5. Live checks: `/`, `/login`, `/admin/login`, `/join/demo-stamp`, `/privacy`, `/data-protection` 200; `/dashboard`
+   307; cross-site POST 403; `/api/health` `{"ok":true,"db":true,"scheduler":"running"}`; anonymous `/api/geocode`
+   401; the OG image 200 with an ETag; the privacy page shows «اسمها ورصيدها ورقمها»; 4 services active; 0 journal
+   warnings; showcase OK (8 demo cards, 4 customers / 4 cards, 0 `@silah.test`).
+6. **One finding during the checks, fixed live:** a 5 MB POST answered **502**, not 413. Caddy 2.6.2 raises the
+   `max_size` error only while streaming the body to the app, and `reverse_proxy` turns that into a 502 plus one
+   «Error: aborted» line in the app journal (the body still never reaches the app whole, which was the point). Added a
+   `@toobig header_regexp Content-Length …` matcher that answers **413** at once for a declared length above ~4.2 MB
+   (`deploy/Caddyfile`, installed and reloaded): 5 MB → 413, nothing in the app journal; a 1 KB POST and the pages
+   unaffected. A chunked body with no declared length still ends in the 502 path.
 
 ## 5. Owner steps after the deploy
 
