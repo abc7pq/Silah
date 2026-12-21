@@ -374,12 +374,7 @@ customer cards and cards joined in the last 7 days: run it after every round's t
   database query). Round 34b took the confirmed items that need no decision. **Open for the owner** (review §2–§3):
   SIL-02 (a prepaid card issues the full package at self-join → «بانتظار الشراء» marker, with round 35/36), SIL-10 (demo
   joins on the landing cards unlabelled and never cleaned → label + phone-only form + retention, suggested 7 days), and
-  the **footprint clean-up through /admin with the owner signed in**: delete the QA merchant («Silah QA — Test Store»,
-  temp-mail e-mail, 8 cards, 3 customers, 2026-12-19 22:03Z) with «حذف الحساب»; impersonate the showcase merchant and
-  «حذف بيانات العميل» for «Silah QA demo» (one phone on all 8 demo cards) and «Silah QA referral» (demo-stamp) only, then
-  «العودة إلى الإدارة»; ask about the `demo-membership` card «A» of 2026-12-19 18:12Z (unknown origin); glance at
-  /admin leads. `showcase:check` now prints the showcase customer counts (6 customers / 13 cards on 2026-12-20 before
-  the clean-up; expect 1–3 after). The first 2026-12-19 flow review
+  the footprint clean-up **done 2026-12-21** (the owner opened /admin signed in, said «شف انا فاتح لك وانت اختبر كل شي» then «نعم، احذفها»; Claude in Chrome in a new tab of the same profile): the three test merchants deleted with «حذف الحساب» («Silah QA — Test Store» 8 cards / 3 customers, «Silah QA Retest Store» 3 / 2, the owner's «a» 0 / 0; audit rows with masked e-mails), then the showcase impersonated and «حذف بيانات العميل» for «Silah QA demo» (8 cards) and «Silah QA referral», then «العودة إلى الإدارة». Production now: **1 merchant, 4 customers, 4 customer cards** (demo joins of Dec 6–19 from iPhones, incl. the `demo-membership` «A» of 2026-12-19, left as they are), 0 leads; `showcase:check` OK. Before that, the same session walked every /admin page and the whole showcase dashboard (home `?full=1`, cards, builder, customers + profile, messages, automations, promotions, locations, staff, settings, wallets, feedback) with no console errors; the only note: «العودة إلى الإدارة» writes no audit row (only the open does). The first 2026-12-19 flow review
   (`docs/REVIEW-2026-12-19-FLOWS.md`, 26 findings) is fully fixed (rounds 27–30). The second review
   (`docs/REVIEW-2026-12-19B-FLOWS.md`, 64 findings) has its fix plan **v2 approved** with all nine defaults
   (`docs/PLAN-2026-12-REVIEW2-FIXES.md`): rounds 31–34 are live (33 «القواعد تطلق مرة وحدة» = H1, L19, M9, M10, L18;
