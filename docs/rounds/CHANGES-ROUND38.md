@@ -78,18 +78,25 @@ dot-folders). Fixed before drill 2:
 
 ## 4. Deploy
 
-Not yet: waiting for the owner's «ارفع وانشر». Sequence (the owner present, ~10 minutes):
+**Deployed 2026-12-21 (ae32ba0)** on the owner's «نعم، ارفع وانشر», in three runs:
 
-1. Commit + push; `ssh silah /opt/silah/deploy.sh` runs the **old** root script once (it brings the new watchdog and
-   the scheduler line live; the watchdog timer picks the new script up on its next run).
-2. The owner reads `diff /opt/silah/deploy.sh /opt/silah/repo/deploy/deploy.sh` (expect only the round 38 rewrite) and
-   says yes; then `install -o root -g root -m 750 /opt/silah/repo/deploy/deploy.sh /opt/silah/deploy.sh`.
-3. `ssh silah /opt/silah/deploy.sh` with the new script: expect no `NOTE:`, `npm ci` once (no stamp yet) and the stamp,
-   «Generated Prisma Client», a build id, «No pending migrations», «waiting for /api/health (up to 45s)», no
-   `== ROLLBACK`, «active (running)», `local http 200`.
-4. Once more: «package-lock.json unchanged: npm ci skipped». Then the usual live checks and `showcase:check`.
+1. The **old** root script once (01:42Z): `npm ci`, build `U073l3JHMMh5tlU95jvzI`, no pending migrations, `local http 200`.
+   The new watchdog and the scheduler line went live here; a watchdog run started by hand right after exited 0 with no
+   alert line. Live checks: pages 200, `/dashboard` 307, cross-site POST 403, health `ok` / `running`, 4 services
+   active, 0 warnings, `showcase:check` OK.
+2. Verified before asking: the server's `deploy/deploy.sh` byte-identical to the commit (same sha256 as the PC copy), the
+   installed root script byte-identical to the pre-round-38 commit, the diff = the 210-line rewrite. The owner:
+   «نعم، ركّبه» → `install -o root -g root -m 750 /opt/silah/repo/deploy/deploy.sh /opt/silah/deploy.sh`
+   (`root:root 750 11909 bytes`, `cmp` equal, `bash -n` ok).
+3. The **new** script twice (01:46Z and 01:48Z): run 1 printed no `NOTE:`, ran `npm ci` once and wrote the stamp,
+   «Generated Prisma Client», build `fQxfDQtB2z-fOaRc_OiKR`, «waiting for /api/health (up to 45s)», no `== ROLLBACK`,
+   `local http 200`; run 2 skipped `npm ci` (the `node_modules` mtime stayed at 01:45:46), build `2tgv5Ilo0L4rG1LoHUle8`,
+   healthy. Afterwards: no `.next.old`, `.next.failed` or `.node_modules.old`; stamp present; root script == repo copy;
+   pages 200, `/dashboard` 307, cross-site POST 403, health ok, 0 warnings / 0 errors, 0 watchdog alert lines in 15
+   minutes, `showcase:check` OK.
 
 ## 5. Owner steps after the deploy
 
-Step 2 above is yours (reading the diff and saying yes to the install). Nothing else: the watchdog's two new checks run
-by themselves every 2 minutes, and `journalctl -u silah-watch --since -10m` should show no `[watch]` line.
+None left: the install was done on your yes. The watchdog's two new checks run by themselves every 2 minutes;
+`journalctl -u silah-watch --since -1h` should keep showing no `[watch]` line. The next Apple-certificate alert, if
+nothing is renewed, is due on 2027-11-07.
