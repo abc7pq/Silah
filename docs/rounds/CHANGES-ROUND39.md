@@ -78,7 +78,9 @@ deleted; port 3101 free; the live checkout (ae32ba0) untouched.
 
 ## 4. Deploy
 
-Not yet: waiting for the owner's «ارفع وانشر». No migration; a plain `deploy.sh` run (the new script).
+**Deployed 2026-12-21 (608a199)** on the owner's «نعم، ارفع وانشر», with the round 38 script: `package-lock.json unchanged: npm ci skipped`, build `-QOmUH0PA8OTB0q4b9vAA`, no pending migrations, health ok inside the 45-s window, no rollback, no `.next.old` / `.next.failed` / `.node_modules.old` left, `local http 200` (70 s in all).
+
+Live checks: `/`, `/login`, `/admin/login`, `/join/demo-stamp`, `/scanner` 200; `/dashboard` 307; a cross-site POST 403; `/api/health` `{"ok":true,"db":true,"scheduler":"running"}`; the showcase card's `.pkpass` 200; `silah`, `caddy`, `silah-backup.timer`, `silah-watch.timer` active; 0 warnings / 0 errors; 0 watchdog alert lines; `showcase:check` OK (0 `@silah.test`).
 
 ## 5. Owner steps after the deploy
 
