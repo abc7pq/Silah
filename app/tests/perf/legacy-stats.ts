@@ -3,6 +3,7 @@ import { db } from "../../src/lib/db";
 import { getPlan } from "../../src/config/plans";
 import { merchantRfm, rfmSegment, type RfmSeg } from "../../src/lib/rfm";
 import { AR_MONTHS, AR_WEEKDAYS } from "../../src/components/dashboard/time";
+import { ageFrom } from "../../src/components/dashboard/stats";
 
 /* ---------------- periods ---------------- */
 
@@ -194,8 +195,9 @@ function ageOf(extra: string, now: Date): number | null {
       if (m) y = Number(m[1]);
     }
     if (!y && typeof x.birthYear === "number") y = x.birthYear;
-    if (!y || y < 1900 || y > now.getFullYear()) return null;
-    return now.getFullYear() - y;
+    if (!y) return null;
+    // the current rule (round 41, TIME-5: Riyadh calendar with month and day), so only real regressions differ
+    return ageFrom(typeof x.dob === "string" ? x.dob : null, typeof x.birthYear === "number" ? x.birthYear : null, now);
   } catch {
     return null;
   }

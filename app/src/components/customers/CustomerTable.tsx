@@ -394,7 +394,7 @@ export function CustomerTable({
                 const r = await attempt(issueCards([...sel], cardId));
                 setModal(null);
                 if (!r) return setMsg({ ok: false, text: ACTION_FAILED });
-                setMsg({ ok: !r.error, text: [`أُصدرت ${arCount(r.issued, CARDS)}`, r.already ? `لدى ${arCount(r.already, CUSTOMERS_GEN)} البطاقة مسبقًا` : "", r.error].filter(Boolean).join(" · "), activate: r.activate });
+                setMsg({ ok: !r.error, text: [`أُصدرت ${arCount(r.issued, CARDS)}`, r.already ? `لدى ${arCount(r.already, CUSTOMERS_GEN)} البطاقة مسبقًا` : "", r.removed ? (r.removed === 1 ? "واحد منهم أزالها من جواله: استعدها من ملفه بزر «استعادة البطاقة»" : `${r.removed} منهم أزالوها من جوالاتهم: استعدها من ملف كل عميل بزر «استعادة البطاقة»`) : "", r.error].filter(Boolean).join(" · "), activate: r.activate });
                 router.refresh();
               })
             }

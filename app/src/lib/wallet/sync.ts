@@ -9,6 +9,7 @@ import { publicOrigin } from "@/lib/publicUrl";
 import { passLocationRows } from "./locations";
 import { passTokenHash, walletLog as log } from "./webservice";
 import { patchCardExtra } from "./cardExtra";
+import { walletMessageValue } from "./content";
 
 export type SyncOpts = {
   /** A push message to show on the pass (Apple: changing back field → lock-screen notification; Google: addMessage). */
@@ -61,7 +62,8 @@ export async function walletSync(customerCardId: string, opts: SyncOpts = {}): P
     // the message lives in `extra`, which the scanner writes too: guarded write (version check + retry)
     const text = opts.message.slice(0, 300);
     const r = await patchCardExtra(cc.id, (extra) => {
-      extra.walletMessage = text;
+      // a repeat of the stored text toggles an invisible mark, or Apple shows no notification (WALLETPROTO-2)
+      extra.walletMessage = walletMessageValue(text, extra.walletMessage);
       return { walletUpdatedAt: now };
     }).catch(nullIfGone);
     if (!r) return { skipped: "حُذفت البطاقة أثناء المزامنة" }; // same race, one step later
@@ -126,7 +128,9 @@ export const SYNC_CONCURRENCY = 5;
 export const SYNC_QUEUE_MAX = 5000;
 /** A sync that failed for a transient reason is tried once more after this long (one retry, never a chain). */
 export const SYNC_RETRY_MS = 30_000;
-type Job = { id: string; opts: SyncOpts; retry: boolean; waiters: (() => void)[] };
+/** `bulk`: part of a background sweep (card-wide fan-out, stamp-expiry refresh): a single card's own sync is queued
+ *  ahead of every bulk job (PERF-5) */
+type Job = { id: string; opts: SyncOpts; retry: boolean; waiters: (() => void)[]; bulk?: boolean };
 type Queue = {
   jobs: Job[];
   active: Set<string>;
@@ -144,7 +148,7 @@ const gq = globalThis as unknown as { __silahWalletQueue?: Partial<Queue> & { jo
 const queue = (): Queue => {
   const q = gq.__silahWalletQueue;
   if (q && Array.isArray(q.jobs) && q.active instanceof Set && q.pending instanceof Map && Array.isArray(q.waiters) && typeof q.dropped === "number") return q as Queue;
-  const jobs: Job[] = (Array.isArray(q?.jobs) ? q.jobs : []).filter((j) => typeof j.id === "string").map((j) => ({ id: j.id as string, opts: j.opts ?? {}, retry: !!j.retry, waiters: Array.isArray(j.waiters) ? j.waiters : [] }));
+  const jobs: Job[] = (Array.isArray(q?.jobs) ? q.jobs : []).filter((j) => typeof j.id === "string").map((j) => ({ id: j.id as string, opts: j.opts ?? {}, retry: !!j.retry, waiters: Array.isArray(j.waiters) ? j.waiters : [], ...(j.bulk ? { bulk: true } : {}) }));
   const pending = new Map<string, Job>();
   for (const j of jobs) if (!j.opts.message && !pending.has(j.id)) pending.set(j.id, j);
   return (gq.__silahWalletQueue = { jobs, active: q?.active instanceof Set ? q.active : new Set(), pending, waiters: Array.isArray(q?.waiters) ? q.waiters : [], dropped: 0 });
@@ -196,9 +200,14 @@ function scheduleRetry(j: Job, why: string) {
 
 /**
  * Queue one sync; resolves when that sync (or the waiting plain sync it joined) has finished. `front`: ahead of the
- * backlog (pass voiding before a delete). Full queue: the sync is dropped and counted (SYNC_QUEUE_MAX).
+ * backlog (pass voiding before a delete). `bulk`: one of many from a background sweep (card-wide fan-out, stamp-expiry
+ * refresh), queued behind every single card's own sync; `mayDrop`: the stamp-expiry refresh, which re-finds its cards on
+ * its next pass. Full queue (SYNC_QUEUE_MAX): a mayDrop sync is dropped and counted, a fan-out's waits at the back (the
+ * fan-out pages below FANOUT_LOW_WATER, so it rarely gets there); a single card's
+ * own sync (a scan, a redeem, an edit of that card) goes to the FRONT instead and is never dropped (review 2026-12-21C,
+ * PERF-5: a scan on a large card's fan-out backlog was dropped and the pass never showed the stamp).
  */
-function enqueue(customerCardId: string, opts: SyncOpts, o: { retry?: boolean; front?: boolean } = {}): Promise<void> {
+function enqueue(customerCardId: string, opts: SyncOpts, o: { retry?: boolean; front?: boolean; bulk?: boolean; mayDrop?: boolean } = {}): Promise<void> {
   const q = queue();
   if (!opts.message) {
     // a plain sync of this card is already waiting: it reads the row when it runs, so this one adds nothing — join it
@@ -208,21 +217,36 @@ function enqueue(customerCardId: string, opts: SyncOpts, o: { retry?: boolean; f
         // the urgent caller inherits the waiting job: move it ahead of the backlog
         const i = q.jobs.indexOf(waiting);
         if (i > 0) q.jobs.unshift(...q.jobs.splice(i, 1));
+      } else if (waiting.bulk && !o.bulk) {
+        // a scan joins a sweep's waiting job: it becomes the card's own sync, ahead of the sweep (PERF-5)
+        const i = q.jobs.indexOf(waiting);
+        if (i >= 0) q.jobs.splice(i, 1);
+        waiting.bulk = false;
+        const at = q.jobs.findIndex((j) => j.bulk);
+        if (at < 0) q.jobs.push(waiting);
+        else q.jobs.splice(at, 0, waiting);
       }
       return new Promise((r) => waiting.waiters.push(r));
     }
   }
-  // a lock-screen message is never dropped (review 2026-12-12: a big audience lost messages past the cap); plain
-  // syncs re-read the row later, so dropping those loses nothing
-  if (q.jobs.length >= SYNC_QUEUE_MAX && !opts.message) {
+  // a lock-screen message is never dropped (review 2026-12-12: a big audience lost messages past the cap), nor a single
+  // card's own sync (PERF-5: it jumps the backlog instead); only a bulk sweep's sync is, and the sweep finds it again
+  const full = q.jobs.length >= SYNC_QUEUE_MAX && !opts.message;
+  if (full && o.bulk && o.mayDrop) {
     q.dropped++;
     if (q.dropped === 1 || q.dropped % 500 === 0)
       console.warn(`[wallet:sync] queue full (${SYNC_QUEUE_MAX} waiting): ${q.dropped} sync(s) dropped so far, latest ${customerCardId}${opts.reason ? ` (${opts.reason})` : ""}`);
     return Promise.resolve();
   }
-  const job: Job = { id: customerCardId, opts, retry: !!o.retry, waiters: [] };
-  if (o.front) q.jobs.unshift(job);
-  else q.jobs.push(job);
+  const job: Job = { id: customerCardId, opts, retry: !!o.retry, waiters: [], ...(o.bulk ? { bulk: true } : {}) };
+  if (o.front || (full && !o.bulk)) q.jobs.unshift(job);
+  else if (o.bulk) q.jobs.push(job);
+  else {
+    // a single card's own sync (a scan's stamp) does not wait behind a sweep of thousands: before the first bulk job
+    const i = q.jobs.findIndex((j) => j.bulk);
+    if (i < 0) q.jobs.push(job);
+    else q.jobs.splice(i, 0, job);
+  }
   if (!opts.message) q.pending.set(customerCardId, job);
   pump();
   return new Promise((r) => job.waiters.push(r));
@@ -234,8 +258,8 @@ export function syncWallets(customerCardId: string, opts: SyncOpts = {}) {
 }
 
 /** Same queue, but the promise resolves once that card's sync has run (a manual scheduler tick reports a finished state). */
-export function queueWalletSync(customerCardId: string, opts: SyncOpts = {}): Promise<void> {
-  return enqueue(customerCardId, opts);
+export function queueWalletSync(customerCardId: string, opts: SyncOpts = {}, o: { bulk?: boolean } = {}): Promise<void> {
+  return enqueue(customerCardId, opts, { bulk: !!o.bulk, mayDrop: !!o.bulk });
 }
 
 /** Tests / shutdown: resolves once every queued sync has finished. */
@@ -257,14 +281,35 @@ export const walletQueueStats = () => ({ queued: queue().jobs.length, running: q
  *  a save intent, a confirmed save). The in-memory `googleTracked()` / `_count.appleDevices` checks decide after it. */
 export const IN_WALLET_WHERE = () => ({ OR: [{ appleDevices: { some: {} } }, { installedVia: "google" }, { extra: { contains: "googleSavedAt" } }, { extra: { contains: "googleConfirmedAt" } }] });
 
+/** Holders read per page by syncCardHolders, and the queue depth under which it reads the next page (PERF-5). */
+export const FANOUT_PAGE = 500;
+export const FANOUT_LOW_WATER = 500;
+const FANOUT_POLL_MS = 500;
+
+/** Resolves once fewer than `n` syncs are waiting (polled: the fan-out is a background task, never awaited by a request). */
+async function queueBelow(n: number) {
+  while (queue().jobs.length >= n) await new Promise((r) => setTimeout(r, FANOUT_POLL_MS).unref?.());
+}
+
 export function syncCardHolders(where: { cardId: string } | { merchantId: string }, opts: SyncOpts = {}) {
   void (async () => {
-    const rows = await db.customerCard.findMany({
-      where: { ...("cardId" in where ? { cardId: where.cardId } : { card: { merchantId: where.merchantId } }), status: { not: "removed" }, ...IN_WALLET_WHERE() },
-      select: { id: true },
-    });
-    // through the shared queue (not a private 4-wide loop): a holder whose scan is syncing right now is not pushed twice
-    for (const r of rows) syncWallets(r.id, opts);
+    // pages by id, each read only once the queue is below the low-water mark: every holder is reached, however large the
+    // card (review 2026-12-21C, PERF-5: the whole list went in at once and everything past SYNC_QUEUE_MAX was dropped, so
+    // most passes of a 12,000-holder card kept the old design), and a scan on the card still jumps the backlog (bulk)
+    let after: string | undefined;
+    for (;;) {
+      await queueBelow(FANOUT_LOW_WATER);
+      const rows = await db.customerCard.findMany({
+        where: { ...("cardId" in where ? { cardId: where.cardId } : { card: { merchantId: where.merchantId } }), status: { not: "removed" }, ...IN_WALLET_WHERE(), ...(after ? { id: { gt: after } } : {}) },
+        select: { id: true },
+        orderBy: { id: "asc" },
+        take: FANOUT_PAGE,
+      });
+      // through the shared queue (not a private 4-wide loop): a holder whose scan is syncing right now is not pushed twice
+      for (const r of rows) void enqueue(r.id, opts, { bulk: true });
+      if (rows.length < FANOUT_PAGE) break;
+      after = rows[rows.length - 1].id;
+    }
   })().catch((e) => console.error("[wallet:sync-card]", e instanceof Error ? e.message : e));
 }
 

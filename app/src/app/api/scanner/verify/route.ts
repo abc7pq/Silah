@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { impersonatedMerchantId } from "@/lib/admin";
 import { currentScanner, loginScanner, reserveLogin, verifyPassword } from "@/lib/auth";
 import { clientIp, hit, minutesPhrase, reset, tooMany } from "@/lib/rateLimit";
 import { jsonBody } from "@/lib/http";
@@ -17,6 +18,11 @@ const kioskLocked = (retryAfterSec: number) => ({
 export async function POST(req: Request) {
   const s = await currentScanner();
   if (!s) return NextResponse.json({ ok: false, error: "سجّل الدخول أولا" }, { status: 401 });
+  // leaving the kiosk mints a 30-day scanner session: never from a browser that holds the «opened from /admin» marker
+  // (review 2026-12-21C, AUTHZ-3); signing out of /admin ends the kiosk there
+  if (s.kiosk && (await impersonatedMerchantId())) {
+    return NextResponse.json({ ok: false, error: "الخروج من الكشك غير متاح أثناء فتح لوحة التاجر من الإدارة. سجّل الخروج من الإدارة لإنهائه." }, { status: 403 });
+  }
   // the kiosk is a shared device: 10 wrong passwords in 5 minutes (per scanner account) lock the exit for the rest of the window
   const key = `kiosk-exit:${s.merchant.id}:${s.manager?.id ?? "owner"}`;
   const limit = hit(key, 10, 5 * 60e3);

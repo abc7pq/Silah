@@ -13,6 +13,7 @@ import { passContent, rgbOf, type LocationRow, type PassContent, type PassRow } 
 import { renderIcon, renderLogo, renderStrip } from "./images";
 import { loadStampLife } from "@/components/customer/server";
 import { passLocationRows } from "./locations";
+import { cut } from "./text";
 
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Back-field link (Wallet renders a small HTML subset); href and label are escaped. */
@@ -40,8 +41,9 @@ export function passJson(c: PassContent, cfg: AppleConfig, opts: { origin: strin
     teamIdentifier: cfg.teamId,
     serialNumber: c.serial,
     organizationName: c.brand,
-    description: c.description.slice(0, 200),
-    ...(c.hasLogo ? {} : { logoText: c.brand.slice(0, 40) }),
+    // whole characters only: a cap inside an emoji left a lone surrogate in pass.json (review 2026-12-21C, INPUT-6)
+    description: cut(c.description, 200),
+    ...(c.hasLogo ? {} : { logoText: cut(c.brand, 40) }),
     backgroundColor: rgbOf(c.colors.bg),
     foregroundColor: rgbOf(c.colors.fg),
     labelColor: rgbOf(c.colors.label),
@@ -53,16 +55,37 @@ export function passJson(c: PassContent, cfg: AppleConfig, opts: { origin: strin
   };
   if (c.barcode.format !== "none") {
     const b = { format: c.barcode.format === "pdf417" ? "PKBarcodeFormatPDF417" : c.barcode.format === "code128" ? "PKBarcodeFormatCode128" : "PKBarcodeFormatQR", message: c.barcode.message, messageEncoding: "iso-8859-1", altText: c.barcode.altText };
-    pass.barcodes = [b];
-    pass.barcode = b; // iOS < 9 key, still read by some readers
+    // Code 128 is not shown on Apple Watch (watchOS uses the first format it supports): a QR with the same message
+    // follows it, and the legacy key, which never accepted Code 128, carries that QR (review 2026-12-21C, WALLETPROTO-6)
+    const list = passBarcodes(b);
+    pass.barcodes = list;
+    pass.barcode = list[list.length - 1]; // iOS < 9 key, still read by some readers
   }
   if (c.expiresAt) pass.expirationDate = c.expiresAt.toISOString();
   if (c.voided) pass.voided = true;
   if (c.locations.length) {
-    pass.locations = c.locations.map((l) => ({ latitude: l.lat, longitude: l.lng, relevantText: l.text.slice(0, 120) }));
+    pass.locations = c.locations.map((l) => ({ latitude: l.lat, longitude: l.lng, relevantText: cut(l.text, 120) }));
     pass.maxDistance = Math.max(...c.locations.map((l) => l.radius));
   }
   return pass;
+}
+
+type PassBarcode = { format: string; message: string; messageEncoding: string; altText: string };
+
+/** `barcodes` for pass.json: the card's own format first, plus a QR fallback (same message and text) after a Code 128,
+ * which watchOS cannot show (review 2026-12-21C, WALLETPROTO-6). The scanner reads the same scan code either way. */
+export function passBarcodes(b: PassBarcode): PassBarcode[] {
+  return b.format === "PKBarcodeFormatCode128" ? [b, { ...b, format: "PKBarcodeFormatQR" }] : [b];
+}
+
+/**
+ * The `lastUpdated` tag for "passes updated since" (review 2026-12-21C, WALLETPROTO-5). Every Silah pass on one
+ * iPhone shares one tag, and walletUpdatedAt can run a few seconds ahead of the clock (several syncs in one second) or
+ * commit out of order (concurrent syncs), so the newest value could hide another pass updated a moment later. The tag
+ * is therefore never later than 5 s ago: a pass newer than it is listed again next time, which costs only a 304.
+ */
+export function passesUpdatedTag(last: number, now = Date.now()): string {
+  return String(Math.min(last, now - 5000));
 }
 
 type Chain = { cert: forge.pki.Certificate; key: forge.pki.rsa.PrivateKey; wwdr: forge.pki.Certificate };

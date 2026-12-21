@@ -1,9 +1,9 @@
 "use client";
+import { GRACE_DAYS } from "@/lib/access";
 import { useState } from "react";
-import { TRIAL_DAYS } from "@/config/plans";
 
 /** The nightly prune of unconfirmed, cardless sign-ups (round 40): said here and in the confirmation e-mail. */
-const UNCONFIRMED_DELETE_TEXT = `يُحذف الحساب تلقائيًا بعد ${TRIAL_DAYS} يومًا إن لم يُؤكَّد البريد ولم تُنشأ بطاقة.`;
+const UNCONFIRMED_DELETE_TEXT = `يُحذف الحساب تلقائيًا بعد انتهاء التجربة بـ ${GRACE_DAYS} أيام إن لم يُؤكَّد البريد وبقي بلا بطاقات ولا عملاء.`;
 
 /**
  * Dashboard strip while the e-mail is not confirmed (round 18): cards cannot go live until it is. `failed`: the latest

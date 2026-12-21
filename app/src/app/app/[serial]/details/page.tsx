@@ -128,7 +128,7 @@ export default async function CardDetailsPage({ params }: { params: Promise<{ se
       )}
 
       <Block>
-        <Row k="صالحة حتى" v={awaiting ? "بانتظار التفعيل" : validUntil(cc.expiresAt, cfg)} en={!awaiting && !!cc.expiresAt} />
+        <Row k="صالحة حتى" v={awaiting ? "بانتظار التفعيل" : validUntil(cc.expiresAt, { ...cfg, settings: { ...cfg.settings, language: "ar" } })} en={!awaiting && !!cc.expiresAt} />
         {cfg.settings.hijriDates && cc.expiresAt && !awaiting && <Row k="بالتقويم الهجري" v={fmtHijri(cc.expiresAt)} />}
         {expired && <Row k="حالة البطاقة" v="منتهية الصلاحية: لا يمكن استخدامها للكسب أو الصرف." tone="bad" />}
         {stats.map(([k, val]) => (

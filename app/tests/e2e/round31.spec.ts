@@ -67,8 +67,8 @@ test("M16: the legacy /p/{id} link and its manifest are gone; L8: strip.png stil
   const strip = await page.request.get(`/api/wallet/img/${card.id}/strip.png?serial=${encodeURIComponent(cc.serial)}`);
   expect(strip.status()).toBe(200);
   expect(strip.headers()["content-type"]).toContain("image/png");
-  // a serial that exists nowhere still answers an image (the guess is counted, not refused)
-  expect((await page.request.get(`/api/wallet/img/${card.id}/strip.png?serial=000000-000-001`)).status()).toBe(200);
+  // a serial that exists nowhere answers 404 (counted as a guess), never an empty grid (review 2026-12-21C, WALLETPROTO-3)
+  expect((await page.request.get(`/api/wallet/img/${card.id}/strip.png?serial=000000-000-001`)).status()).toBe(404);
 });
 
 test("M20: the wallet test message needs consent, refuses a removed card and is written to the send log", async ({ page }) => {

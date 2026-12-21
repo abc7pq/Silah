@@ -15,6 +15,7 @@ import { hasAnalytics, validAnalyticsIds } from "@/lib/analytics";
 import { OFFERS_INCLUDED_TEXT, cardInfoRows, deviceFromUA, inAppBrowser, privacyTexts, referralCfg, termsLink, termsText, unitPhrase, utmBonus } from "@/components/customer/lib";
 import { joinClosed, JOIN_LOCKED } from "@/lib/access";
 import { DEFAULT_OG_IMAGE, usableLogo } from "@/lib/ogImage";
+import { mutedOn, readableAccent } from "@/components/ui/color";
 
 const TEST_LIMIT = 10;
 
@@ -72,6 +73,10 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const onBg = d.showBgOnForm;
   const pageBg = onBg ? d.bg : "#F1F5F9";
   const fg = onBg ? d.text : "#0E3B43";
+  // secondary lines in an explicit muted colour that keeps 4.6:1, not an opacity that drops below it (review
+  // 2026-12-21C, A11Y-2); an English card's own texts are marked lang="en" for screen readers (A11Y-4)
+  const fgMuted = mutedOn(fg, pageBg);
+  const cardLang = s.language === "en" ? "en" : undefined;
   const issued = card._count.customerCards;
   const test = card.status !== "active" && card.status !== "paused";
   const paused = card.status === "paused";
@@ -136,15 +141,15 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
           {d.showLogoOnForm && <BrandMark cfg={cfg} brand={brand} size={44} wide />}
           <div className="min-w-0">
             <div className="truncate text-[15px] font-bold leading-[1.6]"><bdi>{brand}</bdi></div>
-            <div className="truncate text-[12px] opacity-80"><bdi>{cfg.name}</bdi></div>
+            <div className="truncate text-[12px]" style={{ color: fgMuted }} lang={cardLang}><bdi>{cfg.name}</bdi></div>
           </div>
         </header>
         {hasAnalytics(analyticsIds) && <Analytics ids={analyticsIds} merchantId={card.merchantId} brand={brand} policy={full} className="mb-4" />}
-        <h1 dir="auto" className="mb-4 break-words text-right text-[22px] font-bold leading-[1.45]" style={{ color: fg }}>
+        <h1 dir="auto" lang={cardLang} className="mb-4 break-words text-right text-[22px] font-bold leading-[1.45]" style={{ color: fg }}>
           {title}
         </h1>
 
-        <div className="overflow-hidden rounded-2xl shadow-[0_10px_24px_color-mix(in_oklch,var(--shadow-color)_25%,transparent)]">
+        <div className="overflow-hidden rounded-2xl shadow-[0_10px_24px_color-mix(in_oklch,var(--shadow-color)_25%,transparent)]" lang={cardLang}>
           <PassStrip cfg={cfg} state={preview} />
         </div>
         {((welcome > 0 && cfg.type === "stamp") || giftPoints > 0) && (
@@ -190,7 +195,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
               utm={utm}
               refCode={referrerCode}
               blocked={blocked}
-              accent={isLightColor(d.bg) ? "#0E3B43" : d.bg}
+              accent={readableAccent(d.bg)}
             />
           )}
           {inApp && !blocked && (device === "iPhone" ? avail.apple : avail.google) && (
@@ -201,25 +206,10 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
         </div>
 
         <JoinFooter slug={card.slug} color={fg} info={cardInfoRows(cfg, brand)} privacy={full} terms={termsText(cfg)} termsHref={termsLink(cfg)} />
-        <p className="mt-6 text-center text-[11px]" style={{ color: fg, opacity: 0.75 }}>
+        <p className="mt-6 text-center text-[11px]" style={{ color: fgMuted }}>
           بطاقة رقمية مقدّمة عبر صِلة
         </p>
       </div>
     </main>
   );
-}
-
-/**
- * True for a light card background (cream, pink, mint, white…): the join button would be white text on it, so it uses
- * the brand teal instead (review 2026-12-12: only exactly #FFFFFF was caught before).
- */
-function isLightColor(hex: string) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
 }

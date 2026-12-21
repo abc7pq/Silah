@@ -9,6 +9,7 @@ import { STAMP_LIBRARY } from "@/components/builder/stampIcons";
 import { ICON_SVG } from "@/components/Icon";
 import { ensurePassFonts } from "./fonts";
 import { fetchRemoteImage } from "./remoteImage";
+import { cut, firstChar } from "./text";
 
 // Readex Pro (brand v2) is bundled (fonts.ts registers it before the first text render); the rest are fallbacks only
 const FONT = "Readex Pro, IBM Plex Sans Arabic, Segoe UI, Tahoma, Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif";
@@ -92,7 +93,8 @@ export function resetImageCache() {
 function initialSvg(cfg: CardConfig, brand: string, size: number) {
   const bg = hex6(cfg.design.stampOn, "#D9A441");
   const fg = hex6(cfg.design.bg, "#0E3B43");
-  const ch = (brand || cfg.name || "ص").trim().charAt(0) || "ص";
+  // the first whole character: charAt(0) gave half an emoji («🍩 دونات» → «�»; review 2026-12-21C, INPUT-6)
+  const ch = firstChar((brand || cfg.name || "ص").trim()) || "ص";
   const r = Math.round(size * 0.22);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${r}" fill="${bg}"/><text x="50%" y="50%" dy="0.36em" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${Math.round(size * 0.56)}" fill="${fg}">${esc(ch)}</text></svg>`;
 }
@@ -235,7 +237,7 @@ async function renderStripNow(cfg: CardConfig, grid: StripState, offer: string, 
     const color = img ? "#FFFFFF" : text;
     layers.push({
       input: Buffer.from(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><text x="50%" y="${y.toFixed(1)}" dy="0.36em" text-anchor="middle" direction="${rtl ? "rtl" : "ltr"}" font-family="${FONT}" font-weight="600" font-size="${fs}" fill="${color}" style="paint-order:stroke" stroke="rgba(0,0,0,.25)" stroke-width="${(fs * 0.08).toFixed(1)}">${esc(offer.trim().slice(0, 70))}</text></svg>`,
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><text x="50%" y="${y.toFixed(1)}" dy="0.36em" text-anchor="middle" direction="${rtl ? "rtl" : "ltr"}" font-family="${FONT}" font-weight="600" font-size="${fs}" fill="${color}" style="paint-order:stroke" stroke="rgba(0,0,0,.25)" stroke-width="${(fs * 0.08).toFixed(1)}">${esc(cut(offer.trim(), 70))}</text></svg>`,
       ),
     });
   }

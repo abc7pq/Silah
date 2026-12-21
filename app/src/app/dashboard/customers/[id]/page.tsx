@@ -8,7 +8,7 @@ import { fieldLabel } from "@/components/customers/query";
 import { origin } from "@/lib/origin";
 import { Main } from "@/components/dash/ui";
 import { Icon } from "@/components/Icon";
-import { configFromRow, expiryNotice, fmtDate, fmtNum, fmtSar } from "@/lib/cardModel";
+import { awaitingActivation, configFromRow, expiryNotice, fmtDate, fmtNum, fmtSar } from "@/lib/cardModel";
 import { loadStampLife } from "@/components/customer/server";
 import { merchantRfm, rfmSegment, SEG_COLOR } from "@/lib/rfm";
 import { customFieldLabels, initials, isInternalKey } from "@/components/customers/query";
@@ -16,7 +16,7 @@ import { Stars } from "@/components/customers/Modal";
 import { CopyLink, CustomerPush, DeleteCustomer } from "@/components/customers/ProfileClient";
 import { ContactActions } from "@/components/customers/Phone";
 import { sourceLabel, sourceTooltip } from "@/lib/sources";
-import { adjustStat, issueOneCard, updateCustomer } from "../actions";
+import { adjustStat, issueOneCard, restoreCustomerCard, updateCustomer } from "../actions";
 import { ActivateLink } from "@/components/customers/ActivateLink";
 import { inkOf } from "@/components/ui/color";
 import { arCount } from "@/components/dashboard/plural";
@@ -168,8 +168,10 @@ export default async function Customer({
     : type === "reward" ? { label: "رصيد النقاط", field: "points", value: fmtNum(cc.points) }
     : type === "cashback" || type === "gift" ? { label: "الرصيد", field: "balance", value: fmtSar(cc.balance) }
     : { label: type === "multipass" ? "الزيارات المتاحة" : "رصيد الأختام", field: "stamps", value: fmtNum(life ? life.active : cc.stamps), sub: lifeSub };
+  // a pending membership is stored with expiresAt = createdAt: a marker, not an expiry (review 2026-12-21C, TIME-2)
+  const pending = !!cc && awaitingActivation(cc.card.type, cc.expiresAt, cc.createdAt);
   const expired = cc?.expiresAt && isPast(cc.expiresAt);
-  const status = !cc ? "—" : cc.status === "removed" ? "محذوفة من الجوال" : expired ? "منتهية" : "نشطة";
+  const status = !cc ? "—" : cc.status === "removed" ? "محذوفة من الجوال" : pending ? "بانتظار التفعيل" : expired ? "منتهية" : "نشطة";
   const [utmSource = "", utmMedium = "", utmCampaign = ""] = (cc?.utm || c.utm || "").split("|");
   const utmTip = sourceTooltip(utmSource, utmMedium, utmCampaign);
   const notIssued = allCards.filter((k) => !c.cards.some((x) => x.cardId === k.id));
@@ -245,7 +247,7 @@ export default async function Customer({
                 <Tile label="الحالة" value={status} />
                 <Tile label="الرقم التسلسلي" value={<span className="en text-base" dir="ltr">{cc.code}</span>} />
                 <Tile label="الجهاز" value={[c.device && c.device !== "—" ? c.device : "", ws!.apple && ws!.google ? "Apple Wallet · Google Wallet" : (VIA[ws!.via] ?? "")].filter(Boolean).join(" · ") || "غير مثبتة"} sub={cc.installedAt && ws!.via ? `ثُبّتت ${ago(cc.installedAt)}` : undefined} />
-                <Tile label="تاريخ الانتهاء" value={cc.expiresAt ? fmtDate(cc.expiresAt) : "بدون انتهاء"} />
+                {!pending && <Tile label="تاريخ الانتهاء" value={cc.expiresAt ? fmtDate(cc.expiresAt) : "بدون انتهاء"} />}
                 <Tile
                   label="المصدر"
                   value={
@@ -262,6 +264,18 @@ export default async function Customer({
                 <Tile label="العروض" value={promos.length ? <span className="text-sm">{promos.map((p) => p.name).join("، ")}</span> : "لا توجد عروض نشطة"} />
                 {custom.map(([k, v]) => <Tile key={k} label={fieldLabel(labels, k)} value={<span className="text-sm">{v || "—"}</span>} />)}
               </div>
+              {cc.status === "removed" && (
+                // review 2026-12-21C, LC-1: the customer can restore a removed card only from the phone that held it; a
+                // lost or wiped phone (or a cleared in-app browser) left its balance stranded. The merchant checks the
+                // person at the counter, restores it here, then sends them the card link below.
+                <form action={restoreCustomerCard} className="box mt-3 flex flex-wrap items-center gap-3" data-testid="restore-card">
+                  <input type="hidden" name="id" value={cc.id} />
+                  <p className="min-w-0 flex-1 text-sm leading-relaxed text-mut">
+                    أزال العميل هذه البطاقة من جواله، ورصيدها محفوظ. إذا تأكدت أنه صاحب رقم الجوال، استعد البطاقة ثم أرسل له «رابط تثبيت البطاقة» ليفتحه على جواله.
+                  </p>
+                  <button className="btn btn-white shrink-0 whitespace-nowrap py-2 text-sm">استعادة البطاقة</button>
+                </form>
+              )}
               <div className="mt-3 grid gap-3 md:grid-cols-2 [&>*]:min-w-0">
                 <CopyLink label="رابط تثبيت البطاقة" url={`${base}/app/${cc.code}`} />
                 <CopyLink label="رابط الإحالة" url={`${base}/join/${cc.card.slug}${cc.refCode ? `?ref=${cc.refCode}` : ""}`} />

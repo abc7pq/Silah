@@ -1,5 +1,5 @@
 import { publicOrigin } from "./publicUrl";
-import { TRIAL_DAYS } from "@/config/plans";
+import { GRACE_DAYS } from "@/lib/access";
 
 /**
  * The branded Arabic account e-mails (round 18). One layout: right-to-left, brand v2 (teal #0E3B43 header, gold
@@ -65,6 +65,19 @@ function plain(lines: (string | undefined)[]) {
   return [...lines.filter((l) => l !== undefined), "", "رسالة آلية من صِلة، لا تردّ عليها."].join("\n");
 }
 
+/**
+ * Merchant-written text never carries a link or an address into an e-mail we sign (review 2026-12-21, SEC2-3). Since
+ * round 41 (review 2026-12-21C, INPUT-3) by shape, not by a TLD list: any word that holds an e-mail address, a scheme,
+ * «www.» or a domain shape (`x.yz`, `bit.ly/x`, full-width dots too) is dropped whole.
+ */
+const LINK_WORD = /@|[a-z][a-z0-9+.-]*:\/\/|www[.\u3002\uff0e]|[a-z0-9\u00c0-\u024f-][.\u3002\uff0e\uff61][a-z]{2,}(?![a-z])|xn--/i;
+export const noLinks = (s: string) =>
+  s
+    .split(/\s+/)
+    .filter((w) => w && !LINK_WORD.test(w))
+    .join(" ")
+    .trim();
+
 const hello = (name: string) => (name.trim() ? `مرحبًا ${name.trim()}،` : "مرحبًا،");
 
 export function verifyEmail(p: { name: string; url: string; hours: number }): EmailContent {
@@ -74,11 +87,11 @@ export function verifyEmail(p: { name: string; url: string; hours: number }): Em
     html: layout({
       preheader: "خطوة أخيرة قبل تفعيل بطاقاتك.",
       title: "أكّد بريدك الإلكتروني",
-      paragraphs: [esc(hello(p.name)), "شكرًا لتسجيلك في صِلة. أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك وإصدارها لعملائك."],
+      paragraphs: [esc(hello(noLinks(p.name))), "شكرًا لتسجيلك في صِلة. أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك وإصدارها لعملائك."],
       button: { label: "تأكيد البريد", url: p.url },
-      after: [`الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, `يُحذف الحساب تلقائيًا بعد ${TRIAL_DAYS} يومًا إن لم يُؤكَّد البريد ولم تُنشأ بطاقة.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."],
+      after: [`الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, `يُحذف الحساب تلقائيًا بعد انتهاء التجربة بـ ${GRACE_DAYS} أيام إن لم يُؤكَّد البريد وبقي بلا بطاقات ولا عملاء.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."],
     }),
-    text: plain([hello(p.name), "", "شكرًا لتسجيلك في صِلة. أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك وإصدارها لعملائك:", p.url, "", `الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, `يُحذف الحساب تلقائيًا بعد ${TRIAL_DAYS} يومًا إن لم يُؤكَّد البريد ولم تُنشأ بطاقة.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."]),
+    text: plain([hello(noLinks(p.name)), "", "شكرًا لتسجيلك في صِلة. أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك وإصدارها لعملائك:", p.url, "", `الرابط صالح لمدة ${p.hours} ساعة، ويُستخدم مرة واحدة.`, `يُحذف الحساب تلقائيًا بعد انتهاء التجربة بـ ${GRACE_DAYS} أيام إن لم يُؤكَّد البريد وبقي بلا بطاقات ولا عملاء.`, "إن لم تنشئ حسابًا في صِلة فتجاهل هذه الرسالة."]),
   };
 }
 
@@ -89,16 +102,14 @@ export function resetPasswordEmail(p: { name: string; url: string; minutes: numb
     html: layout({
       preheader: "رابط لتعيين كلمة مرور جديدة لحسابك.",
       title: "تعيين كلمة مرور جديدة",
-      paragraphs: [esc(hello(p.name)), "وصلنا طلب لتعيين كلمة مرور جديدة لحسابك في صِلة. اضغط الزر واختر كلمة المرور الجديدة."],
+      paragraphs: [esc(hello(noLinks(p.name))), "وصلنا طلب لتعيين كلمة مرور جديدة لحسابك في صِلة. اضغط الزر واختر كلمة المرور الجديدة."],
       button: { label: "تعيين كلمة المرور", url: p.url },
       after: [`الرابط صالح لمدة ${p.minutes} دقيقة، ويُستخدم مرة واحدة. بعد التعيين نُخرج حسابك من الأجهزة الأخرى.`, "إن لم تطلب ذلك فتجاهل هذه الرسالة، وكلمة مرورك الحالية تبقى كما هي."],
     }),
-    text: plain([hello(p.name), "", "وصلنا طلب لتعيين كلمة مرور جديدة لحسابك في صِلة. افتح الرابط واختر كلمة المرور الجديدة:", p.url, "", `الرابط صالح لمدة ${p.minutes} دقيقة، ويُستخدم مرة واحدة.`, "إن لم تطلب ذلك فتجاهل هذه الرسالة، وكلمة مرورك الحالية تبقى كما هي."]),
+    text: plain([hello(noLinks(p.name)), "", "وصلنا طلب لتعيين كلمة مرور جديدة لحسابك في صِلة. افتح الرابط واختر كلمة المرور الجديدة:", p.url, "", `الرابط صالح لمدة ${p.minutes} دقيقة، ويُستخدم مرة واحدة.`, "إن لم تطلب ذلك فتجاهل هذه الرسالة، وكلمة مرورك الحالية تبقى كما هي."]),
   };
 }
 
-/** Merchant-written text never carries a link or an address into an e-mail we sign (review 2026-12-21, SEC2-3). */
-const noLinks = (s: string) => s.replace(/https?:\/\/\S+|www\.\S+|\S+\.(com|net|org|sa|io|co|me|info|app|win|shop|store|site|online|xyz)(\/\S*)?/gi, "").replace(/\s+/g, " ").trim();
 
 export function staffInviteEmail(p: { name: string; business: string; email: string; url: string }): EmailContent {
   const business = noLinks(p.business) || "صاحب النشاط";

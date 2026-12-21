@@ -2,7 +2,8 @@
 import { easeGradient } from "@/lib/easeGradient";
 import { OfferChips } from "./OfferChips";
 import type { CardConfig, CardState } from "@/lib/cardModel";
-import { fmtDate, EMPTY_STATE, type FmtSource } from "@/lib/cardModel";
+import { fmtDate, fmtOpts, EMPTY_STATE, type FmtSource } from "@/lib/cardModel";
+import { mutedOn } from "@/components/ui/color";
 import { passViewFor } from "./view";
 import { fmtHijri } from "@/lib/hijri";
 
@@ -60,9 +61,18 @@ export function PassStrip({ cfg, state = EMPTY_STATE, rounded = false, compact =
 
 export const NO_EXPIRY = "بدون تاريخ انتهاء";
 
-/** Expiry date in the card's date format (pass the card config), or "بدون تاريخ انتهاء" for cards that never expire. */
+// the web card's own labels in the card language, like the wallet pass (lib/wallet/content.ts; review 2026-12-21C, A11Y-4)
+const LABELS = {
+  ar: { name: "الاسم", valid: "صالحة حتى", noExp: NO_EXPIRY },
+  en: { name: "Name", valid: "Valid until", noExp: "No expiry" },
+};
+const labelsOf = (fmt?: FmtSource) => LABELS[fmtOpts(fmt).language === "en" ? "en" : "ar"];
+/** `lang` for an English card's root (the page itself is lang="ar"), so screen readers use an English voice. */
+const langOf = (cfg: CardConfig) => (cfg.settings.language === "en" ? "en" : undefined);
+
+/** Expiry date in the card's date format (pass the card config), or «no expiry» in the card's language. */
 export function validUntil(expiresAt: Date | string | null | undefined, fmt?: FmtSource) {
-  return expiresAt ? fmtDate(expiresAt, fmt) : NO_EXPIRY;
+  return expiresAt ? fmtDate(expiresAt, fmt) : labelsOf(fmt).noExp;
 }
 
 /**
@@ -78,7 +88,7 @@ export function PassBarcode({ cfg, qr, serial }: { cfg: CardConfig; qr: string |
           <div className="text-[11px] text-slate-500">رقم البطاقة</div>
           <div className="en zero mt-0.5 text-[20px] font-semibold tracking-[0.16em] text-slate-800">{serial}</div>
         </div>
-        <p className="mt-2 max-w-[260px] text-center text-[11.5px] leading-5 opacity-70">اذكر هذا الرقم للموظف، ويبحث عن بطاقتك به في الماسح.</p>
+        <p lang="ar" className="mt-2 max-w-[260px] text-center text-[11.5px] leading-5" style={{ color: mutedOn(cfg.design.text, cfg.design.bg) }}>اذكر هذا الرقم للموظف، ويبحث عن بطاقتك به في الماسح.</p>
       </div>
     );
   const linear = mode === "pdf417" || mode === "code128";
@@ -130,38 +140,42 @@ export function AppPass({
 }) {
   const d = cfg.design;
   const v = passViewFor(cfg, state);
+  // labels in an explicit muted colour at ≥ 4.6:1 (the wallet pass rule), never an opacity that drops below it
+  // (review 2026-12-21C, A11Y-2)
+  const muted = { color: mutedOn(d.text, d.bg) };
+  const L = labelsOf(cfg);
   return (
-    <div className={`overflow-hidden rounded-[20px] shadow-[0_18px_40px_color-mix(in_oklch,var(--shadow-color)_45%,transparent)] ${dim ? "grayscale" : ""}`} style={{ background: d.bg, color: d.text }}>
+    <div lang={langOf(cfg)} className={`overflow-hidden rounded-[20px] shadow-[0_18px_40px_color-mix(in_oklch,var(--shadow-color)_45%,transparent)] ${dim ? "grayscale" : ""}`} style={{ background: d.bg, color: d.text }}>
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
         <span className="flex min-w-0 items-center gap-2.5">
           <BrandMark cfg={cfg} brand={brand} size={32} />
           <span className="line-clamp-2 min-w-0 break-words text-[16px] font-bold leading-[1.6]"><bdi>{brand}</bdi></span>
         </span>
         <span className="shrink-0 text-end leading-tight">
-          <small className="block text-[10px] opacity-60">{v.headerLabel}</small>
+          <small className="block text-[10px]" style={muted}>{v.headerLabel}</small>
           <span className="whitespace-nowrap text-[16px] font-medium"><bdi dir={textDir(v.headerValue)}>{v.headerValue}</bdi></span>
         </span>
       </div>
       <div className="break-words px-4 pb-3 text-[13px]">
-        <bdi className="opacity-80">{cfg.name}</bdi>
-        {dim && <span className="ms-2 inline-block rounded-full bg-white px-2 py-0.5 align-middle text-[11px] font-semibold text-red-700">منتهية الصلاحية</span>}
+        <bdi style={muted}>{cfg.name}</bdi>
+        {dim && <span lang="ar" className="ms-2 inline-block rounded-full bg-white px-2 py-0.5 align-middle text-[11px] font-semibold text-red-700">منتهية الصلاحية</span>}
       </div>
       <PassStrip cfg={cfg} state={state} />
       <div className="grid grid-cols-2 gap-x-3 gap-y-3 px-4 pt-3.5 text-[11px]">
         {v.fields.map((f, i) => (
           <div key={f.label + i} className={i % 2 ? "text-end" : ""}>
-            <div className="opacity-65">{f.label}</div>
+            <div style={muted}>{f.label}</div>
             <b className="block break-words text-[16px] font-medium"><bdi dir={textDir(f.value)}>{f.value}</bdi></b>
           </div>
         ))}
         <div>
-          <div className="opacity-65">الاسم</div>
+          <div style={muted}>{L.name}</div>
           <b className="line-clamp-2 block break-words text-[14px] font-semibold leading-[1.6]"><bdi>{holder}</bdi></b>
         </div>
         <div className="text-end">
-          <div className="opacity-65">صالحة حتى</div>
+          <div style={muted}>{L.valid}</div>
           <b className={`block font-semibold ${state.expiresAt ? "en text-[14px]" : "text-[13px]"}`}>{validUntil(state.expiresAt, cfg)}</b>
-          {cfg.settings.hijriDates && state.expiresAt && <span className="block text-[11px] opacity-75">{fmtHijri(state.expiresAt)}</span>}
+          {cfg.settings.hijriDates && state.expiresAt && <span lang="ar" className="block text-[11px]" style={muted}>{fmtHijri(state.expiresAt)}</span>}
         </div>
       </div>
       {v.notice && (
@@ -169,7 +183,7 @@ export function AppPass({
           {v.notice}
         </div>
       )}
-      <div className="flex flex-col items-center px-4 pb-3 pt-4" data-pass-barcode>
+      <div className="flex flex-col items-center px-4 pb-3 pt-4" lang="ar" data-pass-barcode>
         <PassBarcode cfg={cfg} qr={qr} serial={serial} />
       </div>
     </div>
@@ -181,14 +195,14 @@ export function MiniPass({ cfg, state, brand }: { cfg: CardConfig; state: CardSt
   const d = cfg.design;
   const v = passViewFor(cfg, state);
   return (
-    <div className="overflow-hidden rounded-2xl shadow-lg" style={{ background: d.bg, color: d.text }}>
+    <div lang={langOf(cfg)} className="overflow-hidden rounded-2xl shadow-lg" style={{ background: d.bg, color: d.text }}>
       <div className="flex items-center justify-between gap-2 px-3 py-2.5">
         <span className="flex min-w-0 items-center gap-2">
           <BrandMark cfg={cfg} brand={brand} size={24} />
           <span className="truncate text-[13px] font-bold leading-[1.6]"><bdi>{brand}</bdi></span>
         </span>
         <span className="shrink-0 text-end text-[12px] font-semibold">
-          <small className="ms-1 text-[9px] font-normal opacity-60">{v.headerLabel}</small> <bdi dir={textDir(v.headerValue)}>{v.headerValue}</bdi>
+          <small className="ms-1 text-[9px] font-normal" style={{ color: mutedOn(d.text, d.bg) }}>{v.headerLabel}</small> <bdi dir={textDir(v.headerValue)}>{v.headerValue}</bdi>
         </span>
       </div>
       <PassStrip cfg={cfg} state={state} compact />

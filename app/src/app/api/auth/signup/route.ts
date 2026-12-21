@@ -11,6 +11,7 @@ import { jsonBody } from "@/lib/http";
 import { cleanName, storedPhone } from "@/lib/phone";
 import { cleanBusinessType } from "@/config/cardTypes";
 import { sendVerificationEmail } from "@/lib/email";
+import { endOfRiyadhDayAfter } from "@/lib/cardModel";
 
 export async function POST(req: Request) {
   if (!isSameOriginRequest(req)) return crossSiteResponse();
@@ -26,7 +27,8 @@ export async function POST(req: Request) {
   const password = String(b.password ?? "").slice(0, 200);
   const name = cleanName(String(b.name ?? "")).slice(0, 120);
   // business name / type from the sign-up form (optional for API callers); the onboarding modal is prefilled from these
-  const companyName = String(b.companyName ?? "").trim().slice(0, 120);
+  // cleaned like a person's name: no bidi overrides or invisible-only text (review 2026-12-21C, INPUT-8)
+  const companyName = cleanName(String(b.companyName ?? "")).slice(0, 120);
   const businessType = cleanBusinessType(b.businessType);
   // optional: lets the owner call before the trial ends (the FAQ promises it)
   const phone = storedPhone(String(b.phone ?? "").slice(0, 30));
@@ -62,7 +64,8 @@ export async function POST(req: Request) {
         passwordHash: await hashPassword(password),
         plan: TRIAL_PLAN,
         trial: true,
-        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 864e5),
+        // the end of the printed Riyadh day, like a paid end (review 2026-12-21C, TIME-4): the dashboard shows only the date
+        trialEndsAt: endOfRiyadhDayAfter(new Date(), TRIAL_DAYS),
         termsAcceptedAt: new Date(),
         termsVersion: POLICY_VERSION,
         // no default automation (round 16): the old «توصيل البطاقة» flow was only e-mail / SMS steps, which are log-only

@@ -1,4 +1,5 @@
 "use client";
+import { PHONE_SCIENTIFIC_TEXT } from "./phoneInput";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -179,6 +180,7 @@ function ImportModal({ open, onClose, cards }: { open: boolean; onClose: () => v
               <div className="box"><div className="kv">{res.issued}</div><div className="kl">بطاقة صادرة</div></div>
             </div>
           )}
+          {res.scientificRows?.length > 0 && <p className="mt-3 text-xs text-amber-700" role="alert" data-testid="import-scientific">{PHONE_SCIENTIFIC_TEXT}. الصفوف: {res.scientificRows.join("، ")}</p>}
           {res.invalidRows.length > 0 && <p className="mt-3 text-xs text-mut">صفوف ينقصها الاسم أو رقم جوال صحيح: {res.invalidRows.join("، ")}</p>}
           {res.droppedCount > 0 && (
             <div className="mt-3 text-xs text-amber-700" data-testid="import-dropped">

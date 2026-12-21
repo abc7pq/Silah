@@ -218,7 +218,7 @@ test("L10 + L12 + L13: a promotion push defaults to 09:00 / 17:00, its job waits
   expect(fresh.runAt.toISOString()).toBe(`${legacyFrom}T06:00:00.000Z`);
 });
 
-test("L15 + L38: deleting a card deletes its promotions and their pending jobs, the pending parts of its scheduled messages, and strips customer names from its log rows", async ({ page }) => {
+test("L15 + L38: deleting a card deletes its promotions and their pending jobs, the pending parts of its scheduled messages, and deletes its holders' log rows (round 41, LC-4)", async ({ page }) => {
   const o = await signUp(page.request, "r34-del");
   const m = await db.merchant.findUniqueOrThrow({ where: { email: o.email } });
   const { card, cc } = await stampCardWithCustomer(page.request);
@@ -258,10 +258,10 @@ test("L15 + L38: deleting a card deletes its promotions and their pending jobs, 
   // the promotion's finished job (no customer in it) stays; the holder's finished send is gone
   expect(await db.scheduledJob.count({ where: { merchantId: m.id, status: "done" } })).toBe(1);
   expect(await db.scheduledJob.count({ where: { merchantId: m.id, payload: { contains: cc.id } } })).toBe(0);
-  // the log rows stay (send history) but name nobody: «سارة · code» → «code»; other labels untouched
+  // the holders' log rows go with the card (round 41, LC-4); rows naming no holder of this card stay
   // (push rows only: the sign-up confirmation e-mail is logged for this merchant too)
   const tos = (await db.outboxLog.findMany({ where: { merchantId: m.id, channel: "push" }, select: { to: true }, orderBy: { to: "asc" } })).map((x) => x.to).sort();
-  expect(tos).toEqual([row.code, row.code, "+3 من العملاء الآخرين", "نورة · 000000-000-000"].sort());
+  expect(tos).toEqual(["+3 من العملاء الآخرين", "نورة · 000000-000-000"].sort());
   // the promotions page has no row left to re-activate («—» card link, L15)
   await page.goto("/dashboard/cards/promotions");
   await expect(page.getByText("لا توجد عروض بعد")).toBeVisible();

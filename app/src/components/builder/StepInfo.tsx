@@ -1,6 +1,8 @@
 "use client";
+import { issuerPhoneInput, multiRewardsInput } from "./digitFilters";
 import { Icon } from "@/components/Icon";
 import { parseMultiRewards, type Info } from "@/lib/cardModel";
+// digits typed on an Arabic keyboard were deleted by the two ASCII filters below (review 2026-12-21C, INPUT-7)
 import { Chips, EText, Err, Pills, Sec, Tg, errCls } from "./ui";
 import { COUNTRIES } from "./StepSettings";
 import type { Ctx } from "./types";
@@ -25,6 +27,9 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
   const issuerCc = COUNTRIES.find(([c]) => i.issuer.phone.startsWith(c))?.[0] ?? "+966";
   const issuerLocal = i.issuer.phone.startsWith(issuerCc) ? i.issuer.phone.slice(issuerCc.length).trim() : i.issuer.phone;
   const terms = i.terms.split("\n").map((x) => x.trim()).filter(Boolean);
+  // a raw input and its Err line tied together: aria-invalid + aria-describedby (review 2026-12-21C, A11Y-5)
+  const errId = (path: string) => `berr-${path.replace(/[^\w-]/g, "-")}`;
+  const inv = (path: string) => (err(path) ? { "aria-invalid": true as const, "aria-describedby": errId(path) } : {});
 
   return (
     <>
@@ -58,8 +63,8 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
         {cfg.type === "stamp" && (
           <>
             <Sec title="مكافآت متعددة" hint={`مكافأة إضافية عند هذه الأرقام من الأختام قبل اكتمال البطاقة (من ${cfg.design.stampCount}).`}>
-              <input className={`inp en ${errCls(err("info.multiRewards"))}`} value={i.multiRewards} onChange={(e) => setI("multiRewards", e.target.value.replace(/[^\d,،\s]/g, ""))} placeholder="3,5,7" aria-label="مكافآت متعددة" />
-              <Err msg={err("info.multiRewards")} />
+              <input className={`inp en ${errCls(err("info.multiRewards"))}`} value={i.multiRewards} onChange={(e) => setI("multiRewards", multiRewardsInput(e.target.value))} placeholder="3,5,7" aria-label="مكافآت متعددة" {...inv("info.multiRewards")} />
+              <Err msg={err("info.multiRewards")} id={errId("info.multiRewards")} />
               {ms.length > 0 && !err("info.multiRewards") && (
                 <p className="mt-1">
                   مكافأة عند: {ms.map((n, k) => `${n} (${cfg.settings.rewardTiers[k]?.name || cfg.settings.rewardTiers.at(-1)?.name || "مكافأة"})`).join("، ")}، ثم عند {cfg.design.stampCount}.
@@ -108,11 +113,11 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
                     <select className="inp" value={l.kind} onChange={(e) => set({ kind: e.target.value as typeof l.kind })} aria-label="نوع الرابط">
                       {LINK_KINDS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                     </select>
-                    <input className={`inp ${l.kind === "address" ? "" : "en"} ${errCls(err(`info.links.${k}.value`))}`} value={l.value} placeholder={LINK_KINDS.find((x) => x[0] === l.kind)?.[2]} onChange={(e) => set({ value: e.target.value })} aria-label="القيمة" />
+                    <input className={`inp ${l.kind === "address" ? "" : "en"} ${errCls(err(`info.links.${k}.value`))}`} value={l.value} placeholder={LINK_KINDS.find((x) => x[0] === l.kind)?.[2]} onChange={(e) => set({ value: e.target.value })} aria-label="القيمة" {...inv(`info.links.${k}.value`)} />
                     <input className="inp" value={l.label} placeholder="النص الظاهر" onChange={(e) => set({ label: e.target.value })} aria-label="النص" />
                     <button type="button" onClick={() => setI("links", i.links.filter((_, j) => j !== k))} className="chip p-2.5 text-bad" aria-label="حذف"><Icon name="trash" size={15} /></button>
                   </div>
-                  <Err msg={err(`info.links.${k}.value`)} />
+                  <Err msg={err(`info.links.${k}.value`)} id={errId(`info.links.${k}.value`)} />
                 </div>
               );
             })}
@@ -136,10 +141,10 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
                       <option value="maps">خرائط</option>
                       <option value="other">أخرى</option>
                     </select>
-                    <input className={`inp en ${errCls(err(`info.feedbackLinks.${k}.url`))}`} value={l.url} placeholder="https://" onChange={(e) => set({ url: e.target.value })} aria-label="رابط التقييم" />
+                    <input className={`inp en ${errCls(err(`info.feedbackLinks.${k}.url`))}`} value={l.url} placeholder="https://" onChange={(e) => set({ url: e.target.value })} aria-label="رابط التقييم" {...inv(`info.feedbackLinks.${k}.url`)} />
                     <button type="button" onClick={() => setI("feedbackLinks", i.feedbackLinks.filter((_, j) => j !== k))} className="chip p-2.5 text-bad" aria-label="حذف"><Icon name="trash" size={15} /></button>
                   </div>
-                  <Err msg={err(`info.feedbackLinks.${k}.url`)} />
+                  <Err msg={err(`info.feedbackLinks.${k}.url`)} id={errId(`info.feedbackLinks.${k}.url`)} />
                 </div>
               );
             })}
@@ -157,8 +162,8 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
                 </ol>
               )}
               <label className="lb">رابط الشروط الكاملة</label>
-              <input className={`inp en ${errCls(err("info.termsUrl"))}`} value={i.termsUrl} onChange={(e) => setI("termsUrl", e.target.value)} placeholder="https://" aria-label="رابط الشروط الكاملة" />
-              <Err msg={err("info.termsUrl")} />
+              <input className={`inp en ${errCls(err("info.termsUrl"))}`} value={i.termsUrl} onChange={(e) => setI("termsUrl", e.target.value)} placeholder="https://" aria-label="رابط الشروط الكاملة" {...inv("info.termsUrl")} />
+              <Err msg={err("info.termsUrl")} id={errId("info.termsUrl")} />
             </>
           )}
         </Sec>
@@ -171,8 +176,8 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
             </div>
             <div>
               <label className="lb mt-0">البريد</label>
-              <input className={`inp en ${errCls(err("info.issuer.email"))}`} value={i.issuer.email} onChange={(e) => setI("issuer", { ...i.issuer, email: e.target.value })} aria-label="البريد" />
-              <Err msg={err("info.issuer.email")} />
+              <input className={`inp en ${errCls(err("info.issuer.email"))}`} value={i.issuer.email} onChange={(e) => setI("issuer", { ...i.issuer, email: e.target.value })} aria-label="البريد" {...inv("info.issuer.email")} />
+              <Err msg={err("info.issuer.email")} id={errId("info.issuer.email")} />
             </div>
             <div>
               <label className="lb mt-0">الجوال</label>
@@ -180,7 +185,7 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
                 <select className="inp en w-[92px] shrink-0 px-2" value={issuerCc} onChange={(e) => setI("issuer", { ...i.issuer, phone: `${e.target.value} ${issuerLocal}`.trim() })} aria-label="رمز الدولة">
                   {COUNTRIES.map(([c]) => <option key={c} value={c}>{c}</option>)}
                 </select>
-                <input className="inp en" inputMode="tel" value={issuerLocal} onChange={(e) => setI("issuer", { ...i.issuer, phone: `${issuerCc} ${e.target.value.replace(/[^\d ]/g, "")}`.trim() })} aria-label="رقم الجوال" />
+                <input className="inp en" inputMode="tel" value={issuerLocal} onChange={(e) => setI("issuer", { ...i.issuer, phone: `${issuerCc} ${issuerPhoneInput(e.target.value)}`.trim() })} aria-label="رقم الجوال" />
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 // Small form primitives used by the card builder steps.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { NumberField } from "@/components/ui/NumberInput";
 
@@ -34,16 +34,26 @@ export function Sec({
   );
 }
 
-export function Err({ msg }: { msg?: string }) {
+/**
+ * A field's error line. `id` ties it to its input (aria-describedby). Not an alert by default: «متابعة» / «إنهاء» list
+ * the errors in the toast and move focus to the first invalid field, and every Err of the step mounting as an alert at
+ * once was read as one burst (review 2026-12-21C, A11Y-5). `live` for an error that appears with no focus move (an
+ * image upload refused).
+ */
+export function Err({ msg, id, live }: { msg?: string; id?: string; live?: boolean }) {
   if (!msg) return null;
   return (
-    <p className="mt-1 flex items-center gap-1 text-[11.5px] text-bad" role="alert">
+    <p id={id} className="mt-1 flex items-center gap-1 text-[11.5px] text-bad" role={live ? "alert" : undefined}>
       <Icon name="info" size={12} /> {msg}
     </p>
   );
 }
 
 export const errCls = (msg?: string) => (msg ? "!border-bad focus:!ring-bad/15" : "");
+/** The id of a field's error line, from its error key (round 41, A11Y-5). */
+export const errId = (key: string) => `e-${key.replace(/[^\w]/g, "-")}`;
+/** aria-invalid + aria-describedby for an input whose error line is <Err id={errId(key)} /> (round 41, A11Y-5). */
+export const errA11y = (msg: string | undefined, id: string) => (msg ? { "aria-invalid": true as const, "aria-describedby": id } : {});
 
 export function LockIcon({ size = 12 }: { size?: number }) {
   return (
@@ -119,6 +129,7 @@ export function Num({
   className = "",
   err,
   label,
+  errId,
 }: {
   value: number;
   onChange: (n: number) => void;
@@ -128,6 +139,8 @@ export function Num({
   className?: string;
   err?: string;
   label?: string;
+  /** the id of the Err line the caller renders for this field */
+  errId?: string;
 }) {
   // Latin digits in every engine; Arabic-Indic / Persian digits typed on an Arabic keyboard are accepted (NumberField)
   return (
@@ -135,6 +148,9 @@ export function Num({
       min={min}
       decimal={!Number.isInteger(step) || !Number.isInteger(min)}
       aria-label={label}
+      // the step's «متابعة» moves focus to the first [aria-invalid] field (review 2026-12-21C, A11Y-5)
+      aria-invalid={err ? true : undefined}
+      aria-describedby={err ? errId : undefined}
       value={Number.isFinite(value) ? value : 0}
       onValue={(v) => {
         let n = v ?? min;
@@ -187,11 +203,16 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
     setTxt(value);
   }
   const valid = /^#[0-9a-fA-F]{6}$/.test(txt);
+  // an invalid hex was shown by a red border alone (review 2026-12-21C, A11Y-5)
+  const errId = useId();
   return (
-    <div className="flex items-center justify-between gap-3 py-1.5 text-sm">
+    <div className="py-1.5 text-sm">
+    <div className="flex items-center justify-between gap-3">
       <span>{label}</span>
       <span className="flex items-center gap-2">
         <input
+          aria-invalid={valid ? undefined : true}
+          aria-describedby={valid ? undefined : errId}
           value={txt}
           onChange={(e) => {
             let v = e.target.value.trim();
@@ -207,6 +228,8 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
           <input type="color" value={valid ? txt : value} onChange={(e) => onChange(e.target.value.toUpperCase())} className="absolute inset-0 cursor-pointer opacity-0" aria-label={label} />
         </label>
       </span>
+    </div>
+      <Err msg={valid ? "" : "لون غير صالح، مثال ‎#0E3B43"} id={errId} />
     </div>
   );
 }
@@ -346,7 +369,7 @@ export function ImageUpload({
           إزالة
         </button>
       )}
-      <Err msg={e || err} />
+      <Err msg={e || err} live={!!e} />
     </div>
   );
 }
@@ -416,6 +439,9 @@ export function EText({
   maxLength?: number;
 }) {
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  // the error line is tied to the field, so tabbing to it says it is wrong and why (review 2026-12-21C, A11Y-5)
+  const errId = useId();
+  const a11y = { "aria-invalid": err ? true : undefined, "aria-describedby": err ? errId : undefined };
   const insert = (e: string) => {
     const el = ref.current;
     if (!el) return onChange(value + e);
@@ -431,13 +457,13 @@ export function EText({
     <div className={className}>
       <div className="flex items-start gap-2">
         {multiline ? (
-          <textarea ref={ref} aria-label={label} rows={rows} maxLength={maxLength * 4} className={`inp ${errCls(err)}`} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+          <textarea ref={ref} aria-label={label} {...a11y} rows={rows} maxLength={maxLength * 4} className={`inp ${errCls(err)}`} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
         ) : (
-          <input ref={ref} aria-label={label} maxLength={maxLength} className={`inp ${errCls(err)}`} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+          <input ref={ref} aria-label={label} {...a11y} maxLength={maxLength} className={`inp ${errCls(err)}`} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
         )}
         {emoji && <EmojiButton onPick={insert} />}
       </div>
-      <Err msg={err} />
+      <Err msg={err} id={errId} />
     </div>
   );
 }

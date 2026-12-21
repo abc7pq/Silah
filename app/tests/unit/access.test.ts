@@ -26,7 +26,15 @@ const m = (o: { trial: boolean; trialEndsAt?: number | null; paidUntil?: number 
 
 // ---- states ----
 check("trial running", accessOf(m({ trial: true, trialEndsAt: N + 5 * DAY }), N).state === "trial");
-check("trial days left rounds up", (accessOf(m({ trial: true, trialEndsAt: N + 4.2 * DAY }), N) as { daysLeft: number }).daysLeft === 5);
+// days left are Riyadh calendar days to the end's day (round 41, R41-REG-1): a 14-day trial made at 10:00 Riyadh ends at the
+// end of the Riyadh day 14 days later and says 14, its last day says 1 (never 0 while it runs)
+{
+  const end = Date.parse("2027-01-04T20:59:59.999Z");
+  const left = (now: string) => (accessOf(m({ trial: true, trialEndsAt: end }), Date.parse(now)) as { daysLeft: number }).daysLeft;
+  check("a fresh 14-day trial says 14 days left", left("2026-12-21T07:00:00Z") === 14, String(left("2026-12-21T07:00:00Z")));
+  check("its last day says 1", left("2027-01-04T07:00:00Z") === 1);
+  check("just after midnight Riyadh the count moves by one", left("2026-12-21T21:30:00Z") === 13);
+}
 check("trial ended → grace", accessOf(m({ trial: true, trialEndsAt: N - DAY }), N).state === "grace");
 check("grace days left", (accessOf(m({ trial: true, trialEndsAt: N - DAY }), N) as { daysLeft: number }).daysLeft === GRACE_DAYS - 1);
 check("trial ended > grace → locked", accessOf(m({ trial: true, trialEndsAt: N - (GRACE_DAYS * DAY + 1) }), N).state === "locked");

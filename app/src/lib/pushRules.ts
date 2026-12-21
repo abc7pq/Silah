@@ -1,6 +1,7 @@
 // Push automation rules: definitions (presets + custom triggers), event builder and a pure evaluator.
 // No DB / server imports — safe on client and server. Owned by the Messages area.
 import { RFM_DEFAULTS, type RfmSeg } from "./rfm";
+import { awaitingActivation } from "./cardModel";
 
 export type Unit = "hours" | "days";
 export type Direction = "after" | "before";
@@ -329,6 +330,9 @@ export type CardSnap = {
   referredById: string | null; status: string;
   /** the programme's stamp count (stamp cards): a stamp row whose counter wrapped completed a lap of this size */
   stampTotal?: number;
+  /** the programme's card type: a membership joined without value carries expiresAt = createdAt as its «بانتظار التفعيل»
+   * marker, which is no expiry (review 2026-12-21C, TIME-2) */
+  type?: string;
 };
 export type TxSnap = {
   customerCardId: string; kind: string; amount: number; balance: number; createdAt: Date;
@@ -433,7 +437,8 @@ export function buildEvents(p: { cards: CardSnap[]; txs: TxSnap[]; customers: Cu
     // cards, whose redeems are their rewards), never with the last visit
     const earned = c.rewardsAvailable + c.rewardsRedeemed;
     if (earned > 0) out.push({ ...b, type: "rewards", at: c.lastRewardAt ?? c.lastRedeemAt ?? c.createdAt, value: earned, prev: earned - 1 });
-    if (c.expiresAt) {
+    // a pending membership's marker is not an expiry: no «انتهاء صلاحية البطاقة» an hour after the join (TIME-2)
+    if (c.expiresAt && !awaitingActivation(c.type ?? "", c.expiresAt, c.createdAt, p.now.getTime())) {
       out.push({ ...b, type: "card_expiry", at: c.expiresAt });
       if (c.stamps > 0) out.push({ ...b, type: "stamps_expiring", at: c.expiresAt, value: c.stamps });
       if (c.points > 0) out.push({ ...b, type: "points_expiring", at: c.expiresAt, value: c.points });

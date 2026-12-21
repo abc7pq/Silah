@@ -1,5 +1,6 @@
 import { parseRiyadhLocal, promoPushAt, type CardConfig, type FormField } from "./cardModel";
 import { CARD_TYPES } from "@/config/cardTypes";
+import { cleanName } from "./phone";
 
 const MAX_UPLOAD = 450_000;
 /** Everything but the image data URLs (bounded by MAX_UPLOAD each) must fit in this many JSON characters. */
@@ -240,7 +241,8 @@ export function serializeConfig(body: unknown) {
   if (!fields.some((f) => f.key === "phone"))
     fields.unshift({ key: "phone", label: "رقم الجوال", type: "phone", required: true, unique: true, locked: true });
   const out = {
-    name: (str(400)(b.name) as string).trim().slice(0, 80) || "بطاقة جديدة",
+    // no bidi overrides or invisible-only names (review 2026-12-21C, INPUT-8)
+    name: cleanName(str(400)(b.name) as string).slice(0, 80) || "بطاقة جديدة",
     type,
     design: JSON.stringify(design),
     settings: JSON.stringify(settings),
@@ -274,5 +276,5 @@ export function serializePromotion(b: Record<string, unknown>) {
   // only what a promotion really does: its start and end pushes (round 17 removed the image, custom fields and limits)
   const cfg: PromotionConfig = { pushStart: push(b.pushStart, "start", b.startsAt), pushEnd: push(b.pushEnd, "end", b.endsAt) };
   // dates and push times are typed on the Riyadh clock
-  return { name: s(b.name, 80), description: s(b.description, 300), startsAt: parseRiyadhLocal(b.startsAt), endsAt: parseRiyadhLocal(b.endsAt), config: cfg };
+  return { name: cleanName(s(b.name, 80)), description: s(b.description, 300), startsAt: parseRiyadhLocal(b.startsAt), endsAt: parseRiyadhLocal(b.endsAt), config: cfg };
 }

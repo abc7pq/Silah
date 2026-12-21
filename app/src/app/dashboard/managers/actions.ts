@@ -9,7 +9,7 @@ import { requireMerchant, hashPassword } from "@/lib/auth";
 import { checkLimit, hasFeature, withMerchantLock } from "@/lib/limits";
 import { ALL_PERMISSIONS, serializePermissions, type PermissionKey } from "@/lib/permissions";
 import { origin } from "@/lib/origin";
-import { storedPhone } from "@/lib/phone";
+import { cleanName, storedPhone } from "@/lib/phone";
 import { emailConfigured, sendStaffInviteEmail } from "@/lib/email";
 import { hit } from "@/lib/rateLimit";
 
@@ -30,7 +30,8 @@ export type MgrResult = { ok: true; id: string; invite?: string; phone?: string;
 
 export async function saveManager(input: ManagerInput): Promise<MgrResult> {
   const m = await requireMerchant();
-  const name = String(input.name ?? "").trim().slice(0, 80);
+  // no bidi overrides or invisible-only names in the staff report and alerts (review 2026-12-21C, INPUT-8)
+  const name = cleanName(String(input.name ?? "")).slice(0, 80);
   const email = String(input.email ?? "").trim().toLowerCase().slice(0, 120);
   const phone = String(input.phone ?? "").trim().slice(0, 30);
   const notes = String(input.notes ?? "").trim().slice(0, 200);

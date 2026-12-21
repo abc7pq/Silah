@@ -77,7 +77,10 @@ test("M13 + L23: the kiosk takes the scan code under the barcode (any case, dash
   }
 
   // L23: the owner pauses the program → the customer reads their own sentence, not the cashier's hint
-  expect((await page.request.post(`/api/cards/${s.card.id}/status`, { data: { status: "paused" } })).ok()).toBeTruthy();
+  // the kiosk tablet itself may not pause programs (round 41, AUTHZ-2: a kiosk session is not the owner), and the
+  // owner pauses from the dashboard on another device: proved here by the refusal, then the pause written as the owner's
+  expect((await page.request.post(`/api/cards/${s.card.id}/status`, { data: { status: "paused" } })).status()).toBe(404);
+  await db.card.update({ where: { id: s.card.id }, data: { status: "paused" } });
   await typeCode(page, s.scanCode);
   const blocked = page.getByRole("alert").filter({ hasText: "البرنامج موقوف مؤقتًا" });
   await expect(blocked).toBeVisible();
@@ -85,7 +88,8 @@ test("M13 + L23: the kiosk takes the scan code under the barcode (any case, dash
   await expect(blocked).not.toContainText("لوحة التحكم");
   await expect(blocked).not.toContainText("أوقف المالك");
   await blocked.click();
-  expect((await page.request.post(`/api/cards/${s.card.id}/status`, { data: { status: "active" } })).ok()).toBeTruthy();
+  // back on, as the owner (the kiosk session may not; round 41, AUTHZ-2)
+  await db.card.update({ where: { id: s.card.id }, data: { status: "active" } });
   // a typed 12-digit number that is no card (a phone with 966): the server's refusal speaks of the barcode, not of a «رقم تسلسلي»
   await typeCode(page, "966551234567");
   const phone = page.getByRole("alert").filter({ hasText: "الباركود" });

@@ -4,6 +4,7 @@ import { syncWallets } from "@/lib/wallet/sync";
 import { db } from "./db";
 import { cleanRefCode, cleanScanCode, formatScanCode, newRefCode, normalizeSerial } from "./ids";
 import { latinDigits } from "./digits";
+import { arabicFold, firstWord, FOLD_FROM, FOLD_TO } from "./phone";
 import { actionSpec, configFromRow, fmtDate, passView, scanRequirements, type CardConfig, type CardState, type StampLifeInfo } from "./cardModel";
 import { cardTypeInfo } from "@/config/cardTypes";
 import { arCount } from "@/components/dashboard/plural";
@@ -22,8 +23,8 @@ export function scannerPerms(s: Pick<ScannerUser, "role" | "manager" | "merchant
   return effectivePermissions((s.manager as { permissions?: string | null }).permissions, hasFeature(s.merchant, "staff_roles"));
 }
 
-/** «سارة القحطاني» → «سارة» (staff without «رؤية بيانات العملاء»). */
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name.trim();
+/** «سارة القحطاني» → «سارة», «عبد الله الشهري» → «عبد الله» (staff without «رؤية بيانات العملاء»; review 2026-12-21C, INPUT-4). */
+export const firstName = (name: string) => firstWord(name) || name.trim();
 
 /** «0551234512» → «05••••••12»: first two and last two digits. */
 export function maskPhone(phone: string) {
@@ -82,8 +83,10 @@ export async function findCards(merchantId: string, q: string, opts: { codeOnly?
     if (!opts.codeOnly) or.push({ customer: { phone: { contains: digits.length > 9 ? digits.slice(-9) : digits } } });
   }
   if (!isDigits && raw.length >= 2 && !opts.codeOnly) {
-    // Postgres LIKE is case-sensitive (SQLite folded ASCII case): ILIKE keeps «ahmad» finding «Ahmad»
-    or.push({ customer: { name: { contains: raw, mode: "insensitive" } } });
+    // Postgres LIKE is case-sensitive (SQLite folded ASCII case): ILIKE keeps «ahmad» finding «Ahmad». Arabic letter
+    // variants are folded on both sides (review 2026-12-21C, INPUT-5): «احمد» finds «أحمد», «فاطمه» «فاطمة»
+    const ids = await nameMatches(merchantId, raw);
+    if (ids.length) or.push({ id: { in: ids } });
     or.push({ customer: { email: { contains: raw.toLowerCase(), mode: "insensitive" } } });
   }
   if (!or.length) return [];
@@ -93,6 +96,22 @@ export async function findCards(merchantId: string, q: string, opts: { codeOnly?
     orderBy: { lastVisitAt: { sort: "desc", nulls: "last" } },
     take: 10,
   });
+}
+
+/** The merchant's customer cards whose holder's folded name contains the folded query (LIKE wildcards in the query are
+ * literal): the 10 most recently visited, ordered like findCards, so a common name never hides today's regular behind
+ * an arbitrary subset (review R41-REG-2 / SQL-1). */
+async function nameMatches(merchantId: string, raw: string): Promise<string[]> {
+  const q = arabicFold(raw).replace(/[\\%_]/g, (c) => "\\" + c);
+  if (!q.trim()) return [];
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT cc."id" FROM "CustomerCard" cc
+    JOIN "Customer" c ON c."id" = cc."customerId"
+    JOIN "Card" k ON k."id" = cc."cardId"
+    WHERE k."merchantId" = ${merchantId} AND translate(c."name", ${FOLD_FROM}, ${FOLD_TO}) ILIKE ${"%" + q + "%"}
+    ORDER BY cc."lastVisitAt" DESC NULLS LAST
+    LIMIT 10`;
+  return rows.map((r) => r.id);
 }
 
 export type Row = Prisma.CustomerCardGetPayload<{ include: { card: true; customer: true } }>;

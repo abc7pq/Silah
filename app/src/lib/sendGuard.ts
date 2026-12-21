@@ -50,7 +50,7 @@ export const BLOCK_LABEL: Record<SendBlock, string> = {
 export const SKIPPED_PREFIX = "لم تُرسل: ";
 export const skipMessage = (block: SendBlock) => `${SKIPPED_PREFIX}${BLOCK_LABEL[block]}`;
 /** Shown with a skipped scheduled MESSAGE (PushMessage keeps no reason column): the possible reasons, in one sentence. */
-export const SKIPPED_HINT = "لم تُرسل: البطاقة كانت موقوفة أكثر من 48 ساعة، أو تجريبية أو محذوفة، أو سحب العميل موافقته على استلام العروض.";
+export const SKIPPED_HINT = "لم تُرسل: البطاقة كانت موقوفة أكثر من 48 ساعة، أو تجريبية أو محذوفة، أو سحب العميل موافقته على استلام العروض، أو بقي الحساب متوقفًا أكثر من 48 ساعة بعد موعدها.";
 /** The waiting text (shown beside the job while it waits; it must read as a wait, not a failure: rule 16). */
 export const WAITING_PAUSED = "البطاقة موقوفة: ينتظر إعادة تفعيلها";
 

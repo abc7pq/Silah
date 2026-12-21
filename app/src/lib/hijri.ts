@@ -58,6 +58,9 @@ export type Occasion = {
   gregorian?: { month: number; day: number };
   /** Length of the offer window in days. */
   days: number;
+  /** The window covers the whole Hijri month: it ends the day before the next month starts, whatever `days` says (an
+   * Umm al-Qura month has 29 or 30 days; review 2026-12-21C, TIME-3: a fixed 30 ran into Eid in a 29-day Ramadan). */
+  untilMonthEnd?: boolean;
   /** Suggested offer wording. */
   title: string;
   description: string;
@@ -73,6 +76,7 @@ export const OCCASIONS: Occasion[] = [
     name: "رمضان",
     hijri: { month: 9, day: 1 },
     days: 30,
+    untilMonthEnd: true,
     title: "أختام رمضان المضاعفة",
     description: "ختمان مع كل زيارة بعد الإفطار طوال الشهر الكريم.",
     pushStart: "رمضان مبارك يا {customerFirstName} 🌙 طوال الشهر: ختمان مع كل زيارة بعد الإفطار.",
@@ -137,9 +141,17 @@ export function nextOccurrence(o: Occasion, now = new Date()): { start: Date; en
     return w;
   }
   const h = o.hijri!;
+  // a whole-month occasion (Ramadan) ends on the last day of that Hijri month: noon of the next month's 1st minus a day
+  // (both noons in Riyadh, so the subtraction stays on the Riyadh calendar; TIME-3)
+  const hijriWindow = (year: number) => {
+    const start = hijriToDate({ year, month: h.month, day: h.day });
+    if (!o.untilMonthEnd) return windowFor(start);
+    const next = h.month === 12 ? { year: year + 1, month: 1, day: 1 } : { year, month: h.month + 1, day: 1 };
+    return { start, end: new Date(hijriToDate(next).getTime() - 864e5) };
+  };
   let year = hijriParts(now).year;
-  let w = windowFor(hijriToDate({ year, month: h.month, day: h.day }));
-  if (w.end < today) w = windowFor(hijriToDate({ year: ++year, month: h.month, day: h.day }));
+  let w = hijriWindow(year);
+  if (w.end < today) w = hijriWindow(++year);
   return w;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstWord } from "@/lib/phone";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Brand";
@@ -147,7 +148,8 @@ type Overlay =
   | null;
 
 /** The kiosk faces the customer: never more than a first name, even if a server answer were not masked. */
-const firstName = (name: string) => name.trim().split(/\s+/)[0] || name.trim();
+// compound first names stay whole («عبد الله», «أبو بكر»; round 41, INPUT-4)
+const firstName = (name: string) => firstWord(name) || name.trim();
 /** Arabic text from the server is shown as is; anything else (an English stack message) gets the fallback. */
 const arabicOr = (t: unknown, fallback: string) => (typeof t === "string" && /[؀-ۿ]/.test(t) ? t : fallback);
 /** One stamp / visit with nothing to type: the only operation a customer may do on the kiosk. */
@@ -274,9 +276,15 @@ export function KioskRun({ kiosk, prefs, onExit, onActivity }: { kiosk: KioskPre
           onPointerDown={startHold}
           onPointerUp={endHold}
           onPointerLeave={endHold}
+          // a keyboard, Switch Access or a screen reader activates with a click that has no pointer press (detail 0):
+          // that opens the password prompt directly; the password is the real guard, the long press only keeps
+          // customers' taps away (review 2026-12-21C, A11Y-6)
+          onClick={(e) => {
+            if (e.detail === 0) setExitAsk(true);
+          }}
           onContextMenu={(e) => e.preventDefault()}
           className={`relative grid h-11 w-11 select-none place-items-center rounded-full transition ${holding ? "scale-110 bg-amber text-navy" : "bg-white/10 text-white/70"}`}
-          aria-label="اضغط مطولا للخروج من وضع الكشك"
+          aria-label="الخروج من وضع الكشك (يطلب كلمة المرور)"
           title="اضغط مطولا للخروج"
         >
           <SIcon name="lock" size={18} />
@@ -342,12 +350,14 @@ export function KioskRun({ kiosk, prefs, onExit, onActivity }: { kiosk: KioskPre
         <button
           className={`fixed inset-0 z-40 flex flex-col items-center justify-center px-8 text-center text-white ${ov.tone === "bad" ? "bg-bad" : "bg-amber-600"}`}
           onClick={() => setOv(null)}
-          role="alert"
         >
+          {/* the overlay stays a button (role=alert on it replaced the button role); the message is the alert (review 2026-12-21C, A11Y-6) */}
           <SIcon name="alert" size={64} />
-          <div className="mt-4 text-2xl font-bold">{ov.title}</div>
-          <div className="mt-2 max-w-sm text-base opacity-90">{ov.text}</div>
-          <div className="mt-6 text-xs opacity-75">اضغط للمتابعة</div>
+          <span role="alert" className="flex flex-col items-center">
+            <span className="mt-4 block text-2xl font-bold">{ov.title}</span>
+            <span className="mt-2 block max-w-sm text-base opacity-90">{ov.text}</span>
+          </span>
+          <span className="mt-6 block text-xs opacity-75">اضغط للمتابعة</span>
         </button>
       )}
 
@@ -486,10 +496,13 @@ function ExitPrompt({ onCancel, onOk }: { onCancel: () => void; onOk: () => void
               setErr("");
             }}
             aria-label="كلمة المرور"
+            // a wrong password is announced and tied to the field (review 2026-12-21C, A11Y-6)
+            aria-invalid={err ? true : undefined}
+            aria-describedby={err ? "k-exit-err" : undefined}
             className="inp en mt-3 text-center"
             autoComplete="current-password"
           />
-          {err && <p className="mt-1.5 text-xs text-bad">{err}</p>}
+          {err && <p id="k-exit-err" role="alert" className="mt-1.5 text-xs text-bad">{err}</p>}
         </div>
         <div className="mt-4 grid grid-cols-2 border-t border-line text-[15px]">
           <button type="button" onClick={onCancel} className="border-e border-line py-3 text-info">إلغاء</button>

@@ -200,16 +200,30 @@ function revenue(groups: VisitGroup[]) {
   return { visits, gross, referral, returning, newOnly, loyalty: returning + referral, newVisits, repeatVisits: visits - newVisits, referralV: count((g) => g.referred) };
 }
 
-/** Age from the customer's stored birth date («dd/mm/yyyy» or any text with a 4-digit year) or birthYear; null when unknown. */
-function ageFrom(dob: unknown, birthYear: unknown, now: Date): number | null {
-  let y: number | null = null;
-  if (typeof dob === "string") {
-    const m = dob.match(/(\d{4})/);
-    if (m) y = Number(m[1]);
-  }
-  if (!y && typeof birthYear === "number") y = birthYear;
-  if (!y || y < 1900 || y > now.getFullYear()) return null;
-  return now.getFullYear() - y;
+/** {y, m, d} of a stored birth date: «dd/mm/yyyy» (join form, dashboard), «yyyy-mm-dd», or any text with a 4-digit year
+ *  (m, d = 0 when only the year is known); null without a year. */
+function birthParts(s: unknown): { y: number; m: number; d: number } | null {
+  if (typeof s !== "string") return null;
+  const iso = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return { y: +iso[1], m: +iso[2], d: +iso[3] };
+  const dmy = s.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+  if (dmy) return { y: +dmy[3], m: +dmy[2], d: +dmy[1] };
+  const y = s.match(/(\d{4})/);
+  return y ? { y: +y[1], m: 0, d: 0 } : null;
+}
+
+/** Age on the Riyadh calendar (review 2026-12-21C, TIME-5: was the host's UTC year minus the birth year, one year too old
+ *  before the birthday and around New Year). Sources in order: extra.dob, the customer's birthday column when it carries
+ *  a year (dashboard add / profile / import), extra.birthYear. null when unknown. */
+export function ageFrom(dob: unknown, birthYear: unknown, now: Date, birthday?: unknown): number | null {
+  const p = birthParts(dob) ?? birthParts(birthday) ?? (typeof birthYear === "number" && Number.isFinite(birthYear) ? { y: Math.trunc(birthYear), m: 0, d: 0 } : null);
+  const t = riyadhParts(now);
+  const ty = t.y, tm = t.m + 1;
+  if (!p || p.y < 1900 || p.y > ty) return null;
+  // the birthday has not come yet this year (only when month and day are known)
+  const before = p.m > 0 && (tm < p.m || (tm === p.m && t.d < p.d));
+  const age = ty - p.y - (before ? 1 : 0);
+  return age < 0 ? null : age;
 }
 
 export const AGE_GROUPS = ["أقل من 18", "18–24", "25–34", "35–44", "45–54", "55+"] as const;
@@ -336,15 +350,16 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
     // gender and birth year of every member, grouped (the `extra` JSON itself never leaves the database). Only a JSON
     // string counts as dob and only a JSON number as birthYear, like ageFrom() on the parsed object; text that is not
     // valid JSON (pg_input_is_valid, Postgres 16+) gives NULL for both instead of an error.
-    db.$queryRaw<{ gender: string; dob: unknown; by: unknown; n: unknown }[]>`
+    db.$queryRaw<{ gender: string; dob: unknown; by: unknown; bday: unknown; n: unknown }[]>`
       SELECT c."gender" AS gender,
+        CASE WHEN c."birthday" ~ '[0-9]{4}' THEN c."birthday" END AS bday,
         CASE WHEN jsonb_typeof(x.j -> 'dob') = 'string' THEN x.j ->> 'dob' END AS dob,
         CASE WHEN jsonb_typeof(x.j -> 'birthYear') = 'number' THEN (x.j ->> 'birthYear')::float8 END AS by,
         COUNT(*) AS n
       FROM "Customer" c
       CROSS JOIN LATERAL (SELECT CASE WHEN pg_input_is_valid(c."extra", 'jsonb') THEN c."extra"::jsonb END AS j) x
       WHERE EXISTS (SELECT 1 FROM "CustomerCard" cc JOIN "Card" k ON k."id" = cc."cardId" WHERE cc."customerId" = c."id" AND ${sqlCc})
-      GROUP BY 1, 2, 3`,
+      GROUP BY 1, 2, 3, 4`,
     db.$queryRaw<{ seg: unknown; n: unknown }[]>`
       SELECT CASE ${Prisma.join(segCase, " ")} ELSE -1 END AS seg, COUNT(*) AS n
       FROM (
@@ -438,7 +453,7 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
     const g = row.gender === "m" ? "m" : row.gender === "f" ? "f" : "u";
     const n = num(row.n);
     gender[g] += n;
-    const age = ageFrom(row.dob, typeof row.by === "bigint" ? Number(row.by) : row.by, now);
+    const age = ageFrom(row.dob, typeof row.by === "bigint" ? Number(row.by) : row.by, now, row.bday);
     if (age === null || g === "u") {
       ageUnknown += n;
       continue;

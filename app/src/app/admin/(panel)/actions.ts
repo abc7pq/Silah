@@ -12,15 +12,15 @@ import { maskEmail } from "@/lib/phone";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from "@/lib/admin";
-import { clearLoginGuard, createResetToken, hashPassword, RESET_TTL_MS } from "@/lib/auth";
+import { clearLoginGuard, createResetToken, hashPassword, RESET_TTL_MS, retireAuthTokens } from "@/lib/auth";
 import { PLAN } from "@/config/plans";
-import { fmtDateRiyadh, monthsText } from "@/lib/access";
-import { activate, closeOpenRequests, createCode, monthsValue, wouldEndOpenAccount } from "@/lib/subscriptions";
+import { fmtDateRiyadh, isLocked, monthsText } from "@/lib/access";
+import { endOfRiyadhDayAfter } from "@/lib/cardModel";
+import { activate, closeOpenRequests, createCode, monthsValue, resyncHolders, wouldEndOpenAccount } from "@/lib/subscriptions";
 import { publicUrl } from "@/lib/publicUrl";
 import { voidWalletPasses } from "@/lib/wallet/sync";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
-const DAY = 864e5;
 
 async function merchantOr404(id: string) {
   const m = await db.merchant.findUnique({ where: { id }, select: { id: true, plan: true, trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true, email: true, phone: true, twoFactor: true } });
@@ -157,8 +157,11 @@ export async function extendTrial(fd: FormData) {
   const m = await merchantOr404(id);
   if (!m.trial) back(id, "bad");
   const from = Math.max(Date.now(), m.trialEndsAt ? m.trialEndsAt.getTime() : 0);
-  const until = new Date(from + days * DAY);
+  // «تنتهي التجربة في DD/MM» means the whole of that Riyadh day, like a paid end (review 2026-12-21C, TIME-4)
+  const until = endOfRiyadhDayAfter(new Date(from), days);
   await db.merchant.update({ where: { id }, data: { trial: true, trialEndsAt: until } });
+  // a trial extended past a lock opens the account again: its passes get their branch locations back (LC-5)
+  if (isLocked(m)) resyncHolders(id);
   await adminAudit("trial", id, `+${days} days → ${until.toISOString()}`);
   back(id, "trial");
 }
@@ -194,8 +197,10 @@ export async function suspendMerchant(fd: FormData) {
 export async function unsuspendMerchant(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
-  await merchantOr404(id);
+  const m = await merchantOr404(id);
   await db.merchant.update({ where: { id }, data: { suspendedAt: null, suspendReason: "" } });
+  // best effort: the account's passes are rebuilt with what it has now (review 2026-12-21C, LC-5)
+  if (m.suspendedAt && !isLocked(m)) resyncHolders(id);
   await adminAudit("unsuspend", id);
   back(id, "unsuspended");
 }
@@ -275,7 +280,8 @@ export async function setMerchantPassword(fd: FormData) {
   const pwBad = passwordProblem(pw);
   if (pwBad) back(id, pwBad === PASSWORD_LATIN_MSG ? "pw_latin" : pwBad === PASSWORD_SPACE_MSG ? "pw_space" : "pw_weak");
   const m = await merchantOr404(id);
-  await db.merchant.update({ where: { id }, data: { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } });
+  // a reset link issued before stops working (review 2026-12-21C, AUTHZ-1)
+  await db.$transaction([db.merchant.update({ where: { id }, data: { passwordHash: await hashPassword(pw), sessionVersion: { increment: 1 } } }), retireAuthTokens(id, ["reset"])]);
   clearLoginGuard(m.email);
   await adminAudit("password", id, "owner");
   back(id, "pw");
@@ -293,8 +299,9 @@ export async function updateMerchant(fd: FormData) {
   const plan = planMerchantEdit(m, { email: str(fd, "email"), name: str(fd, "name", 120), companyName: str(fd, "companyName", 120), phone: str(fd, "phone", 30) });
   if (!plan.ok) return back(id, plan.code);
   if (plan.emailChanged && (await db.merchant.findUnique({ where: { email: plan.data.email }, select: { id: true } }))) back(id, "email_taken");
-  await db.merchant.update({ where: { id }, data: plan.data });
-  await adminAudit("edit", id, editAuditDetail(plan));
+  // a changed e-mail retires the links sent to the old mailbox, in the same transaction (review 2026-12-21C, AUTHZ-1)
+  await db.$transaction([db.merchant.update({ where: { id }, data: plan.data }), ...(plan.retireTokens.length ? [retireAuthTokens(id, plan.retireTokens)] : [])]);
+  await adminAudit("edit", id, `${editAuditDetail(plan)}${plan.retireTokens.length ? " · links retired" : ""}`);
   back(id, plan.emailChanged || plan.phoneChanged ? "edited_reset" : "edited");
 }
 
@@ -346,10 +353,14 @@ export async function resetTwoFactor(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
   await merchantOr404(id);
-  await db.merchant.update({
-    where: { id },
-    data: { twoFactor: "", totpSecret: "", totpLastStep: 0, backupCodes: "[]", twoFactorVersion: { increment: 1 }, sessionVersion: { increment: 1 } },
-  });
+  // a reset link issued while the second step guarded the account would now sign straight in: retired (review 2026-12-21C, AUTHZ-1)
+  await db.$transaction([
+    db.merchant.update({
+      where: { id },
+      data: { twoFactor: "", totpSecret: "", totpLastStep: 0, backupCodes: "[]", twoFactorVersion: { increment: 1 }, sessionVersion: { increment: 1 } },
+    }),
+    retireAuthTokens(id, ["reset"]),
+  ]);
   await adminAudit("2fa_reset", id);
   back(id, "2fa_reset");
 }

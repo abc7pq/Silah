@@ -1,10 +1,10 @@
 import "server-only";
-import { voidWalletPasses } from "@/lib/wallet/sync";
+import { syncWallets, voidWalletPasses } from "@/lib/wallet/sync";
 import { walletState } from "@/lib/wallet/state";
 import { db } from "@/lib/db";
-import { scheduledJobsOf } from "@/lib/scheduler";
+import { deleteJobsNaming } from "@/lib/scheduler";
 import { listConsents, POLICY_VERSION, CONSENT_KIND_LABEL, CONSENT_SOURCE_LABEL } from "@/lib/consent";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 
 /**
  * PDPL helpers for one customer's data: everything Silah holds about them (export = right of access) and the full
@@ -28,6 +28,19 @@ function outboxWhere(merchantId: string, list: Who[]): Prisma.OutboxLogWhereInpu
     }
   }
   return { merchantId, OR: [{ to: { in: [...exact] } }, ...[...tails].map((t) => ({ to: { endsWith: t } }))] };
+}
+
+/** The values a customer's outbox rows are addressed by: phone, e-mail, card serials. */
+const outboxValues = (list: Who[]) => [...new Set(list.flatMap((c) => [c.phone, c.email, ...c.cards.map((x) => x.code)]).filter(Boolean))];
+
+/**
+ * The same rows as outboxWhere, as one SQL condition: `to` is one of the values, or its part after the last «· » is
+ * (what `endsWith("· value")` matched; the values never contain «·»). One hashed IN per statement instead of ~450
+ * `LIKE '%· …'` per chunk of 200 customers over 180 days of the merchant's log (review 2026-12-21C, PERF-4).
+ */
+function outboxMatchSql(merchantId: string, list: Who[]) {
+  const vals = outboxValues(list);
+  return Prisma.sql`"merchantId" = ${merchantId} AND ("to" IN (SELECT unnest(${vals}::text[])) OR substring("to" from '· ([^·]*)$') IN (SELECT unnest(${vals}::text[])))`;
 }
 
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
@@ -189,7 +202,7 @@ export async function customerFootprint(merchantId: string, ids: string[]) {
     db.feedback.count({ where: { customerId: { in: cids } } }),
     db.pushSubscription.count({ where: { customerCardId: { in: ccIds } } }),
     db.appleDeviceRegistration.count({ where: { customerCardId: { in: ccIds } } }),
-    list.length ? db.outboxLog.count({ where: outboxWhere(merchantId, list) }) : 0,
+    list.length ? db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "OutboxLog" WHERE ${outboxMatchSql(merchantId, list)}`.then((r) => Number(r[0]?.n ?? 0)) : 0,
     db.pushMessage.count({ where: { merchantId, audience: { in: cids.map((id) => `customer:${id}`) } } }),
     // (wrapped: a dev server still running a Prisma client generated before the ConsentRecord model has no delegate)
     Promise.resolve()
@@ -197,6 +210,24 @@ export async function customerFootprint(merchantId: string, ids: string[]) {
       .catch(() => 0),
   ]);
   return { list, counts: { customers: list.length, cards: ccIds.length, transactions, feedback, consents, subscriptions, walletDevices, messages: outbox + pushes } };
+}
+
+/** Undo voidWalletPasses for cards whose delete failed (PERF-4): status and push consent as they were, no Google void
+ *  job left pending, no kept voided Apple pass, and a sync so both wallets get the live card back. */
+async function restoreVoided(before: { id: string; status: string; pushOptIn: boolean }[], codes: string[]) {
+  if (!before.length) return;
+  const groups = new Map<string, string[]>();
+  for (const c of before) {
+    const k = `${c.status}|${c.pushOptIn ? 1 : 0}`;
+    (groups.get(k) ?? groups.set(k, []).get(k)!).push(c.id);
+  }
+  for (const [k, ids] of groups) {
+    const [status, push] = k.split("|");
+    await db.customerCard.updateMany({ where: { id: { in: ids } }, data: { status, pushOptIn: push === "1" } });
+  }
+  await db.scheduledJob.deleteMany({ where: { kind: "google_void", status: "pending", dedupeKey: { in: before.map((c) => `gvoid:${c.id}`) } } });
+  if (codes.length) await db.voidedPass.deleteMany({ where: { serial: { in: codes } } });
+  for (const c of before) syncWallets(c.id, { reason: "customer delete failed, restored" });
 }
 
 /**
@@ -210,17 +241,29 @@ export async function purgeCustomers(merchantId: string, ids: string[], via: str
     const { list, counts } = await customerFootprint(merchantId, ids.slice(i, i + 200));
     if (!list.length) continue;
     const cids = list.map((c) => c.id);
-    // passes in Apple / Google Wallet are voided first (Google at once; iPhones get a refresh push, see voidWalletPasses)
+    // the cards as they are before the voiding below marks them removed: put back if the delete fails (PERF-4)
+    const before = await db.customerCard.findMany({ where: { customerId: { in: cids } }, select: { id: true, status: true, pushOptIn: true } });
+    const ccIds = before.map((c) => c.id);
+    // passes in Apple / Google Wallet are voided first (Google at once; iPhones get a refresh push, see voidWalletPasses):
+    // it needs the rows, so it cannot wait for the delete
     await voidWalletPasses(cids).catch(() => 0);
-    // scheduled jobs (automation waits, delayed pushes) point at a customer or a customer card in their JSON payload
-    const ccIds = (await db.customerCard.findMany({ where: { customerId: { in: cids } }, select: { id: true } })).map((c) => c.id);
-    await db.$transaction([
-      db.scheduledJob.deleteMany({ where: scheduledJobsOf(merchantId, cids, ccIds) }),
-      db.outboxLog.deleteMany({ where: outboxWhere(merchantId, list) }),
-      db.pushMessage.deleteMany({ where: { merchantId, audience: { in: cids.map((id) => `customer:${id}`) } } }),
-      // cascades: cards → transactions, push subscriptions, Apple registrations, wallet logs; feedback; consent records
-      db.customer.deleteMany({ where: { merchantId, id: { in: cids } } }),
-    ]);
+    try {
+      // scheduled jobs (delayed pushes) point at a customer or a customer card in their JSON payload; jobs and outbox
+      // rows go with one set-based statement each (review 2026-12-21C, PERF-4: hundreds of LIKE patterns per chunk could
+      // reach the query timeout after the passes were already voided)
+      await db.$transaction([
+        deleteJobsNaming(merchantId, cids, ccIds),
+        db.$executeRaw`DELETE FROM "OutboxLog" WHERE ${outboxMatchSql(merchantId, list)}`,
+        db.pushMessage.deleteMany({ where: { merchantId, audience: { in: cids.map((id) => `customer:${id}`) } } }),
+        // cascades: cards → transactions, push subscriptions, Apple registrations, wallet logs; feedback; consent records
+        db.customer.deleteMany({ where: { merchantId, id: { in: cids } } }),
+      ]);
+    } catch (e) {
+      // the customers are still here: their cards must not stay voided. Put status / push back, drop the Google void
+      // jobs and the kept voided Apple passes, and re-sync, so the wallets show the live card again; then report the failure
+      await restoreVoided(before, list.flatMap((c) => c.cards.map((x) => x.code))).catch((r) => console.error("[pdpl] restore after a failed delete", r instanceof Error ? r.message : r));
+      throw e;
+    }
     deleted += list.length;
     for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += counts[k];
   }

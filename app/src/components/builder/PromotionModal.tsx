@@ -6,7 +6,7 @@ import { NotificationPreview, PhoneFrame } from "@/components/WalletPass";
 import type { PromotionConfig } from "@/lib/cardApi";
 import { fixTanween, fmtDate, promoPushAt } from "@/lib/cardModel";
 import { fmtHijri, isoDay, nextOccurrence, OCCASIONS, type Occasion } from "@/lib/hijri";
-import { EText, Err, Tg, errCls } from "./ui";
+import { EText, Err, Tg, errA11y, errCls } from "./ui";
 import { DateField, formatIsoDmy } from "@/components/ui/DateField";
 import { Dialog } from "@/components/ui/Dialog";
 
@@ -133,8 +133,8 @@ export function PromotionModal({
             </div>
             <div>
               <label className="lb mt-0" htmlFor="promo-name">اسم العرض <span className="text-bad" aria-hidden="true">*</span><span className="sr-only">(إلزامي)</span></label>
-              <input id="promo-name" className={`inp ${errCls(errors.name)}`} value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: أختام مضاعفة نهاية الأسبوع" data-testid="promo-name" />
-              <Err msg={errors.name} />
+              <input id="promo-name" className={`inp ${errCls(errors.name)}`} {...errA11y(errors.name, "promo-name-err")} value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: أختام مضاعفة نهاية الأسبوع" data-testid="promo-name" />
+              <Err msg={errors.name} id="promo-name-err" />
             </div>
             <div>
               <label className="lb mt-0">الوصف (لك فقط، لا يظهر للعميل)</label>
@@ -211,7 +211,7 @@ export function PromotionModal({
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3.5">
           <button type="button" disabled={busy} onClick={save} className="btn" data-testid="promo-save">{busy ? "جاري الحفظ…" : "حفظ العرض"}</button>
           <button type="button" onClick={onClose} className="btn btn-gh">إلغاء</button>
-          {msg && <span className="text-xs text-bad">{msg}</span>}
+          {msg && <span className="text-xs text-bad" role="alert">{msg}</span>}
           <span className="ms-auto text-[11px] text-mut">تُحفظ نصوص الإشعارات ومواعيدها مع العرض.</span>
         </div>
     </Dialog>

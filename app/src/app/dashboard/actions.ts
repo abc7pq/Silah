@@ -11,7 +11,7 @@ import { PASSWORD_LATIN_MSG, PASSWORD_SPACE_MSG } from "@/lib/latin";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { after } from "next/server";
-import { requireMerchant, hashPassword, verifyPassword, refreshMerchantSession } from "@/lib/auth";
+import { requireMerchant, hashPassword, verifyPassword, refreshMerchantSession, retireAuthTokens } from "@/lib/auth";
 import { notifyOwner } from "@/lib/notifyOwner";
 import { hit, isBlocked, reset } from "@/lib/rateLimit";
 import { jsonObject } from "@/lib/jsonObject";
@@ -98,7 +98,9 @@ export async function savePersonal(fd: FormData) {
     // a new password ends every other session (other browsers, the owner's scanner sign-ins); this one is re-issued below
     data.sessionVersion = { increment: 1 };
   }
-  const updated = await db.merchant.update({ where: { id: m.id }, data, select: { sessionVersion: true } });
+  const update = db.merchant.update({ where: { id: m.id }, data, select: { sessionVersion: true } });
+  // a reset link sent before the change must not set another password after it (review 2026-12-21C, AUTHZ-1)
+  const updated = pw ? (await db.$transaction([update, retireAuthTokens(m.id, ["reset"])]))[0] : await update;
   if (pw) await refreshMerchantSession(m.id, updated.sessionVersion);
   await mergeSettings(m.id, {
     personal: { lastName: str(fd, "lastName") },

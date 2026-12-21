@@ -33,12 +33,24 @@ export type WalletStateRow = {
   appleDevices?: number;
 };
 
+/**
+ * Google evidence: a confirmed save, or the bare word «google» of a save recorded before round 35 unless Google's
+ * delete callback came after it (`googleRemovedAt`, which a later save clears). The word alone used to outlive the
+ * delete, so the card stayed «في Google Wallet ✓» and kept syncing (review 2026-12-21C, WALLETPROTO-1).
+ * Shared with googleTracked().
+ */
+export function googleEvidence(installedVia: string, extra: Record<string, unknown>): boolean {
+  if (extra.googleConfirmedAt) return true;
+  return installedVia === "google" && !extra.googleRemovedAt;
+}
+
 export function walletState(cc: WalletStateRow): WalletState {
   const apple = cc.appleDevices === undefined ? cc.installedVia === "apple" : cc.appleDevices > 0;
-  const google = cc.installedVia === "google" || !!parseExtra(cc.extra).googleConfirmedAt;
+  const extra = parseExtra(cc.extra);
+  const google = googleEvidence(cc.installedVia, extra);
   // the web word, or the durable mark the install route writes on every standalone launch (round 40, W1: a web card
   // saved to Google Wallet and then deleted there used to lose its web evidence with the word)
-  const web = cc.installedVia === "pwa" || !!parseExtra(cc.extra).webAt;
+  const web = cc.installedVia === "pwa" || !!extra.webAt;
   return { apple, google, web, inWallet: apple || google, via: apple ? "apple" : google ? "google" : web ? "pwa" : "" };
 }
 

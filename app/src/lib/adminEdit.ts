@@ -9,14 +9,17 @@ import { storedPhone } from "./phone";
  *   - a changed phone loses its confirmation, and is refused while two-step sign-in by SMS is on (the codes go to the
  *     stored number; the admin's «إيقافه (إعادة ضبط)» comes first, like the merchant's own «أوقف التحقق بخطوتين أولًا»);
  *   - a changed e-mail loses its confirmation (nobody has proved the new address; the admin has «تأكيده يدويًا»);
- *   - an unchanged e-mail is never re-validated (a legacy address stays), a changed one must be a Latin address.
+ *   - an unchanged e-mail is never re-validated (a legacy address stays), a changed one must be a Latin address;
+ *   - a changed e-mail retires every unused reset and confirmation link: they went to the old mailbox, and would
+ *     otherwise reset the password or confirm the new, unproven address (review 2026-12-21C, AUTHZ-1).
  * Uniqueness of the e-mail is the caller's (it needs the database).
  */
 export type EditCurrent = { email: string; phone: string; twoFactor: string };
 export type EditInput = { email: string; name: string; companyName: string; phone: string };
 export type EditData = { email: string; name: string; companyName: string; phone: string; phoneVerifiedAt?: null; emailVerifiedAt?: null };
 export type EditRefusal = "bad_email" | "bad_phone" | "phone_2fa";
-export type EditPlan = { ok: true; data: EditData; emailChanged: boolean; phoneChanged: boolean } | { ok: false; code: EditRefusal };
+export type TokenKind = "reset" | "verify";
+export type EditPlan = { ok: true; data: EditData; emailChanged: boolean; phoneChanged: boolean; retireTokens: TokenKind[] } | { ok: false; code: EditRefusal };
 
 export function planMerchantEdit(cur: EditCurrent, input: EditInput): EditPlan {
   const email = input.email.trim().toLowerCase();
@@ -31,7 +34,7 @@ export function planMerchantEdit(cur: EditCurrent, input: EditInput): EditPlan {
   const data: EditData = { email, name: input.name, companyName: input.companyName, phone };
   if (phoneChanged) data.phoneVerifiedAt = null;
   if (emailChanged) data.emailVerifiedAt = null;
-  return { ok: true, data, emailChanged, phoneChanged };
+  return { ok: true, data, emailChanged, phoneChanged, retireTokens: emailChanged ? ["reset", "verify"] : [] };
 }
 
 /** The audit detail of an edit: what changed, never the values. */

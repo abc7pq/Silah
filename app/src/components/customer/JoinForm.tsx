@@ -334,6 +334,9 @@ export function JoinForm(p: JoinFormProps) {
             <span className="text-sm text-mut">{v ? "تغيير الصورة" : "اختر صورة"}</span>
             <input
               id={id}
+              // the error is tied to the file input like every other field (review 2026-12-21C, A11Y-7)
+              aria-invalid={isBad || undefined}
+              aria-describedby={isBad ? errId : undefined}
               type="file"
               accept="image/png,image/jpeg,image/webp"
               className="sr-only"
@@ -375,7 +378,8 @@ export function JoinForm(p: JoinFormProps) {
         {label}
         {input}
         {fieldErr && (
-          <p id={errId} data-field-error={f.key} className="mt-1.5 text-[12.5px] leading-5 text-bad">
+          // the photo's size error appears on choosing a file, with no focus move: announce it (A11Y-7)
+          <p id={errId} data-field-error={f.key} role={kind === "photo" ? "alert" : undefined} className="mt-1.5 text-[12.5px] leading-5 text-bad">
             {fieldErr}
           </p>
         )}

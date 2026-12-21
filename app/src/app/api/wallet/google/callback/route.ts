@@ -52,6 +52,9 @@ export async function POST(req: Request) {
     delete extra.googleSavedAt;
     delete extra.googleConfirmedAt;
     extra.googleRemovedAt = new Date().toISOString();
+    // the word «google» is itself read as evidence (saves recorded before round 35): drop it here, or reconcile below
+    // keeps it and the card stays «في Google Wallet ✓» with no notification bar for ever (review 2026-12-21C, WALLETPROTO-1)
+    return row.installedVia === "google" ? { installedVia: "" } : undefined;
   });
   if (!r) return NextResponse.json({ error: "unknown object" }, { status: 404 });
   // the one-word summary follows the evidence that is left: a registered iPhone keeps «apple», a web card keeps «pwa»,

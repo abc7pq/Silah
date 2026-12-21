@@ -130,6 +130,7 @@ export function CardBuilder({
   const openedDone = useRef(false);
   // round 16: a second «متابعة» or tab click while the first draft is still being created must not create another card
   const creating = useRef(false);
+  const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!initialId || openedDone.current) return;
     openedDone.current = true;
@@ -255,11 +256,28 @@ export function CardBuilder({
     return Array.from(new Set(errs.map(([, m]) => m))).slice(0, 8);
   }
 
+  // after a refused «متابعة» / «إنهاء» focus goes to the first invalid field of the step shown, so a screen-reader user
+  // lands on it and hears its error (review 2026-12-21C, A11Y-5). Two frames: the step and its error state render first.
+  // Fields of StepSettings mark errors only with errCls, hence the class fallback.
+  function focusFirstInvalid() {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = mainRef.current?.querySelector<HTMLElement>(
+          '[aria-invalid="true"], input[class*="!border-bad"], textarea[class*="!border-bad"], select[class*="!border-bad"]',
+        );
+        if (!el) return;
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ block: "center" });
+      }),
+    );
+  }
+
   async function next() {
     const errs = stepErrors(step);
     setSubmitted((s) => new Set(s).add(step));
     if (errs.length) {
       setToast({ kind: "warn", title: "أكمل الحقول المطلوبة قبل المتابعة", items: listFor(errs) });
+      focusFirstInvalid();
       return;
     }
     setDone((d) => new Set(d).add(step));
@@ -274,6 +292,7 @@ export function CardBuilder({
       setToast({ kind: "warn", title: "لا يمكن الإنهاء — أكمل الحقول المطلوبة", items: listFor(all) });
       setDone(new Set(ORDER.filter((st) => !stepErrors(st).length)));
       if (first !== step) await goStep(first);
+      focusFirstInvalid();
       return;
     }
     const id = await flush();
@@ -556,7 +575,7 @@ export function CardBuilder({
         </div>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_400px]">
-        <main className="min-w-0 px-4 pb-28 pt-5 md:px-[26px]">
+        <main ref={mainRef} className="min-w-0 px-4 pb-28 pt-5 md:px-[26px]">
           {step === "type" && <StepType ctx={ctx} onPick={changeType} />}
           {step === "settings" && <StepSettings ctx={ctx} />}
           {step === "design" && <StepDesign ctx={ctx} />}

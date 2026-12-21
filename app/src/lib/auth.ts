@@ -245,7 +245,9 @@ export async function currentOwner() {
   const m = await currentMerchant();
   if (m) return m;
   const s = await currentScanner();
-  return s && s.role === "owner" ? s.merchant : null;
+  // a kiosk is the customer-facing tablet: earn only, never the owner, even when the owner started it
+  // (review 2026-12-21C, AUTHZ-2: card activate / pause and geocode authorise on this)
+  return s && s.role === "owner" && !s.kiosk ? s.merchant : null;
 }
 
 /* ---------- password sign-in guard (owner login + scanner login) ---------- */
@@ -370,6 +372,15 @@ async function createAuthToken(merchantId: string, kind: "reset" | "verify", ttl
     db.authToken.create({ data: { merchantId, kind, tokenHash: hashAuthToken(raw), expiresAt: new Date(now.getTime() + ttlMs) } }),
   ]);
   return raw;
+}
+
+/**
+ * Retire a merchant's unused links (both kinds by default): a reset or confirmation link sent before the e-mail, the
+ * password or the sign-in factor changed must not work after it (review 2026-12-21C, AUTHZ-1). Returns the Prisma
+ * promise, so a caller can put it in the same `$transaction([...])` as the change itself.
+ */
+export function retireAuthTokens(merchantId: string, kinds: ("reset" | "verify")[] = ["reset", "verify"]) {
+  return db.authToken.updateMany({ where: { merchantId, usedAt: null, kind: { in: kinds } }, data: { usedAt: new Date() } });
 }
 
 /** The unused, unexpired reset token row for a raw token, or null. */

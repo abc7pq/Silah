@@ -17,7 +17,9 @@ export async function POST(req: Request) {
   const deviceId = cleanDeviceId(b.deviceId);
   // the scanner UI also learns the signed-in user's permissions here (hides «صرف», counters… it may not use)
   const perms = scannerPerms(s);
-  if (!deviceId) return NextResponse.json({ ok: true, items: [], perms, now: new Date().toISOString() });
+  // a kiosk has no history or undo, and earlier walk-up customers' names never reach the customer-facing tablet
+  // (review 2026-12-21C, AUTHZ-4)
+  if (!deviceId || s.kiosk) return NextResponse.json({ ok: true, items: [], perms, now: new Date().toISOString() });
   const now = Date.now();
   const txs = await db.transaction.findMany({
     where: { merchantId: s.merchant.id, requestId: { startsWith: `${deviceId}_` } },

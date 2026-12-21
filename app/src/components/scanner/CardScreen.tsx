@@ -7,7 +7,8 @@ import type { ScanCard } from "@/lib/scanner";
 import { SIcon } from "./icons";
 import { fmtDate, newRequestId, post, relTime } from "./prefs";
 import { useDialog } from "./useDialog";
-import { parseNumberInput } from "@/lib/digits";
+import { parseMoneyInput } from "@/lib/digits";
+import { awaitingActivation } from "@/lib/cardModel";
 import { ALL_PERMISSIONS, deniedMessage, type PermissionKey } from "@/lib/permissions";
 
 export type ActionResult = {
@@ -307,14 +308,30 @@ export function CardScreen({
   const modeBlocked = !!block && !block.allow.includes(mode);
   const showForm = !modeBlocked;
 
+  // the value that will be sent, shown under the amount field (review 2026-12-21C, INPUT-1)
+  const money = parseMoneyInput(purchase);
+  // the money format of the glossary: two decimals unless whole, the number isolated, a no-break space before «ر.س»;
+  // the verb says what happens to the amount (review R41 UI-10)
+  const previewAmt =
+    purchase.trim() && !fieldErr.purchase && money.value !== null && Number.isFinite(money.value) && money.value >= 0 ? money.value : null;
+  const preview =
+    previewAmt === null ? null : (
+      <>
+        {amountMode === "topup" ? "سيُشحن" : amountMode === "spend" ? "سيُخصم" : "سيُسجَّل"}{" "}
+        <bdi className="en">{new Intl.NumberFormat("en-US", { minimumFractionDigits: Number.isInteger(previewAmt) ? 0 : 2, maximumFractionDigits: 2 }).format(previewAmt)}</bdi>
+        {"\u00A0"}ر.س
+      </>
+    );
+
   async function submit() {
     if (inFlight.current) return; // a second tap while the first request is running never sends again
     setErr("");
     setNotice("");
     const fe: typeof fieldErr = {};
-    // Arabic-Indic / Persian digits and «٫» typed on an Arabic keyboard are accepted (empty = 0)
-    const amt = purchase.trim() ? (parseNumberInput(purchase) ?? NaN) : 0;
-    if (amountMode && purchase.trim() && (!Number.isFinite(amt) || amt < 0)) fe.purchase = "أدخل مبلغًا صحيحًا بالأرقام";
+    // Arabic-Indic / Persian digits and «٫» typed on an Arabic keyboard are accepted (empty = 0); «12,5» is 12.5 and an
+    // ambiguous comma is refused (review 2026-12-21C, INPUT-1: it used to be dropped, so «12,5» sent 125)
+    const amt = purchase.trim() ? (money.value ?? NaN) : 0;
+    if (amountMode && purchase.trim() && (!Number.isFinite(amt) || amt < 0)) fe.purchase = money.error ?? "أدخل مبلغًا صحيحًا بالأرقام";
     else if (amountMode && amountRequired && !(amt > 0))
       fe.purchase = amountMode === "topup" ? "أدخل مبلغ الشحن" : amountMode === "spend" ? "أدخل المبلغ المراد خصمه" : "أدخل مبلغ الشراء — مطلوب لهذه البطاقة";
     else if (amountMode === "spend" && amt > card.balance) fe.purchase = `المبلغ أكبر من الرصيد المتاح (${n2(card.balance)} ر.س)`;
@@ -566,6 +583,7 @@ export function CardScreen({
                 className={`inp en min-h-11 text-base sm:text-sm ${fieldErr.purchase ? "border-bad" : ""}`}
               />
               {fieldErr.purchase && <p id="sc-amount-err" className="mt-1 text-xs text-bad" role="alert">{fieldErr.purchase}</p>}
+              {preview && <p className="mt-1 text-xs text-mut" data-testid="amount-preview">{preview}</p>}
             </>
           )}
 
@@ -645,6 +663,7 @@ export function CardScreen({
                 data-testid="inline-amount"
               />
               {fieldErr.purchase && <p id="sc-amount-err" className="mt-1 text-xs text-bad" role="alert">{fieldErr.purchase}</p>}
+              {preview && <p className="mt-1 text-center text-xs text-mut" data-testid="amount-preview">{preview}</p>}
             </div>
           )}
           {!reason && showForm && ((qtyAllowed && !more) || (hasOptional && !extras)) && (
@@ -685,7 +704,11 @@ export function CardScreen({
           <Row k="المكافآت المستخدمة" v={card.rewardsRedeemed} />
           <Row k="آخر مكافأة" v={when(card.lastRewardAt ?? card.lastRedeemAt)} />
           <Row k="آخر إضافة" v={when(card.lastVisitAt)} />
-          <Row k="تاريخ الانتهاء" v={card.expiresAt ? <span className="en" dir="ltr">{fmtDate(card.expiresAt)}</span> : "بدون انتهاء"} />
+          {/* a pending membership's expiresAt = createdAt is a marker, not a date (review 2026-12-21C, TIME-2) */}
+          <Row
+            k="تاريخ الانتهاء"
+            v={awaitingActivation(t, card.expiresAt, card.createdAt) ? "بانتظار التفعيل" : card.expiresAt ? <span className="en" dir="ltr">{fmtDate(card.expiresAt)}</span> : "بدون انتهاء"}
+          />
           <Row k="تاريخ التثبيت" v={card.installedAt ? <span className="en" dir="ltr">{fmtDate(card.installedAt)}</span> : <>أُصدرت <span className="en" dir="ltr">{fmtDate(card.createdAt)}</span></>} />
           <Row k="رقم البطاقة" v={card.code} en />
           <Row k="نوع التثبيت" v={INSTALL[card.installedVia] ?? "غير مثبتة"} />

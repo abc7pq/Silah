@@ -4,6 +4,7 @@ import { db } from "./db";
 import { merchantRfm, rfmSegment, SEG_COLOR } from "./rfm";
 import { daysToNextBirthday, riyadhDateKey } from "./pushRules";
 import { riyadhDateBound } from "./cardModel";
+import { arabicFold } from "./phone";
 
 /**
  * Customer segment engine shared by Customers (filters drawer, saved filters/segments)
@@ -101,13 +102,15 @@ function parseExtra(s: string): Record<string, string> {
 /**
  * One row per customer (aggregated across their cards, or restricted to one card when cardId is given).
  * opts.rules: only customers that MAY match them are loaded (SQL pre-filter from segmentWhere); the caller still applies
- * matchAll. opts.customerId: just that customer (automation conditions).
+ * matchAll. opts.customerId: just that customer (automation conditions). opts.ids: just these customers (one page of
+ * the customers list, review 2026-12-21C, PERF-1).
  */
-export async function segmentRows(merchantId: string, cardId?: string, opts: { rules?: Rule[]; customerId?: string } = {}): Promise<SegRow[]> {
-  const narrowed = !!opts.customerId || !!opts.rules?.length;
+export async function segmentRows(merchantId: string, cardId?: string, opts: { rules?: Rule[]; customerId?: string; ids?: string[] } = {}): Promise<SegRow[]> {
+  const narrowed = !!opts.customerId || !!opts.rules?.length || !!opts.ids;
   const where: Prisma.CustomerWhereInput = {
     AND: [
       { merchantId, ...(cardId ? { cards: { some: { cardId } } } : {}), ...(opts.customerId ? { id: opts.customerId } : {}) },
+      ...(opts.ids ? [{ id: { in: opts.ids } }] : []),
       ...(opts.rules?.length ? segmentWhere(opts.rules, cardId).where : []),
     ],
   };
@@ -117,8 +120,13 @@ export async function segmentRows(merchantId: string, cardId?: string, opts: { r
       include: { cards: { where: cardId ? { cardId } : {} }, feedbacks: { select: { rating: true } } },
     }),
     db.merchant.findUnique({ where: { id: merchantId }, select: { settings: true } }),
-    // stamps earned: grouped over the loaded customers' cards only when the load was narrowed
-    db.transaction.groupBy({ by: ["customerCardId"], where: { merchantId, kind: "stamp", ...(narrowed ? { customerCard: { customer: where } } : {}) }, _sum: { amount: true } }),
+    // stamps earned: grouped over the loaded customers' cards only when the load was narrowed (a plain id list needs no
+    // nested relation filter)
+    db.transaction.groupBy({
+      by: ["customerCardId"],
+      where: { merchantId, kind: "stamp", ...(opts.ids ? { customerCard: { customerId: { in: opts.ids } } } : narrowed ? { customerCard: { customer: where } } : {}) },
+      _sum: { amount: true },
+    }),
   ]);
   const segs = merchantRfm(merchant?.settings);
   const earnedBy = new Map(earned.map((e) => [e.customerCardId, e._sum.amount ?? 0]));
@@ -230,7 +238,9 @@ export function matchRule(row: SegRow, r: Rule): boolean {
     const b = raw === true, want = v === "true" || v === "1" || v === "yes";
     return r.op === "neq" ? b !== want : b === want;
   }
-  const s = String(raw ?? "").toLowerCase(), q = v.toLowerCase();
+  // a name compares with the Arabic letter variants folded: «احمد» matches «أحمد» (review 2026-12-21C, INPUT-5)
+  const fold = r.field === "name" ? arabicFold : (x: string) => x.toLowerCase();
+  const s = fold(String(raw ?? "")), q = fold(v);
   return r.op === "eq" ? s === q : r.op === "neq" ? s !== q : r.op === "contains" ? s.includes(q) : false;
 }
 
@@ -245,6 +255,7 @@ const CARD_SUMS: Record<string, string[]> = {
   rewardsRedeemed: ["rewardsRedeemed"], visits: ["visits"], totalSpend: ["totalSpend"], referralStamps: ["referralStamps"],
   rewardsEarned: ["rewardsAvailable", "rewardsRedeemed"],
 };
+const INT_SUMS = new Set(["stamps", "visits", "rewardsAvailable", "rewardsRedeemed", "referralStamps"]);
 /** The SQL pre-filter is a case-insensitive LIKE (Postgres ILIKE, round 9; SQLite folded ASCII only before). A pattern
  * of ASCII and caseless (e.g. Arabic) characters is guaranteed to find a superset of JS's lowercase includes, which the
  * exact JS twin (matchRule) then narrows. */
@@ -276,6 +287,8 @@ function ruleWhere(r: Rule, cardId: string | undefined, now: number): Part {
     if (r.op === "empty" || (r.op === "eq" && v === "")) return { w: cw({ [col]: "" }), exact: true };
     if (r.op === "notEmpty" || (r.op === "neq" && v === "")) return { w: cw({ [col]: { not: "" } }), exact: true };
     if (r.op === "contains" && v === "") return all;
+    // a folded name match has no LIKE superset (a tatweel or a harakah may sit anywhere in the stored name; INPUT-5)
+    if (col === "name") return loose;
     if ((r.op === "eq" || r.op === "contains") && likeSafe(v)) return { w: cw({ [col]: { contains: v, mode: "insensitive" } }), exact: false };
     return loose;
   }
@@ -367,11 +380,26 @@ function ruleWhere(r: Rule, cardId: string | undefined, now: number): Part {
     if (r.op === "eq") return { w: has, exact: false };
     return loose;
   }
+  if (r.field === "cardId" && r.op === "in" && !cardId) {
+    // holds one of these cards (ids are lower-case cuids, as matchRule compares them; PERF-1: the weekly links carry it)
+    const list = v.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+    return list.length ? { w: some({ cardId: { in: list } }), exact: true } : nothing;
+  }
   if (CARD_SUMS[r.field]) {
     // sums over cards: no exact SQL, but a sum above zero needs at least one card above zero
     const x = Number(v);
     if (r.op === "empty") return nothing;
     if (r.op === "notEmpty") return all;
+    // scoped to one card the «sum» is that one card's column (@@unique cardId + customerId): exact (review 2026-12-21C,
+    // PERF-3; the weekly «قريبون من المكافأة» count loaded every holder). Int columns only take whole int4 values.
+    const cols = CARD_SUMS[r.field];
+    if (cardId && cols.length === 1 && Number.isFinite(x) && (!INT_SUMS.has(cols[0]) || (Number.isInteger(x) && Math.abs(x) <= 2147483647))) {
+      const c = cols[0];
+      if (r.op === "gte" || r.op === "gt") return { w: some(ccw({ [c]: { [r.op]: x } })), exact: true };
+      if (r.op === "eq") return { w: some(ccw({ [c]: x })), exact: true };
+      if (r.op === "neq") return { w: some(ccw({ [c]: { not: x } })), exact: true };
+      if (r.op === "lt" || r.op === "lte") return { w: { AND: [some({}), none(ccw({ [c]: { [r.op === "lt" ? "gte" : "gt"]: x } }))] }, exact: true };
+    }
     if (Number.isFinite(x) && ((r.op === "gt" && x >= 0) || ((r.op === "gte" || r.op === "eq") && x > 0)))
       return { w: { OR: CARD_SUMS[r.field].map((c) => some(ccw({ [c]: { gt: 0 } }))) }, exact: false };
     return loose;

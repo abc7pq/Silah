@@ -2,6 +2,7 @@ import { fmtHijri } from "@/lib/hijri";
 import "server-only";
 import { FIELDS, segmentMatches, type Rule, type Op, type SegRow } from "@/lib/segments";
 import { OPS_BY_TYPE, NO_VALUE } from "./ops";
+import { firstName } from "@/lib/phone";
 
 export type AudienceChannel = "push" | "sms" | "email";
 
@@ -42,7 +43,8 @@ export async function audienceRows(merchantId: string, rules: Rule[], channel: A
 export function recipientVars(row: Pick<SegRow, "name" | "stamps" | "points" | "rewardsAvailable" | "serial">, brand: string, cardName: string, base: string) {
   const serial = row.serial.split(" ")[0] ?? "";
   return {
-    customerFirstName: row.name.trim().split(/\s+/)[0] ?? "",
+    // «عبد الله» stays whole and the placeholder «عميل» reads «عميلنا» (review 2026-12-21C, INPUT-4)
+    customerFirstName: firstName(row.name),
     customerName: row.name,
     brandName: brand,
     cardName,

@@ -42,11 +42,12 @@ import { parseAudience } from "@/components/messages/ops";
 import { hasFeature } from "./limits";
 import { TRIAL_DAYS } from "@/config/plans";
 import { maskEmail } from "./phone";
+import { Prisma } from "@/generated/prisma/client";
 
 /** the same test as lib/email.ts emailConfigured(), without importing it (email.ts pulls next/server, which the pure
  * unit runner cannot load) */
 const emailDeliveryOn = () => !!(process.env.RESEND_API_KEY?.trim() || process.env.SENDGRID_API_KEY?.trim());
-import { sendsStopped } from "./access";
+import { GRACE_DAYS, isLocked, sendsStopped } from "./access";
 import { merchantRfm } from "./rfm";
 import { NOT_UNDONE, REFERRAL_NOTES } from "./scanner";
 
@@ -146,11 +147,27 @@ export async function pruneOldRows(now: Date, merchantId?: string) {
   // flood leaves behind (review 2026-12-21, SEC2-2). Only where e-mail delivery exists (a test server confirms nobody),
   // never an account that paid or was activated by hand (paidUntil / trial off), global only
   if (!merchantId && emailDeliveryOn()) {
-    const junkWhere = { emailVerifiedAt: null, trial: true, paidUntil: null, cards: { none: {} }, createdAt: { lt: before(TRIAL_DAYS) } };
+    // only an account that is truly empty and over: its trial (as extended on /admin) ended more than the grace days
+    // ago (no end date = locked), no subscription request waiting for a call, no customers imported, no staff, no
+    // locations. Each removal leaves an AdminAudit row (review 2026-12-21C, LC-2: an extended trial, an open request or
+    // imported customers were deleted, with only a console line)
+    const junkWhere = {
+      emailVerifiedAt: null, trial: true, paidUntil: null, createdAt: { lt: before(TRIAL_DAYS) },
+      OR: [{ trialEndsAt: null }, { trialEndsAt: { lt: before(GRACE_DAYS) } }],
+      cards: { none: {} }, subRequests: { none: {} }, customers: { none: {} }, managers: { none: {} }, locations: { none: {} },
+    };
     const junkRows = await db.merchant.findMany({ where: junkWhere, select: { id: true, email: true }, take: 200 });
     if (junkRows.length) {
       const junk = await db.merchant.deleteMany({ where: { ...junkWhere, id: { in: junkRows.map((r) => r.id) } } });
-      console.log(`[scheduler] prune: ${junk.count} unconfirmed sign-up(s) older than ${TRIAL_DAYS} days with no card removed: ${junkRows.map((r) => maskEmail(r.email)).join(", ")}`);
+      // the rows the delete matched are the ones still empty now: re-read which ids are gone before auditing them
+      const left = new Set((await db.merchant.findMany({ where: { id: { in: junkRows.map((r) => r.id) } }, select: { id: true } })).map((r) => r.id));
+      const gone = junkRows.filter((r) => !left.has(r.id));
+      // straight to the table (lib/admin.ts adminAudit reads next/headers, which the scheduler must not import)
+      if (gone.length)
+        await db.adminAudit
+          .createMany({ data: gone.map((r) => ({ action: "prune", target: r.id, detail: `حساب غير مؤكد وفارغ بعد انتهاء التجربة: ${maskEmail(r.email)}` })) })
+          .catch((e) => console.error("[scheduler] prune audit write failed", e));
+      console.log(`[scheduler] prune: ${junk.count} unconfirmed empty sign-up(s) past their trial removed: ${gone.map((r) => maskEmail(r.email)).join(", ")}`);
     }
   }
   return { jobs: jobs.count, outbox: outbox.count };
@@ -365,13 +382,54 @@ async function runOneJob(j: { id: string; kind: string; merchantId: string; payl
   }
 }
 
-/** (a) jobs: batches of 100, JOB_CONCURRENCY at a time, until the tick's budget (time / count) is used; jobs queued by
- * a job (fan-outs) follow in the next batch. */
+/** Due jobs per batch, and at most this many of one merchant in a batch (review 2026-12-21C, PERF-6). */
+export const JOB_BATCH = 100;
+export const JOB_FAIR_PER_MERCHANT = 20;
+
+/**
+ * Fair order of a batch of due jobs: each merchant's oldest first, merchants taken in turns (round robin by rank, then
+ * by due time), at most `perMerchant` of one merchant, `take` in all. One merchant's 20,000-recipient push used to hold
+ * every other merchant's due jobs for over an hour behind it (one global FIFO by runAt; PERF-6). Pure.
+ */
+export function fairJobOrder<T extends { id: string; merchantId: string; runAt: Date }>(rows: T[], perMerchant = JOB_FAIR_PER_MERCHANT, take = JOB_BATCH): T[] {
+  const byMerchant = new Map<string, T[]>();
+  for (const r of [...rows].sort((a, b) => +a.runAt - +b.runAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    const l = byMerchant.get(r.merchantId);
+    if (l) l.push(r);
+    else byMerchant.set(r.merchantId, [r]);
+  }
+  const ranked: { r: T; rank: number }[] = [];
+  for (const l of byMerchant.values()) l.slice(0, Math.max(1, perMerchant)).forEach((r, rank) => ranked.push({ r, rank }));
+  return ranked
+    .sort((a, b) => a.rank - b.rank || +a.r.runAt - +b.r.runAt || (a.r.id < b.r.id ? -1 : a.r.id > b.r.id ? 1 : 0))
+    .slice(0, take)
+    .map((x) => x.r);
+}
+
+/** The ids of the next fair batch of due pending jobs (the same ranking as fairJobOrder, done in the database). */
+async function fairDueIds(merchantId: string | undefined, now: Date): Promise<string[]> {
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT id FROM (
+      SELECT id, "runAt", row_number() OVER (PARTITION BY "merchantId" ORDER BY "runAt", id) AS rn
+      FROM "ScheduledJob"
+      WHERE status = 'pending' AND "runAt" <= ${now} ${merchantId ? Prisma.sql`AND "merchantId" = ${merchantId}` : Prisma.empty}
+    ) x
+    WHERE rn <= ${JOB_FAIR_PER_MERCHANT}
+    ORDER BY rn, "runAt", id
+    LIMIT ${JOB_BATCH}`;
+  return rows.map((r) => r.id);
+}
+
+/** (a) jobs: fair batches of 100 (fairJobOrder), JOB_CONCURRENCY at a time, until the tick's budget (time / count) is
+ * used; jobs queued by a job (fan-outs) follow in a later batch. */
 async function runDueJobs(mWhere: { merchantId?: string }, res: TickResult) {
   const jobDeadline = Date.now() + JOB_TICK_BUDGET_MS;
   let jobsSeen = 0;
   while (jobsSeen < JOB_TICK_MAX && Date.now() < jobDeadline) {
-    const due = await db.scheduledJob.findMany({ where: { ...mWhere, status: "pending", runAt: { lte: new Date() } }, orderBy: { runAt: "asc" }, take: 100 });
+    const ids = await fairDueIds(mWhere.merchantId, new Date());
+    if (!ids.length) break;
+    // still pending when loaded (another process may have claimed some meanwhile; the claim re-checks anyway)
+    const due = fairJobOrder(await db.scheduledJob.findMany({ where: { id: { in: ids }, status: "pending" } }));
     if (!due.length) break;
     for (let i = 0; i < due.length; i += JOB_CONCURRENCY) {
       if (jobsSeen >= JOB_TICK_MAX || Date.now() >= jobDeadline) break;
@@ -415,6 +473,8 @@ export class Skip extends Error {}
 /** How long a promotion push waits for a stopped account, and how late it may still go out (the promotion window). */
 const PROMO_WAIT_MS = 60 * 60e3;
 const PROMO_LATE_MS = 2 * DAY;
+/** The reason a send of a stopped (locked / suspended) account ends with. */
+const STOPPED_SKIP = `${SKIPPED_PREFIX}الحساب متوقف`;
 
 /** `queuedAt`: when the job row was made (the fixed reference the paused-card wait of M12 is measured from). */
 async function runJob(kind: string, merchantId: string, p: Record<string, unknown>, attempt: number, queuedAt: Date) {
@@ -429,7 +489,7 @@ async function runJob(kind: string, merchantId: string, p: Record<string, unknow
     const at = Date.parse(String(p.at ?? ""));
     if (kind === "promotion_push" && at > Date.now() - PROMO_LATE_MS) throw new Postpone(PROMO_WAIT_MS, "الحساب متوقف: ينتظر إعادة التفعيل");
     // a visible «لم تُرسل», not a «تم» for a send that never left (verification review 2026-12-21, AUT-1)
-    throw new Skip(`${SKIPPED_PREFIX}الحساب متوقف`);
+    throw new Skip(STOPPED_SKIP);
   }
   switch (kind) {
     case "push_send":
@@ -599,7 +659,8 @@ export async function enqueueRuleSends(merchantId: string, now: Date, lookbackMs
   // the stamp count per programme, normalised like the scanner's config, for the completing stamp of a lap (pushRules M9)
   const stampTotal = new Map(cards.map((c) => [c.id, stampCountOf(c.design)] as const));
   // rfm: the same bands the dashboard uses (the defaults since 2026-12-20), so «خامل» means what their dashboard says it means
-  const events = buildEvents({ cards: ccs.map((c) => ({ ...c, stampTotal: stampTotal.get(c.cardId) })), txs, customers, feedbacks, now, rfm: merchantRfm(m.settings), windowStart: new Date(+now - 60 * DAY) });
+  // `type`: a pending membership's «بانتظار التفعيل» marker is not an expiry (review 2026-12-21C, TIME-2)
+  const events = buildEvents({ cards: ccs.map((c) => ({ ...c, stampTotal: stampTotal.get(c.cardId), type: typeOfCc.get(c.id) })), txs, customers, feedbacks, now, rfm: merchantRfm(m.settings), windowStart: new Date(+now - 60 * DAY) });
   const dueAll = dueRules(rules, events, now, { lookbackMs });
   // one send per rule, card and Riyadh calendar day
   // the segment event is per customer (round 33): its key too, so a late-synced offline scan that re-attributes the
@@ -707,10 +768,13 @@ export const STAMP_REFRESH_PAGE = 100;
 export async function refreshExpiredStampPasses(now: Date, merchantId?: string, force = false) {
   if (!appleConfig() && !googleConfig()) return 0;
   const s = state();
-  const cards = await db.card.findMany({ where: { ...(merchantId ? { merchantId } : {}), type: "stamp", status: { not: "paused" } } });
+  const cards = await db.card.findMany({ where: { ...(merchantId ? { merchantId } : {}), type: "stamp", status: { not: "paused" } }, include: { merchant: { select: { trial: true, trialEndsAt: true, paidUntil: true } } } });
   let synced = 0;
   const waits: Promise<void>[] = [];
   for (const card of cards) {
+    // a locked account's passes are not rebuilt by the scheduler (review 2026-12-21C, LC-5): the stamps are re-read on
+    // the next sync after activation or a scan
+    if (isLocked(card.merchant, +now)) continue;
     const cfg = configFromRow(card);
     if (!(Number(cfg.settings.stampLifeDays) > 0)) continue;
     const cursor = s.stampRefreshScan[card.id]; // set while a scan of this card is still in progress
@@ -744,7 +808,8 @@ export async function refreshExpiredStampPasses(now: Date, merchantId?: string, 
       const opts = { stamps: h.stamps, issuedAt: h.createdAt };
       // the pass built at the last sync counted the stamps valid then; only a drop since needs a new version
       if (stampLife(txs, cfg, now, opts).active >= stampLife(txs, cfg, h.walletUpdatedAt, opts).active) continue;
-      const p = queueWalletSync(h.id, { reason: "stamps expired" });
+      // bulk: behind every scan's own sync, and droppable when the queue is full (the next hourly pass finds it again; PERF-5)
+      const p = queueWalletSync(h.id, { reason: "stamps expired" }, { bulk: true });
       if (force) waits.push(p);
       synced++;
     }
@@ -779,8 +844,12 @@ export async function sendDueScheduledPushes(now: Date, merchantId?: string) {
       const m = await db.merchant.findUniqueOrThrow({ where: { id: p.merchantId }, select: { companyName: true, name: true, trial: true, trialEndsAt: true, paidUntil: true, suspendedAt: true } });
       // a locked account (trial / subscription over) or one suspended on /admin: the message stays scheduled and goes
       // out once the account is active again, instead of showing «sent» while its jobs are dropped (review 2026-12-12)
+      // ... but only while it is still near its time: past BLOCK_WAIT_MS (48 h, like a paused card) it ends «لم تُرسل»
+      // instead of going out weeks late when the account is activated (review 2026-12-21C, LC-3)
       if (sendsStopped(m)) {
-        await db.pushMessage.updateMany({ where: { id: p.id, status: "sending" }, data: { status: "scheduled" } });
+        const late = !canStillWait(p.scheduledAt);
+        await db.pushMessage.updateMany({ where: { id: p.id, status: "sending" }, data: late ? { status: "skipped", recipients: 0 } : { status: "scheduled" } });
+        if (late) console.log(`[scheduler] scheduled push ${p.id} ${STOPPED_SKIP}`);
         continue;
       }
       const brand = m.companyName || m.name;
@@ -943,15 +1012,31 @@ export function scheduledJobsOf(merchantId: string, customerIds: string[], custo
   };
 }
 
-/** Delete those rows (chunked); returns how many. Safe to call after the customers are gone. */
+/** The customer card id / customer id a job payload names, as written by JSON.stringify (no spaces): the SQL side of
+ *  scheduledJobsOf, matched with one hashed IN per id list instead of one LIKE '%…%' per id. */
+const PAYLOAD_CC_ID = `"customerCardId":"([^"]+)"`;
+const PAYLOAD_CUSTOMER_ID = `"customerId":"([^"]+)"`;
+
+/**
+ * One set-based DELETE of the ScheduledJob rows that name these customers / customer cards (the same rows as
+ * scheduledJobsOf, google_void kept). A PrismaPromise, so it can go inside `db.$transaction([...])`. Before, an erasure
+ * ran one deleteMany per 100 ids with 100 `LIKE '%…%'` each over the merchant's jobs: minutes for a card of 20,000
+ * holders (review 2026-12-21C, PERF-4).
+ */
+export function deleteJobsNaming(merchantId: string, customerIds: string[], customerCardIds: string[]) {
+  const cids = customerIds.filter(Boolean);
+  const ccIds = customerCardIds.filter(Boolean);
+  return db.$executeRaw`
+    DELETE FROM "ScheduledJob"
+    WHERE "merchantId" = ${merchantId} AND kind <> 'google_void'
+      AND (substring(payload from ${PAYLOAD_CC_ID}) IN (SELECT unnest(${ccIds}::text[]))
+        OR substring(payload from ${PAYLOAD_CUSTOMER_ID}) IN (SELECT unnest(${cids}::text[])))`;
+}
+
+/** Delete those rows (one statement); returns how many. Safe to call after the customers are gone. */
 export async function purgeScheduledJobsFor(merchantId: string, customerIds: string[], customerCardIds: string[]) {
-  let n = 0;
-  for (let i = 0; i < Math.max(customerIds.length, customerCardIds.length); i += 100) {
-    const where = scheduledJobsOf(merchantId, customerIds.slice(i, i + 100), customerCardIds.slice(i, i + 100));
-    if (!where.OR.length) continue;
-    n += (await db.scheduledJob.deleteMany({ where })).count;
-  }
-  return n;
+  if (!customerIds.some(Boolean) && !customerCardIds.some(Boolean)) return 0;
+  return deleteJobsNaming(merchantId, customerIds, customerCardIds);
 }
 
 /* ------------------------------------------------------------------ fast-forward */
@@ -978,6 +1063,9 @@ export type ScheduledItem = {
   attempts: number;
 };
 
+/** A scheduled message also ends «لم تُرسل» when the account stayed stopped 48 h past its time (LC-3). */
+const SKIPPED_PUSH_HINT = SKIPPED_HINT;
+
 const KIND_LABEL: Record<string, string> = { push_send: "إشعار قاعدة تلقائية", promotion_push: "إشعار عرض", automation: "أتمتة", scheduled_push: "إشعار مجدول", automation_trigger: "بدء أتمتة", google_void: "إلغاء بطاقة محذوفة في Google Wallet" };
 
 export async function listScheduled(merchantId: string, o: { take?: number } = {}): Promise<ScheduledItem[]> {
@@ -1003,7 +1091,7 @@ export async function listScheduled(merchantId: string, o: { take?: number } = {
     for (const p of pushes)
       items.push({
         id: p.id, type: "push", kind: "scheduled_push", label: KIND_LABEL.scheduled_push, detail: p.message.slice(0, 80),
-        status: p.status, dueAt: p.scheduledAt?.toISOString() ?? null, doneAt: p.status === "sent" || p.status === "skipped" ? (p.scheduledAt?.toISOString() ?? null) : null, error: p.status === "skipped" ? SKIPPED_HINT : "", attempts: 0,
+        status: p.status, dueAt: p.scheduledAt?.toISOString() ?? null, doneAt: p.status === "sent" || p.status === "skipped" ? (p.scheduledAt?.toISOString() ?? null) : null, error: p.status === "skipped" ? SKIPPED_PUSH_HINT : "", attempts: 0,
       });
   }
   const open = (s: string) => ["pending", "running", "waiting", "scheduled", "sending"].includes(s);

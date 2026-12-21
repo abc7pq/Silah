@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { offerText, type Design } from "@/lib/cardModel";
 import { STAMP_ICON_LIST, StampIcon } from "./stampIcons";
 import { ColorField, EText, ImageUpload, Sec, Tg, processImage } from "./ui";
+import { textContrastIssue } from "@/components/ui/color";
 import type { Ctx } from "./types";
 import { PlanLock } from "@/components/dash/PlanLock";
 import { usePlanFeatures } from "@/components/dash/usePlanFeatures";
@@ -91,6 +92,31 @@ function IconPicker({ label, value, onChange, d }: { label: string; value: strin
             {list.length === 0 && <p className="col-span-full py-4 text-center text-xs text-mut">لا توجد أيقونة بهذا الاسم</p>}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The card's text colour against its background and its strip colour (the strip text sits on a stripBg → bg gradient
+ * when there is no image): a visible, non-blocking line under the colours when it reads below 4.5:1, with a one-tap
+ * readable suggestion (review 2026-12-21C, A11Y-3). The same text colour is used on the card page, the join page and
+ * the kiosk greeting.
+ */
+function ContrastNote({ d, onFix }: { d: Design; onFix: (c: string) => void }) {
+  const issue = textContrastIssue(d);
+  if (!issue) return null;
+  return (
+    <div role="note" className="mt-2 rounded-lg bg-amber-soft px-3 py-2 text-[12.5px] leading-6 text-navy" data-testid="contrast-note">
+      <p>
+        النص صعب القراءة على {issue.where} (<bdi className="en">{issue.ratio.toFixed(1)}:1</bdi>، والمطلوب <bdi className="en">4.5:1</bdi> على الأقل).{" "}
+        {issue.suggest ? "" : "غيّر لون النص أو إحدى الخلفيتين حتى يقرأه العملاء بسهولة."}
+      </p>
+      {issue.suggest && (
+        <button type="button" onClick={() => onFix(issue.suggest!)} className="chip mt-1.5" data-testid="contrast-fix">
+          <i className="h-3.5 w-3.5 rounded-full border border-line" style={{ background: issue.suggest }} aria-hidden="true" />
+          استخدم لونًا مقروءًا للنص
+        </button>
       )}
     </div>
   );
@@ -223,6 +249,7 @@ export function StepDesign({ ctx }: { ctx: Ctx }) {
           ).map(([k, l]) => (
             <ColorField key={k} label={l} value={d[k]} onChange={(v) => setD(k, v)} />
           ))}
+          <ContrastNote d={d} onFix={(c) => setD("text", c)} />
         </Sec>
         <Sec title="نص العرض فوق الصورة">
           <EText value={d.offerText} onChange={(v) => setD("offerText", v)} label="نص العرض" maxLength={60} placeholder={offerText({ ...cfg, design: { ...d, offerText: "" } }) || "مثال: كل 1 ر.س = 1 نقطة"} />

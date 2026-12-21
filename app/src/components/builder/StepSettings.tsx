@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FIELD_KINDS, fieldKind, fmtDate, fmtSar, riyadhYmd, type FieldKind, type FormField, type RewardTier, type Settings } from "@/lib/cardModel";
-import { Chips, EText, Err, LockIcon, Num, Sec, Tg, errCls } from "./ui";
+import { Chips, EText, Err, LockIcon, Num, Sec, Tg, errA11y, errCls, errId } from "./ui";
 import { PromotionModal, type PromotionRow } from "./PromotionModal";
 import type { Ctx } from "./types";
 import { DateField, TimeField } from "@/components/ui/DateField";
@@ -64,7 +64,7 @@ function Promotions({ cardId, brand, cfgName }: { cardId: string | null; brand: 
   return (
     <>
       {confirmNode}
-      {loadErr && <Err msg={loadErr} />}
+      {loadErr && <Err msg={loadErr} live />}
       {rows && rows.length === 0 && <p className="mb-2">لا توجد عروض لهذه البطاقة بعد. أنشئ عرضًا مؤقتًا مثل «أختام مضاعفة نهاية الأسبوع».</p>}
       {rows && rows.length > 0 && (
         <div className="mb-2 space-y-1.5">
@@ -150,7 +150,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
               {s.earnMode === "manual" && <p className="mt-2">الموظف يحدد عدد الأختام في كل عملية مسح.</p>}
               {s.earnMode === "amount" && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
-                  كل <Num className="w-24" value={s.amountPerStamp} min={1} onChange={(n) => setS("amountPerStamp", n)} err={err("settings.amountPerStamp")} label="المبلغ" /> ر.س =
+                  كل <Num className="w-24" value={s.amountPerStamp} min={1} onChange={(n) => setS("amountPerStamp", n)} err={err("settings.amountPerStamp")} errId={errId("settings.amountPerStamp")} label="المبلغ" /> ر.س =
                   <Num className="w-20" value={s.stampsPerAmount} min={1} max={30} onChange={(n) => setS("stampsPerAmount", n)} label="عدد الأختام" /> ختم
                 </div>
               )}
@@ -165,21 +165,21 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                   </label>
                 </>
               )}
-              <Err msg={err("settings.amountPerStamp")} />
+              <Err msg={err("settings.amountPerStamp")} id={errId("settings.amountPerStamp")} />
             </Sec>
             {/* one reward name: it is what the full card (and every «مكافآت متعددة» milestone) grants. The former list of
                 tiers with a kind and a value promised ordered, valued rewards that nothing ever granted (review
                 2026-12-21, COPY-2): only the first name was used. Older cards keep their saved tiers; the first is shown. */}
             <Sec title="المكافأة" req hint="اسم المكافأة التي يصرفها العميل عند اكتمال البطاقة، وعند كل رقم تحدده في «مكافآت متعددة» (خطوة المعلومات).">
-              <input className={`inp ${errCls(err("settings.rewardTiers.0.name"))}`} value={s.rewardTiers[0]?.name ?? ""} placeholder="مثل: قهوة مجانية" aria-label="اسم المكافأة" onChange={(e) => setTier(0, { name: e.target.value })} />
-              <Err msg={err("settings.rewardTiers.0.name")} />
+              <input className={`inp ${errCls(err("settings.rewardTiers.0.name"))}`} {...errA11y(err("settings.rewardTiers.0.name"), errId("settings.rewardTiers.0.name"))} value={s.rewardTiers[0]?.name ?? ""} placeholder="مثل: قهوة مجانية" aria-label="اسم المكافأة" onChange={(e) => setTier(0, { name: e.target.value })} />
+              <Err msg={err("settings.rewardTiers.0.name")} id={errId("settings.rewardTiers.0.name")} />
             </Sec>
             {false && (
               <div className="space-y-2">
                 {s.rewardTiers.map((r, i) => (
                   <div key={i}>
                     <div className="flex flex-wrap items-start gap-2">
-                      <input className={`inp min-w-0 flex-1 basis-full sm:basis-0 ${errCls(err(`settings.rewardTiers.${i}.name`))}`} value={r.name} placeholder="اسم المكافأة" aria-label="اسم المكافأة" onChange={(e) => setTier(i, { name: e.target.value })} />
+                      <input className={`inp min-w-0 flex-1 basis-full sm:basis-0 ${errCls(err(`settings.rewardTiers.${i}.name`))}`} {...errA11y(err(`settings.rewardTiers.${i}.name`), errId(`settings.rewardTiers.${i}.name`))} value={r.name} placeholder="اسم المكافأة" aria-label="اسم المكافأة" onChange={(e) => setTier(i, { name: e.target.value })} />
                       <select className="inp w-[140px] flex-1 sm:flex-none" value={r.kind} aria-label="نوع المكافأة" onChange={(e) => setTier(i, { kind: e.target.value as RewardTier["kind"] })}>
                         <option value="amount">خصم مبلغ</option>
                         <option value="percent">خصم نسبة %</option>
@@ -211,14 +211,14 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
               {s.rewards.map((r, i) => (
                 <div key={i}>
                   <div className="flex gap-2">
-                    <input className={`inp ${errCls(err(`settings.rewards.${i}.name`))}`} value={r.name} aria-label="اسم المكافأة" onChange={(e) => setS("rewards", s.rewards.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                    <input className={`inp ${errCls(err(`settings.rewards.${i}.name`))}`} {...errA11y(err(`settings.rewards.${i}.name`), errId(`settings.rewards.${i}.name`))} value={r.name} aria-label="اسم المكافأة" onChange={(e) => setS("rewards", s.rewards.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
                     <Num className="w-28" value={r.cost} onChange={(n) => setS("rewards", s.rewards.map((x, j) => (j === i ? { ...x, cost: n } : x)))} label="عدد النقاط" />
                     <button type="button" onClick={() => setS("rewards", s.rewards.filter((_, j) => j !== i))} className="chip p-2 text-bad" aria-label="حذف"><Icon name="trash" size={15} /></button>
                   </div>
-                  <Err msg={err(`settings.rewards.${i}.name`)} />
+                  <Err msg={err(`settings.rewards.${i}.name`)} id={errId(`settings.rewards.${i}.name`)} />
                 </div>
               ))}
-              <Err msg={err("settings.rewards")} />
+              <Err msg={err("settings.rewards")} id={errId("settings.rewards")} />
               <button type="button" onClick={() => setS("rewards", [...s.rewards, { name: "مكافأة جديدة", cost: 500 }])} className="btn btn-gh"><Icon name="plus" size={14} /> إضافة مكافأة</button>
             </div>
           </Sec>
@@ -247,8 +247,8 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="lb" htmlFor="s-tier">اسم المستوى</label>
-                <input id="s-tier" className={`inp ${errCls(err("settings.membershipTier"))}`} value={s.membershipTier} onChange={(e) => setS("membershipTier", e.target.value)} />
-                <Err msg={err("settings.membershipTier")} />
+                <input id="s-tier" className={`inp ${errCls(err("settings.membershipTier"))}`} {...errA11y(err("settings.membershipTier"), errId("settings.membershipTier"))} value={s.membershipTier} onChange={(e) => setS("membershipTier", e.target.value)} />
+                <Err msg={err("settings.membershipTier")} id={errId("settings.membershipTier")} />
               </div>
               <div><label className="lb">مدة العضوية (أيام)</label><Num label="مدة العضوية بالأيام" value={s.membershipDays} onChange={(n) => setS("membershipDays", n)} min={1} /></div>
             </div>
@@ -293,16 +293,16 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         )}
         {type === "coupon" && (
           <Sec title="العرض" req>
-            <input aria-label="العرض" className={`inp ${errCls(err("settings.couponValue"))}`} value={s.couponValue} onChange={(e) => setS("couponValue", e.target.value)} />
-            <Err msg={err("settings.couponValue")} />
+            <input aria-label="العرض" className={`inp ${errCls(err("settings.couponValue"))}`} {...errA11y(err("settings.couponValue"), errId("settings.couponValue"))} value={s.couponValue} onChange={(e) => setS("couponValue", e.target.value)} />
+            <Err msg={err("settings.couponValue")} id={errId("settings.couponValue")} />
           </Sec>
         )}
         {type !== "stamp" && <Sec title="زيارة واحدة فقط في اليوم" right={<Tg on={s.oncePerDay} onChange={(v) => setS("oncePerDay", v)} label="زيارة واحدة في اليوم" />} />}
         <Sec title="صلاحية البطاقة">
           <Chips value={s.expiry.mode} onChange={(v) => setS("expiry", { ...s.expiry, mode: v })} options={[["unlimited", "غير محدودة"], ["date", "تاريخ ثابت"], ["days", "مدة ثابتة بعد الإصدار"]]} />
           {s.expiry.mode === "date" && <DateField className="mt-2" label="تاريخ الانتهاء" min={today} invalid={!!err("settings.expiry.date")} value={s.expiry.date} onChange={(v) => setS("expiry", { ...s.expiry, date: v })} />}
-          {s.expiry.mode === "days" && <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" label="صلاحية البطاقة بالأيام" value={s.expiry.days} min={1} onChange={(n) => setS("expiry", { ...s.expiry, days: n })} err={err("settings.expiry.days")} /> يومًا بعد الإصدار</div>}
-          <Err msg={err("settings.expiry.date") || err("settings.expiry.days")} />
+          {s.expiry.mode === "days" && <div className="mt-2 flex items-center gap-2 text-sm"><Num className="w-28" label="صلاحية البطاقة بالأيام" value={s.expiry.days} min={1} onChange={(n) => setS("expiry", { ...s.expiry, days: n })} err={err("settings.expiry.days")} errId={errId("settings.expiry.days")} /> يومًا بعد الإصدار</div>}
+          <Err msg={err("settings.expiry.date") || err("settings.expiry.days")} id={errId("settings.expiry.days")} />
         </Sec>
 
         {/* round 22: everything below has a default from the template; it stays one click away, never removed */}
@@ -335,7 +335,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="lb mt-0">المضاعف</label>
-                    <select aria-label="المضاعف" className={`inp en ${errCls(err("settings.happyHours.multiplier"))}`} value={s.happyHours.multiplier} onChange={(e) => setS("happyHours", { ...s.happyHours, multiplier: Number(e.target.value) })}>
+                    <select aria-label="المضاعف" className={`inp en ${errCls(err("settings.happyHours.multiplier"))}`} {...errA11y(err("settings.happyHours.multiplier"), errId("settings.happyHours.multiplier"))} value={s.happyHours.multiplier} onChange={(e) => setS("happyHours", { ...s.happyHours, multiplier: Number(e.target.value) })}>
                       {[1.5, 2, 2.5, 3, 4, 5].map((m) => <option key={m} value={m}>×{m}</option>)}
                     </select>
                   </div>
@@ -348,7 +348,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                     <TimeField label="نهاية الساعة السعيدة" invalid={!!err("settings.happyHours.to")} value={s.happyHours.to} onChange={(v) => setS("happyHours", { ...s.happyHours, to: v })} />
                   </div>
                 </div>
-                <Err msg={err("settings.happyHours.to") || err("settings.happyHours.multiplier")} />
+                <Err msg={err("settings.happyHours.to") || err("settings.happyHours.multiplier")} id={errId("settings.happyHours.multiplier")} />
                 <div className="flex flex-wrap gap-1.5">
                   {DAYS.map((d, i) => {
                     const on = s.happyHours.days.includes(i);
@@ -359,7 +359,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                     );
                   })}
                 </div>
-                <Err msg={err("settings.happyHours.days")} />
+                <Err msg={err("settings.happyHours.days")} id={errId("settings.happyHours.days")} />
               </div>
             )}
           </Sec>
@@ -459,8 +459,8 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                       </select>
                     </td>
                     <td className="min-w-[160px] max-sm:order-2 max-sm:min-w-0 max-sm:border-0 max-sm:p-0">
-                      <input className={`inp py-1.5 text-xs ${errCls(err(`formFields.${i}.label`))}`} aria-label="اسم الحقل" value={f.label} onChange={(e) => setField(i, { label: e.target.value })} />
-                      <Err msg={err(`formFields.${i}.label`)} />
+                      <input className={`inp py-1.5 text-xs ${errCls(err(`formFields.${i}.label`))}`} {...errA11y(err(`formFields.${i}.label`), errId(`formFields.${i}.label`))} aria-label="اسم الحقل" value={f.label} onChange={(e) => setField(i, { label: e.target.value })} />
+                      <Err msg={err(`formFields.${i}.label`)} id={errId(`formFields.${i}.label`)} />
                     </td>
                     <td data-label="إلزامي" className="max-sm:order-4 max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:border-0 max-sm:p-0 max-sm:before:text-[12px] max-sm:before:text-mut max-sm:before:content-[attr(data-label)]"><Tg on={f.required} locked={f.locked} title={f.locked ? PHONE_LOCK : undefined} onChange={(v) => setField(i, { required: v })} label={`${f.label || "الحقل"} إلزامي`} /></td>
                     <td data-label="فريد" className="max-sm:order-5 max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:border-0 max-sm:p-0 max-sm:before:text-[12px] max-sm:before:text-mut max-sm:before:content-[attr(data-label)]"><Tg on={f.unique} locked={f.locked} title={f.locked ? PHONE_LOCK : undefined} onChange={(v) => setField(i, { unique: v })} label={`${f.label || "الحقل"} فريد`} /></td>
@@ -490,7 +490,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                   <div className="grid gap-2 sm:grid-cols-[1fr_150px_150px_auto]">
                     <div>
                       <label className="lb mt-0" htmlFor={`utm-src-${i}`}>اسم المصدر</label>
-                      <input id={`utm-src-${i}`} className={`inp en ${errCls(err(`settings.utmLinks.${i}.source`))}`} value={u.source} placeholder="instagram" onChange={(e) => set({ source: e.target.value.replace(/[^\w-]/g, "").slice(0, 40) })} />
+                      <input id={`utm-src-${i}`} className={`inp en ${errCls(err(`settings.utmLinks.${i}.source`))}`} {...errA11y(err(`settings.utmLinks.${i}.source`), errId(`settings.utmLinks.${i}.source`))} value={u.source} placeholder="instagram" onChange={(e) => set({ source: e.target.value.replace(/[^\w-]/g, "").slice(0, 40) })} />
                     </div>
                     <div>
                       <label className="lb mt-0">أختام ترحيبية</label>
@@ -505,7 +505,7 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
                     </div>
                     <button type="button" onClick={() => setS("utmLinks", s.utmLinks.filter((_, j) => j !== i))} className="chip self-end p-2.5 text-bad" aria-label="حذف الرابط"><Icon name="trash" size={15} /></button>
                   </div>
-                  <Err msg={err(`settings.utmLinks.${i}.source`)} />
+                  <Err msg={err(`settings.utmLinks.${i}.source`)} id={errId(`settings.utmLinks.${i}.source`)} />
                   {shortLink && u.source ? <CopyLink url={`${shortLink}?utm_source=${encodeURIComponent(u.source)}`} /> : null}
                   <p className="mt-1 text-[11px]">0 = صلاحية البطاقة الافتراضية.</p>
                 </div>
@@ -516,11 +516,11 @@ export function StepSettings({ ctx }: { ctx: Ctx }) {
         </Sec>
 
         <Sec title="دولة رقم الجوال" req hint="الرمز الافتراضي في حقل الجوال بنموذج الإصدار.">
-          <select className={`inp ${errCls(err("settings.countryCode"))}`} value={s.countryCode} onChange={(e) => setS("countryCode", e.target.value)} aria-label="دولة رقم الجوال">
+          <select className={`inp ${errCls(err("settings.countryCode"))}`} {...errA11y(err("settings.countryCode"), errId("settings.countryCode"))} value={s.countryCode} onChange={(e) => setS("countryCode", e.target.value)} aria-label="دولة رقم الجوال">
             {!COUNTRIES.some(([c]) => c === s.countryCode) && <option value={s.countryCode}>{s.countryCode}</option>}
             {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}
           </select>
-          <Err msg={err("settings.countryCode")} />
+          <Err msg={err("settings.countryCode")} id={errId("settings.countryCode")} />
         </Sec>
 
         {/* the consent box is always shown (review 2026-12-21, COPY-4: hiding it issued cards with no consent record,

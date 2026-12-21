@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomInt } from "crypto";
 import { db } from "./db";
-import { CODE_ALPHABET, CODE_LEN, extendPaidUntil, formatCode, monthsText, normalizeCode, REQUEST_MONTHS } from "./access";
+import { CODE_ALPHABET, CODE_LEN, extendPaidUntil, formatCode, isLocked, monthsText, normalizeCode, REQUEST_MONTHS } from "./access";
 import { endOfRiyadhDayAfter } from "./cardModel";
 import { getPlan, PLAN, PLANS, type PlanId } from "@/config/plans";
 import { saudiMobile } from "@/components/customer/lib";
@@ -44,9 +44,25 @@ export async function activate(merchantId: string, plan: PlanId, months: number 
       where: { id: merchantId, trial: m.trial, trialEndsAt: m.trialEndsAt, paidUntil: m.paidUntil },
       data: { plan, trial: false, paidUntil },
     });
-    if (r.count === 1) return { paidUntil, before: m };
+    if (r.count === 1) {
+      // passes rebuilt while the account was locked carry no branch locations (LOCKED_PLAN): put them back now
+      if (isLocked(m, now)) resyncHolders(merchantId);
+      return { paidUntil, before: m };
+    }
   }
   throw new Error("تعذّر التفعيل، أعد المحاولة");
+}
+
+/**
+ * Re-sync every wallet pass of the merchant in the background, best effort, after the account opens again (activation
+ * of a locked account, unsuspend, a trial extended past a lock): a pass rebuilt while it was locked lost its branch
+ * locations, and nothing else would put them back until each card's next scan (review 2026-12-21C, LC-5). Loaded on
+ * demand, so this module stays importable without the wallet code.
+ */
+export function resyncHolders(merchantId: string) {
+  void import("./wallet/sync")
+    .then((w) => w.syncCardHolders({ merchantId }, { reason: "reactivated" }))
+    .catch((e) => console.error("[subscriptions:resync]", e instanceof Error ? e.message : e));
 }
 
 /** Activating with months on an account that is active with no end date would give it an end date (review 2026-12-19B,

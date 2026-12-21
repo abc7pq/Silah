@@ -2,6 +2,7 @@
 import type { CardType } from "@/config/cardTypes";
 import { cardTypeInfo } from "@/config/cardTypes";
 import { arCount } from "@/components/dashboard/plural";
+import { latinDigits } from "@/lib/digits";
 
 export type Design = {
   bg: string;
@@ -424,7 +425,7 @@ export const SPEND_AMOUNT_TEXT = "أدخل المبلغ المراد خصمه م
 export function parseMultiRewards(s: string, total?: number): number[] {
   const out = Array.from(
     new Set(
-      String(s || "")
+      latinDigits(s || "") // review 2026-12-21C, INPUT-7: «٣، ٥» typed on an Arabic keyboard
         .split(/[,،\s]+/)
         .map((x) => Math.round(Number(x)))
         .filter((n) => Number.isFinite(n) && n > 0),
@@ -790,7 +791,9 @@ export function stampLife(
     const at = opts.issuedAt ? new Date(opts.issuedAt) : now;
     lots.push({ count: need, earnedAt: Number.isNaN(at.getTime()) ? now : at, expiresAt: null });
   }
-  if (lifeDays > 0) for (const l of lots) l.expiresAt = new Date(l.earnedAt.getTime() + lifeDays * 864e5);
+  // review 2026-12-21C, TIME-1: a stamp lives through the whole Riyadh day the card prints («ينتهي … في 31/01»), not
+  // until the hour it was earned, the same rule as card validity (endOfRiyadhDayAfter, review 2026-12-19B L1/L29)
+  if (lifeDays > 0) for (const l of lots) l.expiresAt = endOfRiyadhDayAfter(l.earnedAt, lifeDays);
   const live = lots.filter((l) => !l.expiresAt || l.expiresAt > now).sort((a, b) => (a.expiresAt?.getTime() ?? Infinity) - (b.expiresAt?.getTime() ?? Infinity));
   const active = live.reduce((s, l) => s + l.count, 0);
   return { lifeDays, stamps, active, expired: stamps - active, lots: live, now };

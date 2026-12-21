@@ -11,11 +11,45 @@ import { latinDigits } from "./digits";
  * the text that follows it in lists, CSV and message bodies), whitespace is collapsed. RLM / LRM marks are kept.
  */
 export function cleanName(raw: string | null | undefined): string {
-  return String(raw ?? "")
+  const s = String(raw ?? "")
     .replace(/[\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+    // invisible fillers that \s does not match (zero-width space / joiners, word joiner, Mongolian vowel separator,
+    // Hangul fillers): a name made only of them passed every \u00ABrequired\u00BB check (review 2026-12-21C, INPUT-8)
+    .replace(/[\u200B-\u200D\u2060\u180E\u3164\u115F\u1160\uFFA0]/g, "")
     .replace(/[\p{Cc}\u2028\u2029]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+  // a name with no letter and no digit (only marks or punctuation) counts as empty
+  return /[\p{L}\p{N}]/u.test(s) ? s : "";
+}
+
+/**
+ * Arabic letter variants folded for search (review 2026-12-21C, INPUT-5): \u00AB\u0627\u062D\u0645\u062F\u00BB finds \u00AB\u0623\u062D\u0645\u062F\u00BB, \u00AB\u0641\u0627\u0637\u0645\u0647\u00BB \u00AB\u0641\u0627\u0637\u0645\u0629\u00BB,
+ * \u00AB\u0645\u0635\u0637\u0641\u064A\u00BB \u00AB\u0645\u0635\u0637\u0641\u0649\u00BB, \u00AB\u0645\u062D\u0640\u0645\u062F\u00BB \u00AB\u0645\u062D\u0645\u062F\u00BB. \u0623 \u0625 \u0622 \u0671 \u2192 \u0627, \u0649 \u06CC \u0626 \u2192 \u064A, \u0629 \u2192 \u0647, \u0624 \u2192 \u0648, \u06A9 \u2192 \u0643; tatweel and the harakat removed.
+ * FOLD_FROM / FOLD_TO are the same map for Postgres translate() (characters past FOLD_TO's length are deleted).
+ */
+export const FOLD_TO = "\u0627\u0627\u0627\u0627\u064A\u064A\u064A\u0647\u0648\u0643";
+export const FOLD_FROM = "\u0623\u0625\u0622\u0671\u0649\u06CC\u0626\u0629\u0624\u06A9" + "\u0640" + Array.from({ length: 0x065f - 0x064b + 1 }, (_, i) => String.fromCharCode(0x064b + i)).join("") + "\u0670";
+const FOLD_MAP = new Map([...FOLD_FROM].map((ch, i) => [ch, FOLD_TO[i] ?? ""]));
+export function arabicFold(s: string | null | undefined): string {
+  let out = "";
+  for (const ch of String(s ?? "").toLowerCase()) out += FOLD_MAP.has(ch) ? FOLD_MAP.get(ch)! : ch;
+  return out;
+}
+
+/** Name prefixes that are never a first name alone: \u00AB\u0639\u0628\u062F \u0627\u0644\u0644\u0647\u00BB, \u00AB\u0623\u0628\u0648 \u0628\u0643\u0631\u00BB, \u00AB\u0622\u0644 \u0633\u0639\u0648\u062F\u00BB (review 2026-12-21C, INPUT-4). */
+const NAME_PREFIXES = new Set(["\u0639\u0628\u062F", "\u0623\u0628\u0648", "\u0627\u0628\u0648", "\u0625\u0628\u0646", "\u0627\u0628\u0646", "\u0628\u0646", "\u0622\u0644", "\u0623\u0645", "\u0627\u0645"]);
+/** The first name with a compound prefix kept: \u00AB\u0639\u0628\u062F \u0627\u0644\u0644\u0647 \u0627\u0644\u0634\u0647\u0631\u064A\u00BB \u2192 \u00AB\u0639\u0628\u062F \u0627\u0644\u0644\u0647\u00BB; "" when empty. */
+export function firstWord(name: string | null | undefined): string {
+  const w = cleanName(name).split(" ").filter(Boolean);
+  if (w.length > 1 && NAME_PREFIXES.has(w[0])) return `${w[0]} ${w[1]}`;
+  return w[0] ?? "";
+}
+/** {customerFirstName} in messages: the compound first name, and \u00AB\u0639\u0645\u064A\u0644\u0646\u0627\u00BB for the join placeholder \u00AB\u0639\u0645\u064A\u0644\u00BB or no name,
+ *  so \u00AB\u0627\u0634\u062A\u0642\u0646\u0627 \u0644\u0643 \u064A\u0627 \u2026\u00BB never reads \u00AB\u064A\u0627 \u0639\u0628\u062F\u00BB or \u00AB\u064A\u0627 \u0639\u0645\u064A\u0644\u00BB (review 2026-12-21C, INPUT-4). */
+export function firstName(name: string | null | undefined): string {
+  const f = firstWord(name);
+  return !f || f === "\u0639\u0645\u064A\u0644" ? "\u0639\u0645\u064A\u0644\u0646\u0627" : f;
 }
 
 /** Digits only, in international form without "+" (for wa.me): "+966 57 123 0029" / "0571230029" → "966571230029". */

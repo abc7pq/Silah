@@ -26,7 +26,10 @@ export type Access =
   | { state: "grace"; was: "trial" | "paid"; endedAt: Date; lockAt: Date; daysLeft: number }
   | { state: "locked"; was: "trial" | "paid"; endedAt: Date | null };
 
-const daysUntil = (ms: number) => Math.max(0, Math.ceil(ms / DAY));
+const riyadhDay = (t: number) => Math.floor((t + 3 * 3600e3) / DAY);
+/** Whole Riyadh calendar days from today to the end's day, at least 1 while it has not passed: ends are end-of-day
+ * instants since round 41, so a ceil of the milliseconds said 15 for a fresh 14-day trial (review R41-REG-1). */
+const daysUntil = (end: number, now: number) => Math.max(1, riyadhDay(end) - riyadhDay(now));
 
 export function accessOf(m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUntil">, now = Date.now()): Access {
   const was = m.trial ? "trial" : "paid";
@@ -35,9 +38,9 @@ export function accessOf(m: Pick<AccessOwner, "trial" | "trialEndsAt" | "paidUnt
   // a trial without an end date is never created (sign-up and /admin always set one): treat it as over, not endless
   if (!end) return { state: "locked", was, endedAt: null };
   const t = end.getTime();
-  if (t > now) return m.trial ? { state: "trial", endsAt: end, daysLeft: daysUntil(t - now) } : { state: "paid", endsAt: end, daysLeft: daysUntil(t - now) };
+  if (t > now) return m.trial ? { state: "trial", endsAt: end, daysLeft: daysUntil(t, now) } : { state: "paid", endsAt: end, daysLeft: daysUntil(t, now) };
   const lockAt = t + GRACE_DAYS * DAY;
-  if (lockAt > now) return { state: "grace", was, endedAt: end, lockAt: new Date(lockAt), daysLeft: daysUntil(lockAt - now) };
+  if (lockAt > now) return { state: "grace", was, endedAt: end, lockAt: new Date(lockAt), daysLeft: daysUntil(lockAt, now) };
   return { state: "locked", was, endedAt: end };
 }
 

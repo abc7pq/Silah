@@ -154,6 +154,24 @@ export function passContent(row: PassRow, opts: { cfg?: CardConfig; state?: Card
   };
 }
 
+/** Invisible right-to-left mark: toggled at the end of a repeated pass message (walletMessageValue). */
+export const MESSAGE_TOGGLE_MARK = "‏";
+
+/**
+ * The value to store in `extra.walletMessage` for a new message, given the stored one. Apple Wallet raises the
+ * lock-screen notification (changeMessage) only when the field's value changes, so a message with the same text as the
+ * last one (a yearly birthday, a win-back that fires again, a re-sent campaign) was downloaded and shown nowhere: a
+ * repeat toggles an invisible U+200F at the end, so every send changes the value (review 2026-12-21C, WALLETPROTO-2).
+ * Google is not affected (addMessage always adds a message). Pure.
+ */
+export function walletMessageValue(text: string, prev: unknown): string {
+  const strip = (s: string) => s.replace(/‏+$/u, "");
+  const t = strip(text);
+  const p = typeof prev === "string" ? prev : "";
+  if (!p || strip(p) !== t) return t;
+  return p.endsWith(MESSAGE_TOGGLE_MARK) ? t : t + MESSAGE_TOGGLE_MARK;
+}
+
 /** "#0E3B43" -> "rgb(14, 59, 67)" (Apple pass.json colour syntax). */
 export function rgbOf(hex: string) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);

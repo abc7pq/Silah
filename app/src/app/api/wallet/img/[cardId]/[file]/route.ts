@@ -7,6 +7,7 @@ import { configFromRow, offerText, passView, type CardState } from "@/lib/cardMo
 import { loadStampLife } from "@/components/customer/server";
 import { renderIcon, renderStrip } from "@/lib/wallet/images";
 import { limitedByIp } from "@/lib/http";
+import { verifyHeroSig } from "@/lib/wallet/google";
 
 export const dynamic = "force-dynamic";
 
@@ -17,14 +18,27 @@ const STRIP_WIDTHS = [375, 750, 1032, 1536, 2064];
  * Public PNGs for Google Wallet (which only loads images from https URLs) and for previews:
  *   logo.png            square program logo (660)
  *   icon.png            square icon (512)
- *   strip.png?serial=   the strip with that customer's live stamp grid (1032×336); without serial: an empty grid
+ *   strip.png?cc=&v=&sig=  Google's hero: the strip with that customer card's live grid (1032×336), signed by
+ *                          heroImageUrl(); a valid signature skips the per-address limit and the serial guard
+ *   strip.png?serial=   the same by serial (previews, hero URLs written before round 41): limited and guarded
+ *   strip.png           an empty grid (the builder preview)
+ * A customer card that does not exist (or belongs to another card) answers 404, never an empty grid with 200 that
+ * Google would cache as the customer's pass (review 2026-12-21C, WALLETPROTO-3).
  * Card ids are cuids and the same images are already public on the join page, so no auth is needed.
  */
 export async function GET(req: Request, ctx: { params: Promise<{ cardId: string; file: string }> }) {
-  // every miss is a sharp render: a human pace per address (Google fetches once per image version)
-  const limited = limitedByIp(req, "pass-img", 120, 60_000);
-  if (limited) return limited;
   const { cardId, file } = await ctx.params;
+  const sp = new URL(req.url).searchParams;
+  const ccId = sp.get("cc");
+  // a hero URL we signed (Google's fetcher, any number of passes at once): no per-address limit, no serial guard
+  const signed = file === "strip.png" && !!ccId && verifyHeroSig(cardId, ccId, sp.get("v") ?? "", sp.get("sig") ?? "");
+  if (ccId && !signed) return new NextResponse(null, { status: 404 });
+  // every miss is a sharp render: a human pace per address. A signed URL skips the serial guard and gets a ceiling
+  // wide enough for Google's fetcher, but never none: a signed URL is not a secret (review R41-SEC-1)
+  {
+    const limited = signed ? limitedByIp(req, "pass-img-signed", 600, 60_000) : limitedByIp(req, "pass-img", 120, 60_000);
+    if (limited) return limited;
+  }
   const card = await db.card.findUnique({ where: { id: cardId }, include: { merchant: true } });
   if (!card) return new NextResponse(null, { status: 404 });
   const cfg = configFromRow(card);
@@ -33,15 +47,18 @@ export async function GET(req: Request, ctx: { params: Promise<{ cardId: string;
   if (file === "logo.png") png = await renderIcon(cfg, brand, 660);
   else if (file === "icon.png") png = await renderIcon(cfg, brand, 512);
   else if (file === "strip.png") {
-    const sp = new URL(req.url).searchParams;
     const serial = sp.get("serial");
     let state: CardState | undefined;
-    if (serial) {
+    const lookupId = signed ? ccId : null;
+    if (lookupId || serial) {
       // the serial is the card's bearer key: a serial that exists nowhere counts as a guess for this address like every
-      // other public serial lookup (review 2026-12-19B, L8). A serial of another card is not counted (Google fetches real
-      // serials); it just renders the empty grid
-      const cc = await guardSerial(() => db.customerCard.findUnique({ where: { code: normalizeSerial(serial) } }));
-      if (cc && cc.cardId === card.id) state = { ...cc, stampLife: await loadStampLife(cc, cfg) };
+      // other public serial lookup (review 2026-12-19B, L8). A serial of another card is not counted
+      const cc = lookupId
+        ? await db.customerCard.findUnique({ where: { id: lookupId } })
+        : await guardSerial(() => db.customerCard.findUnique({ where: { code: normalizeSerial(serial ?? "") } }));
+      // gone, blocked or of another card: 404, never an empty grid served as this customer's strip (WALLETPROTO-3)
+      if (!cc || cc.cardId !== card.id) return new NextResponse(null, { status: 404 });
+      state = { ...cc, stampLife: await loadStampLife(cc, cfg) };
     }
     const v = passView(cfg, state);
     const want = Math.min(2064, Math.max(375, Number(sp.get("w")) || 1032));

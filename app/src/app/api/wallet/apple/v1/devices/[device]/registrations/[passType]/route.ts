@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { appleConfig } from "@/lib/wallet/env";
 import { voidedDevices } from "@/lib/wallet/webservice";
+import { passesUpdatedTag } from "@/lib/wallet/apple";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Wallet asks which of this device's passes changed since `passesUpdatedSince` (the opaque tag we returned last
- * time: the newest walletUpdatedAt in ms). No auth header on this call (per Apple's protocol); only serials are revealed.
+ * time: the newest walletUpdatedAt in ms, never later than 5 s ago; review 2026-12-21C, WALLETPROTO-5). No auth header on this call (per Apple's protocol); only serials are revealed.
  */
 export async function GET(req: Request, ctx: { params: Promise<{ device: string; passType: string }> }) {
   const { device, passType } = await ctx.params;
@@ -25,5 +26,5 @@ export async function GET(req: Request, ctx: { params: Promise<{ device: string;
   const updated = items.filter((x) => x.at > since);
   if (!updated.length) return new NextResponse(null, { status: 204 });
   const last = Math.max(...updated.map((x) => x.at));
-  return NextResponse.json({ serialNumbers: [...new Set(updated.map((x) => x.serial))], lastUpdated: String(last) });
+  return NextResponse.json({ serialNumbers: [...new Set(updated.map((x) => x.serial))], lastUpdated: passesUpdatedTag(last) });
 }
