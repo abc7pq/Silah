@@ -49,6 +49,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Hero: revenue / visits toggle; gross, loyalty and referral revenue; hourly, daily or monthly SVG line chart with tooltip; new visits, repeat visits, referrals
 - [x] KPI row: gross revenue, loyalty revenue, CLV, ROI "1 ر.س ← X ر.س", each with a % change vs the previous period ("جديد" when the previous period is 0)
 - [x] Collapsible sections: Finance, Visits, Performance, Program members (age × gender, gender donut, top 5), Reputation, RFM, Points, Referral, Real-time timeline
+- [x] Round 39: «شرائح العملاء» counts people (visits summed over all their cards, last visit the latest), like the customers list and the profile; only customers holding a live card are counted, like «إجمالي العملاء»
 - [x] Arabic empty states ("لا توجد بيانات كافية بعد") + Suspense skeletons; no NaN/undefined
 - Formulas: loyalty revenue = purchases on repeat visits; referral revenue = purchases from referred cards; investment = plan price × period; ROI = (repeat + referral revenue) ÷ investment
 
@@ -127,6 +128,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 - [x] Result screen with the change + new balance; settings for vibration, beep, show result, copy serial (localStorage)
 - [x] Kiosk mode: repeat delay (default 10 s), per-card auto-accrue, survives reload only while the server session is a kiosk (round 36), typed entry = the scan code under the barcode or the legacy serial, customer-worded block messages, exit by long-press + password (owner-password tries counted apart from /login)
 - [x] Transactions record device (scanner / kiosk), comment, balance after, last reward / redeem dates; referral bonus paid on the first visit
+- [x] Round 39: «زيارة واحدة في اليوم» limits the step that is the visit: the add on every type, the **spend** on a gift card (a top-up is never limited; the refusal says «يمكن الخصم من الرصيد مجددًا بعد منتصف الليل…، والشحن متاح الآن»); the kiosk refuses to start while offline operations are pending («أرسل العمليات المعلّقة أولا»)
 
 ## 7. Customers
 - [x] Sub-tabs Customers | Feedbacks; filtered CSV export; CSV import (mapping, preview, dedupe on phone, optional card issue, summary); add-customer modal
@@ -148,7 +150,7 @@ App: `app/` · Run: http://localhost:3000 · Demo logins are in `app/README.md`.
 
 ## 9. Automations
 
-**Round 16: the editor, its list, its API and the default «توصيل البطاقة» flow were removed** (every merchant-visible part was log-only e-mail / SMS or a trigger that never fired). The engine (`src/lib/automations.ts`, `lib/events.ts`, scheduler steps b and f) is still in the code but inert: no merchant can create a flow and production has none. The list below is **history**, not current features; deleting the engine is an open item (`docs/rounds/CHANGES-ROUND17B.md`).
+**Round 16: the editor, its list, its API and the default «توصيل البطاقة» flow were removed** (every merchant-visible part was log-only e-mail / SMS or a trigger that never fired). The engine (`src/lib/automations.ts`, `lib/events.ts`, scheduler steps b and f) was deleted in round 17C and its tables in round 20. The list below is **history**, not current features; the automatic pushes live in `src/lib/pushRules.ts` (§8).
 
 - [x] List: create (name or import JSON), status pills, edit / run / duplicate / share / delete, search, pager
 - [x] React Flow editor: dotted canvas, zoom, minimap, name, undo/redo, autosave, run, history panel, red "configure" banner

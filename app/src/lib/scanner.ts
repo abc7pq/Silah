@@ -192,7 +192,8 @@ export async function dailyBlock(cc: Row, cfg: CardConfig, now = new Date()): Pr
   const canRedeem = cfg.type === "stamp" ? cc.rewardsAvailable > 0 : cfg.type === "reward" ? cc.points > 0 : false;
   const after = `يمكن الإضافة مجددًا بعد منتصف الليل بتوقيت الرياض.${canRedeem ? " صرف المكافأة ما زال متاحًا." : ""}`;
   const visitMode = cfg.type === "stamp" && cfg.settings.earnMode === "visit";
-  if (cfg.settings.oncePerDay && sameRiyadhDay(cc.lastVisitAt, now))
+  // a gift card's add is a top-up, never limited; its once-a-day spend is refused by the server with its own sentence
+  if (cfg.settings.oncePerDay && cfg.type !== "gift" && sameRiyadhDay(cc.lastVisitAt, now))
     return { title: visitMode || cfg.type !== "stamp" ? "سُجّلت زيارة لهذه البطاقة اليوم" : "أُضيف ختم لهذه البطاقة اليوم", hint: `هذه البطاقة تسمح بزيارة واحدة في اليوم. ${after}` };
   const limit = cfg.type === "stamp" ? Math.max(0, Number(cfg.settings.maxPerDay) || 0) : 0;
   if (!limit) return null;

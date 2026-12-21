@@ -18,6 +18,17 @@ export const isPlanId = (v: string): v is PlanId => PLANS.some((p) => p.id === v
 export const codeHash = (body: string) => createHash("sha256").update(`silah-code:${body}`).digest("hex");
 
 /**
+ * Months typed in an admin form: 1–36; 0 = «بلا انتهاء» only where `allowOpen`; NaN for an empty or invalid value.
+ * An emptied field must never read as 0 = a lifetime subscription (verification review 2026-12-21, ADM-1).
+ */
+export function monthsValue(raw: string, allowOpen: boolean): number {
+  const t = String(raw ?? "").trim();
+  if (!t) return NaN;
+  const n = Math.floor(Number(t));
+  return Number.isFinite(n) && ((n >= 1 && n <= 36) || (allowOpen && n === 0)) ? n : NaN;
+}
+
+/**
  * Put the merchant on `plan` as a subscriber. `months` are added to the time the merchant already has (the rest of the
  * trial or of the current subscription, so paying early loses nothing); `months` null = active with no end date.
  * The write is guarded on the values it read, so two activations at the same moment cannot lose one of them.

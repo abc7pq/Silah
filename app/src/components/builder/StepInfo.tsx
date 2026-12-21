@@ -163,7 +163,7 @@ export function StepInfo({ ctx }: { ctx: Ctx }) {
           )}
         </Sec>
 
-        <Sec title="بيانات المُصدر" hint="تظهر على ظهر البطاقة.">
+        <Sec title="بيانات المُصدر" hint="تظهر للعملاء على ظهر البطاقة وفي صفحة الانضمام. عُبّئت من بيانات حسابك؛ غيّرها إن أردت أن يرى العملاء بريدًا أو رقمًا آخر.">
           <div className="grid gap-2 sm:grid-cols-3">
             <div>
               <label className="lb mt-0">اسم الشركة</label>

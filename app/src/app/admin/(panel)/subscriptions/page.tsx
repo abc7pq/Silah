@@ -124,7 +124,7 @@ export default async function Subscriptions({ searchParams }: { searchParams: Pr
                     <input type="hidden" name="from" value="subs" />
                     <div>
                       <label className="lb" htmlFor={`am-${r.id}`}>المدة (أشهر)</label>
-                      <input id={`am-${r.id}`} name="months" type="number" min={1} max={36} defaultValue={r.months} className="inp en w-24" />
+                      <input id={`am-${r.id}`} name="months" type="number" min={1} max={36} required defaultValue={r.months} className="inp en w-24" />
                     </div>
                     <button className="btn btn-am">دفع — فعّل الآن</button>
                   </form>

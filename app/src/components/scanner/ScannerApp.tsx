@@ -641,6 +641,12 @@ export function ScannerApp({
    * 2026-12-19B, M14). `delay` is the value just validated on the setup screen.
    */
   async function startKiosk(delay: number) {
+    // operations queued offline belong to the staff session: under the kiosk session the server would force one stamp
+    // and refuse points / cashback, and the kiosk screen shows no result (review 2026-12-21, SCN-2)
+    if (outbox.pending.length) {
+      setToast({ ok: false, text: `أرسل العمليات المعلّقة أولا (${outbox.pending.length}) ثم ابدأ وضع الكشك.` });
+      return;
+    }
     const r = await fetch("/api/scanner/kiosk", { method: "POST" }).catch(() => null);
     const j = r ? ((await r.json().catch(() => ({}))) as { ok?: boolean; error?: string }) : {};
     if (!r?.ok || !j.ok) {

@@ -86,8 +86,11 @@ export type EmailStatus = "sent" | "logged" | "failed";
  */
 export const mustConfirmEmail = (m: { emailVerifiedAt: Date | null }) => emailConfigured() && !m.emailVerifiedAt;
 
-export const CONFIRM_EMAIL_FIRST = (email: string) =>
-  `أكّد بريدك الإلكتروني أولًا لتفعيل البطاقة: أرسلنا رابط التأكيد إلى ${email}. إن لم يصلك فاطلب رابطًا جديدًا من أعلى لوحة التحكم.`;
+/** `failed`: the latest confirmation e-mail did not leave the provider (lastVerifySendFailed), so say so, not «أرسلنا». */
+export const CONFIRM_EMAIL_FIRST = (email: string, failed = false) =>
+  failed
+    ? `أكّد بريدك الإلكتروني أولًا لتفعيل البطاقة: تعذّر إرسال رابط التأكيد إلى ${email}. اطلب رابطًا جديدًا من أعلى لوحة التحكم.`
+    : `أكّد بريدك الإلكتروني أولًا لتفعيل البطاقة: أرسلنا رابط التأكيد إلى ${email}. إن لم يصلك فاطلب رابطًا جديدًا من أعلى لوحة التحكم.`;
 
 export async function sendEmail(p: {
   to: string;
@@ -129,6 +132,12 @@ export async function sendEmail(p: {
 /* ---------- the account e-mails ---------- */
 
 type Who = { id: string; email: string; name: string };
+
+/** Whether the latest confirmation e-mail to this merchant failed at the provider: the dashboard strip then says so. */
+export async function lastVerifySendFailed(merchantId: string): Promise<boolean> {
+  const row = await db.outboxLog.findFirst({ where: { merchantId, channel: "email", source: "auth:verify" }, orderBy: { createdAt: "desc" }, select: { status: true } });
+  return row?.status === "failed";
+}
 
 /** A new confirmation link for the merchant's e-mail (the previous link stops working). */
 export async function sendVerificationEmail(m: Who) {

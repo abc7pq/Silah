@@ -5,7 +5,7 @@ import { canActivateCard, withMerchantLock } from "@/lib/limits";
 import { configFromRow, validateConfig } from "@/lib/cardModel";
 import { jsonBody } from "@/lib/http";
 import { syncWallets } from "@/lib/wallet/sync";
-import { CONFIRM_EMAIL_FIRST, mustConfirmEmail } from "@/lib/email";
+import { CONFIRM_EMAIL_FIRST, lastVerifySendFailed, mustConfirmEmail } from "@/lib/email";
 
 async function own(id: string) {
   const m = await currentOwner(); // dashboard session, or the owner signed in to the scanner (one-tap activation there)
@@ -59,7 +59,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const errs = Object.values(validateConfig({ ...cfg, info: { ...cfg.info, companyName: cfg.info.companyName || m.companyName } }));
     if (errs.length)
       return NextResponse.json({ error: `أكمل إعداد البطاقة قبل التفعيل: ${errs.slice(0, 3).join("، ")}${errs.length > 3 ? ` (+${errs.length - 3})` : ""}.`, incomplete: true }, { status: 422 });
-    if (card.status === "inactive" && mustConfirmEmail(m)) return NextResponse.json({ error: CONFIRM_EMAIL_FIRST(m.email), confirmEmail: true }, { status: 403 });
+    if (card.status === "inactive" && mustConfirmEmail(m))
+      return NextResponse.json({ error: CONFIRM_EMAIL_FIRST(m.email, await lastVerifySendFailed(m.id)), confirmEmail: true }, { status: 403 });
   }
   // the test wipe is only for the first activation (inactive → active). Resuming a paused card used to offer it too, and
   // zeroed customers who had joined in test mode and collected real stamps since (review 2026-12-12)

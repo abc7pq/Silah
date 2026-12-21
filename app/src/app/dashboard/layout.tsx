@@ -9,7 +9,7 @@ import { OnboardingModal } from "@/components/dash/Onboarding";
 import { currentCardId } from "@/components/dashboard/cardFilter";
 import { impersonatedMerchantId } from "@/lib/admin";
 import { leaveMerchant } from "@/app/admin/(panel)/actions";
-import { mustConfirmEmail } from "@/lib/email";
+import { lastVerifySendFailed, mustConfirmEmail } from "@/lib/email";
 import { ConfirmEmailStrip } from "@/components/dash/ConfirmEmailStrip";
 import { QrSyncProvider } from "@/components/builder/QrSyncProvider";
 
@@ -29,12 +29,14 @@ export default async function DashLayout({ children }: { children: React.ReactNo
         : a.state === "trial" && a.daysLeft <= 3
           ? { bad: false, text: `تنتهي تجربتك المجانية بعد ${daysText(a.daysLeft)}. اطلب الاشتراك ليستمر حسابك.` }
           : null;
-  const [cards, cardId, newCards, redeems, feedbacks] = await Promise.all([
+  const confirmEmail = mustConfirmEmail(m);
+  const [cards, cardId, newCards, redeems, feedbacks, verifyFailed] = await Promise.all([
     db.card.findMany({ where: { merchantId: m.id }, select: { id: true, name: true, status: true }, orderBy: { createdAt: "asc" } }),
     currentCardId(m.id),
     db.customerCard.findMany({ where: { card: { merchantId: m.id } }, orderBy: { createdAt: "desc" }, take: 6, include: { customer: true, card: { select: { name: true } } } }),
     db.transaction.findMany({ where: { merchantId: m.id, kind: "redeem" }, orderBy: { createdAt: "desc" }, take: 6, include: { customerCard: { include: { customer: true, card: { select: { name: true } } } } } }),
     db.feedback.findMany({ where: { merchantId: m.id }, orderBy: { createdAt: "desc" }, take: 6, include: { customer: true } }),
+    confirmEmail ? lastVerifySendFailed(m.id) : Promise.resolve(false),
   ]);
   const events: TopEvent[] = [
     ...newCards.map((c): TopEvent => ({ id: "c" + c.id, kind: "customer", text: `انضم ${c.customer.name} إلى البرنامج`, sub: c.card.name, at: c.createdAt.toISOString(), href: `/dashboard/customers/${c.customerId}` })),
@@ -73,7 +75,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
           {strip.text} <span className="underline">الاشتراك</span>
         </Link>
       )}
-      {mustConfirmEmail(m) && <ConfirmEmailStrip email={m.email} />}
+      {confirmEmail && <ConfirmEmailStrip email={m.email} failed={verifyFailed} />}
       <SubBar />
       <div className="flex">
         <Rail />

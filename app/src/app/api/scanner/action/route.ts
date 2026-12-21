@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { currentScanner } from "@/lib/auth";
 import { KIOSK_CARD_TYPES } from "@/config/cardTypes";
 import { clampQueuedAt } from "@/lib/kiosk";
-import { applyScan, configFromRow, fmtNum, type CardConfig, type CardState, type ScanInput } from "@/lib/cardModel";
+import { applyScan, configFromRow, fmtNum, isVisitStep, type CardConfig, type CardState, type ScanInput } from "@/lib/cardModel";
 import {
   balanceOf,
   blockFor,
@@ -176,9 +176,16 @@ export async function POST(req: Request) {
         return { done: NextResponse.json({ ok: false, denied: "kiosk", error: KIOSK_UNSUPPORTED }, { status: 403 }) };
       if (action === "add" && req2.commentRequired && !comment) return { done: fail("التعليق مطلوب لهذه البطاقة", "comment") };
       if (action === "add" && req2.purchaseRequired && purchase <= 0) return { done: fail("أدخل مبلغ الشراء (مطلوب لهذه البطاقة)", "purchase") };
-      // "one visit a day" uses the business day in Riyadh (not the server's local midnight)
-      if (action === "add" && cfg.settings.oncePerDay && sameRiyadhDay(cc.lastVisitAt, new Date()))
-        return { done: fail("تم تسجيل زيارة لهذه البطاقة اليوم (زيارة واحدة في اليوم) — يمكن الإضافة مجددًا بعد منتصف الليل بتوقيت الرياض") };
+      // "one visit a day" uses the business day in Riyadh (not the server's local midnight) and limits the step that IS
+      // the visit: an add, or the spend on a gift card (a top-up is not a visit; review 2026-12-21, SCN-1)
+      if (isVisitStep(cfg.type, action) && cfg.settings.oncePerDay && sameRiyadhDay(cc.lastVisitAt, new Date()))
+        return {
+          done: fail(
+            cfg.type === "gift"
+              ? "تم تسجيل زيارة لهذه البطاقة اليوم (زيارة واحدة في اليوم) — يمكن الخصم من الرصيد مجددًا بعد منتصف الليل بتوقيت الرياض، والشحن متاح الآن"
+              : "تم تسجيل زيارة لهذه البطاقة اليوم (زيارة واحدة في اليوم) — يمكن الإضافة مجددًا بعد منتصف الليل بتوقيت الرياض",
+          ),
+        };
 
       // daily limits count from midnight Asia/Riyadh
       // reversed («تراجع») operations and referral payouts (not the cashier's doing) do not use up the daily limit —

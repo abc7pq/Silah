@@ -340,8 +340,18 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
   // rfm
   const segs: RfmSeg[] = merchantRfm(m.settings); // the defaults for everyone since 2026-12-20, like stats.ts
   const rfm = segs.map((s) => ({ label: s.name, value: 0 }));
+  // per person since round 39 (like stats.ts and lib/segments.ts): visits summed over the customer's live cards here
+  // (ccs excludes removed rows), last visit = the latest, else the first card's issue date (≈ the customer's join date)
+  const people = new Map<string, { visits: number; last: Date | null; first: Date }>();
   for (const c of ccs) {
-    const name = rfmSegment(c.visits, c.lastVisitAt ?? c.createdAt, segs);
+    const p = people.get(c.customer.id) ?? { visits: 0, last: null, first: c.createdAt };
+    p.visits += c.visits;
+    if (c.lastVisitAt && (!p.last || c.lastVisitAt > p.last)) p.last = c.lastVisitAt;
+    if (c.createdAt < p.first) p.first = c.createdAt;
+    people.set(c.customer.id, p);
+  }
+  for (const p of people.values()) {
+    const name = rfmSegment(p.visits, p.last ?? p.first, segs);
     const row = rfm.find((x) => x.label === name);
     if (row) row.value++;
   }

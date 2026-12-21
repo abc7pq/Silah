@@ -282,15 +282,19 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
     return Prisma.sql`(${riyadhSql}::date - DATE '1970-01-01') - ${startDay}::int`;
   })();
 
-  // RFM segments as one CASE: the first matching segment in the merchant's order, -1 = none (counted as «خامل»)
+  // RFM segments as one CASE: the first matching segment in the merchant's order, -1 = none (counted as «خامل»).
+  // Banded per PERSON like the customers list and the profile (lib/segments.ts: visits summed over ALL the customer's
+  // cards, removed ones included, last visit = the latest, else the customer's join date), so a customer with two
+  // cards is one customer in the same segment everywhere; counted only while they hold a live card, like the
+  // «إجمالي العملاء» tile (verification review 2026-12-21, DASH-2). `p` is the per-customer subselect.
   const segs = merchantRfm(m.settings);
   const maxF = Math.max(...segs.map((s) => s.fTo));
   const maxR = Math.max(...segs.map((s) => s.rTo));
   const nowMs = now.getTime();
   const segCase = segs.map((s, i) => {
-    // f = min(visits, maxF) within [fFrom, fTo]; r = min(days since last visit (or issue), maxR) within [rFrom, rTo]
-    const fOk = s.fFrom > maxF ? Prisma.sql`FALSE` : s.fTo >= maxF ? Prisma.sql`cc."visits" >= ${s.fFrom}::int` : Prisma.sql`cc."visits" >= ${s.fFrom}::int AND cc."visits" <= ${s.fTo}::int`;
-    const last = Prisma.sql`COALESCE(cc."lastVisitAt", cc."createdAt")`;
+    // f = min(visits, maxF) within [fFrom, fTo]; r = min(days since last visit (or join), maxR) within [rFrom, rTo]
+    const fOk = s.fFrom > maxF ? Prisma.sql`FALSE` : s.fTo >= maxF ? Prisma.sql`p."visits" >= ${s.fFrom}::int` : Prisma.sql`p."visits" >= ${s.fFrom}::int AND p."visits" <= ${s.fTo}::int`;
+    const last = Prisma.sql`p."last"`;
     const rOk =
       s.rFrom > maxR ? Prisma.sql`FALSE` : s.rTo >= maxR ? Prisma.sql`${last} <= ${ts(new Date(nowMs - s.rFrom * DAY))}` : Prisma.sql`${last} <= ${ts(new Date(nowMs - s.rFrom * DAY))} AND ${last} > ${ts(new Date(nowMs - (s.rTo + 1) * DAY))}`;
     return Prisma.sql`WHEN (${fOk}) AND (${rOk}) THEN ${i}`;
@@ -343,8 +347,13 @@ export async function dashboardStats(m: { id: string; plan: string; settings: st
       GROUP BY 1, 2, 3`,
     db.$queryRaw<{ seg: unknown; n: unknown }[]>`
       SELECT CASE ${Prisma.join(segCase, " ")} ELSE -1 END AS seg, COUNT(*) AS n
-      FROM "CustomerCard" cc JOIN "Card" k ON k."id" = cc."cardId"
-      WHERE ${sqlCc}
+      FROM (
+        SELECT cc."customerId", SUM(cc."visits")::int AS "visits", COALESCE(MAX(cc."lastVisitAt"), c."createdAt") AS "last"
+        FROM "CustomerCard" cc JOIN "Card" k ON k."id" = cc."cardId" JOIN "Customer" c ON c."id" = cc."customerId"
+        WHERE k."merchantId" = ${m.id} ${cardId ? Prisma.sql`AND cc."cardId" = ${cardId}` : Prisma.empty}
+        GROUP BY cc."customerId", c."createdAt"
+        HAVING BOOL_OR(cc."status" <> 'removed')
+      ) p
       GROUP BY 1`,
     db.customerCard.findMany({ where: { ...ccLive, referredById: { not: null }, createdAt: { gte: r.start, lte: r.end } }, select: { createdAt: true } }),
     db.customerCard.count({ where: { ...ccLive, referredById: { not: null }, createdAt: { gte: r.prevStart, lte: r.prevEnd } } }),

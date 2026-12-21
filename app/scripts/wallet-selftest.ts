@@ -67,7 +67,8 @@ async function main() {
   ok(hashesOk && Object.keys(manifest).length === names.length - 2, "manifest.json lists every file with the right SHA-1");
   const pj = JSON.parse(Buffer.from(files["pass.json"]).toString());
   ok(pj.passTypeIdentifier === apple.passTypeId && pj.teamIdentifier === apple.teamId && pj.webServiceURL === `${origin}/api/wallet/apple` && typeof pj.authenticationToken === "string" && pj.authenticationToken.length >= 16, "pass.json identifiers, web service URL and auth token");
-  ok(Array.isArray(pj.barcodes) && pj.barcodes[0]?.message === row.cc.code, `barcode encodes the serial (${pj.barcodes?.[0]?.format})`);
+  // since round 17C the barcode carries the scan code (every row has one since that round's backfill), never the serial
+  ok(Array.isArray(pj.barcodes) && !!row.cc.scanCode && pj.barcodes[0]?.message === row.cc.scanCode && pj.barcodes[0]?.message !== row.cc.code, `barcode encodes the scan code, not the serial (${pj.barcodes?.[0]?.format})`);
   ok(pj.storeCard?.headerFields?.[0]?.changeMessage?.includes("%@") && (pj.storeCard.secondaryFields as { changeMessage?: string }[]).every((f) => !f.changeMessage), "only the header field carries a changeMessage (one lock-screen notification per update)");
   // PNG sanity (signature bytes) and sizes
   const png = (n: string) => Buffer.from(files[n]).subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
@@ -113,7 +114,7 @@ async function main() {
   ok(payload.typ === "savetowallet" && payload.aud === "google" && payload.origins?.[0] === origin, "JWT claims: typ savetowallet, aud google, origins");
   const obj = payload.payload.loyaltyObjects[0];
   const cls = payload.payload.loyaltyClasses[0];
-  ok(obj.classId === cls.id && obj.id.startsWith(google.issuerId + ".") && obj.barcode?.value === row.cc.code && obj.state === "ACTIVE", `object ${obj.id} → class ${cls.id}, barcode ${obj.barcode?.type}`);
+  ok(obj.classId === cls.id && obj.id.startsWith(google.issuerId + ".") && !!row.cc.scanCode && obj.barcode?.value === row.cc.scanCode && obj.state === "ACTIVE", `object ${obj.id} → class ${cls.id}, barcode ${obj.barcode?.type} = scan code`);
   ok(String(obj.heroImage?.sourceUri?.uri).startsWith(`${origin}/api/wallet/img/`), "object hero (strip) image points at our public image route");
   ok(!("messages" in obj), "object carries no `messages` (a PATCH would replace Google's message history; addMessage is the only path)");
   console.log(`  save link length ${url.length} chars`);

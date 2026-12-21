@@ -29,7 +29,7 @@
 //    side builds).
 import { db } from "./db";
 import { configFromRow, inHappyHours, parseRiyadhLocal, promoPushAt, stampCountOf, stampLife, STAMP_EARN_KINDS } from "./cardModel";
-import { BLOCK_RETRY_MS, canStillWait, pickSendCard, sendBlock, SKIPPED_HINT, skipMessage, waitOrSkip, WAITING_PAUSED } from "./sendGuard";
+import { BLOCK_RETRY_MS, canStillWait, pickSendCard, sendBlock, SKIPPED_HINT, SKIPPED_PREFIX, skipMessage, waitOrSkip, WAITING_PAUSED } from "./sendGuard";
 import { appleConfig, googleConfig } from "./wallet/env";
 import { voidGoogleObject } from "./wallet/google";
 import { IN_WALLET_WHERE, queueWalletSync } from "./wallet/sync";
@@ -386,7 +386,8 @@ async function runJob(kind: string, merchantId: string, p: Record<string, unknow
     // everything else (rule sends, fan-out parts) is dropped
     const at = Date.parse(String(p.at ?? ""));
     if (kind === "promotion_push" && at > Date.now() - PROMO_LATE_MS) throw new Postpone(PROMO_WAIT_MS, "الحساب متوقف: ينتظر إعادة التفعيل");
-    return;
+    // a visible «لم تُرسل», not a «تم» for a send that never left (verification review 2026-12-21, AUT-1)
+    throw new Skip(`${SKIPPED_PREFIX}الحساب متوقف`);
   }
   switch (kind) {
     case "push_send":
@@ -394,7 +395,8 @@ async function runJob(kind: string, merchantId: string, p: Record<string, unknow
     case "promotion_push":
       return runPromotionPush(merchantId, p);
     case "automation_trigger":
-      return; // the automation engine was removed (round 17C): a leftover job ends as done
+      // the automation engine was removed (round 17C): a leftover job ends visibly as «لم تُرسل», not as «تم»
+      throw new Skip(`${SKIPPED_PREFIX}أتمتة قديمة أُلغيت`);
     default:
       throw new Error(`نوع مهمة غير معروف: ${kind}`);
   }

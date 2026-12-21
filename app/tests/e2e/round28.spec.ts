@@ -35,7 +35,10 @@ test("M5: a suspended merchant's scheduled message waits and its queued send is 
   const r1 = tick(m.id);
   expect(r1.ok, r1.out).toBeTruthy();
   expect((await db.pushMessage.findUniqueOrThrow({ where: { id: push.id } })).status).toBe("scheduled");
-  expect((await db.scheduledJob.findUniqueOrThrow({ where: { id: job.id } })).status).toBe("done"); // dropped, not retried
+  // dropped, not retried, and visibly so: «لم تُرسل» rather than a «تم» that never left (review 2026-12-21, AUT-1)
+  const dropped = await db.scheduledJob.findUniqueOrThrow({ where: { id: job.id } });
+  expect(dropped.status).toBe("skipped");
+  expect(dropped.lastError).toContain("الحساب متوقف");
   expect(await db.outboxLog.count({ where: { merchantId: m.id, channel: "push" } })).toBe(0);
   expect(await db.scheduledJob.count({ where: { merchantId: m.id, dedupeKey: { startsWith: `push:${push.id}` } } })).toBe(0);
 

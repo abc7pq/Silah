@@ -15,7 +15,7 @@ import { adminAudit, requireAdmin, startImpersonation, stopImpersonation } from 
 import { clearLoginGuard, createResetToken, hashPassword, RESET_TTL_MS } from "@/lib/auth";
 import { PLAN } from "@/config/plans";
 import { fmtDateRiyadh, monthsText } from "@/lib/access";
-import { activate, closeOpenRequests, createCode, wouldEndOpenAccount } from "@/lib/subscriptions";
+import { activate, closeOpenRequests, createCode, monthsValue, wouldEndOpenAccount } from "@/lib/subscriptions";
 import { publicUrl } from "@/lib/publicUrl";
 import { voidWalletPasses } from "@/lib/wallet/sync";
 
@@ -34,11 +34,8 @@ const back = (id: string, done: string): never => {
   redirect(`/admin/merchants/${id}?done=${done}`);
 };
 
-/** Months from a form field: 1–36, or 0 = no end date (only where `allowOpen`). NaN when invalid. */
-function monthsField(fd: FormData, allowOpen: boolean) {
-  const n = Math.floor(Number(str(fd, "months", 4)));
-  return Number.isFinite(n) && ((n >= 1 && n <= 36) || (allowOpen && n === 0)) ? n : NaN;
-}
+/** Months from a form field (`monthsValue`): 1–36, or 0 = no end date only where `allowOpen`; NaN for an empty or invalid field. */
+const monthsField = (fd: FormData, allowOpen: boolean) => monthsValue(str(fd, "months", 4), allowOpen);
 
 /**
  * Activate a subscription after the merchant paid (outside Silah): `months` are added to the time the merchant
@@ -47,8 +44,10 @@ function monthsField(fd: FormData, allowOpen: boolean) {
 export async function activateMerchant(fd: FormData) {
   await requireAdmin();
   const id = str(fd, "id");
-  const months = monthsField(fd, true);
   const from = str(fd, "from") === "subs" ? "subs" : "merchant";
+  // «بلا انتهاء» (0) is a deliberate choice on the merchant page only; on /admin/subscriptions the field holds the months
+  // the merchant asked for, and an emptied field is a mistake, never a lifetime subscription (review 2026-12-21, ADM-1)
+  const months = monthsField(fd, from !== "subs");
   const fail = (): never => (from === "subs" ? subsBack("bad") : back(id, "bad"));
   if (Number.isNaN(months)) fail();
   const m = await merchantOr404(id);

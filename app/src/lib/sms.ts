@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { storedPhone } from "./phone";
 
 /**
  * SMS codes (round 19) through Twilio Verify: the Verify service «صلة» in the owner's Twilio account sends the code and
@@ -16,8 +17,14 @@ import { db } from "./db";
 export const smsConfigured = () =>
   !!(process.env.TWILIO_ACCOUNT_SID?.trim() && process.env.TWILIO_API_KEY_SID?.trim() && process.env.TWILIO_API_KEY_SECRET?.trim() && process.env.TWILIO_VERIFY_SID?.trim());
 
+/**
+ * The stored owner phone in the international form Twilio needs. Rows saved before round 37 may still hold a local
+ * «05…» (repaired on the next save); read through this, so the SMS options do not hide for them (review 2026-12-21, DASH-1).
+ */
+export const e164 = (phone: string | null | undefined) => storedPhone(phone) || String(phone ?? "").trim();
+
 /** "+9665XXXXXXXX" only: Saudi mobiles (round 19 is Saudi-only; also limits SMS-pumping to premium ranges). */
-export const isSaudiMobile = (phone: string) => /^\+9665\d{8}$/.test(phone);
+export const isSaudiMobile = (phone: string | null | undefined) => /^\+9665\d{8}$/.test(e164(phone));
 
 /** "•••• 0029": enough for the owner to recognise the number on the code screen. */
 export const phoneHint = (phone: string) => `•••• ${phone.replace(/\D/g, "").slice(-4)}`;
@@ -42,7 +49,8 @@ async function verify(path: "Verifications" | "VerificationCheck", form: Record<
 export type SmsSend = "sent" | "unavailable" | "failed";
 
 /** Ask Twilio to text a new code to `phone`. `merchantId` owns the OutboxLog row; `source` e.g. "sms:phone", "sms:2fa". */
-export async function sendSmsCode(phone: string, merchantId: string, source: string): Promise<SmsSend> {
+export async function sendSmsCode(rawPhone: string, merchantId: string, source: string): Promise<SmsSend> {
+  const phone = e164(rawPhone);
   if (!smsConfigured() || !isSaudiMobile(phone)) return "unavailable";
   let status: SmsSend = "failed";
   let detail = "";
@@ -63,7 +71,8 @@ export async function sendSmsCode(phone: string, merchantId: string, source: str
 }
 
 /** Whether `code` is the current code Twilio sent to `phone` (a code works once; Twilio expires it after 10 minutes). */
-export async function checkSmsCode(phone: string, code: string): Promise<boolean> {
+export async function checkSmsCode(rawPhone: string, code: string): Promise<boolean> {
+  const phone = e164(rawPhone);
   const c = String(code ?? "").replace(/\s/g, "");
   if (!smsConfigured() || !isSaudiMobile(phone) || !/^\d{4,10}$/.test(c)) return false;
   try {

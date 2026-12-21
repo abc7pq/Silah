@@ -1185,6 +1185,13 @@ export function inHappyHours(cfg: CardConfig, now: Date) {
 
 const sameDay = sameRiyadhDate;
 
+/**
+ * The scanner step that is the customer's visit: an add on every card type, except a gift card, where the SPEND
+ * (redeem) is the visit and an add is a top-up by the merchant. «زيارة واحدة في اليوم» limits this step
+ * (verification review 2026-12-21, SCN-1: it used to refuse gift top-ups and never limited spends).
+ */
+export const isVisitStep = (type: string, action: string) => (type === "gift" ? action === "redeem" : action === "add");
+
 /** Apply a scanner action to a customer card. Pure: returns the update, never writes. */
 export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanResult {
   const now = inp.now ?? new Date();
@@ -1193,9 +1200,9 @@ export function applyScan(cfg: CardConfig, st: CardState, inp: ScanInput): ScanR
   const qty = Math.max(0, Number(inp.qty) || 0);
   if (st.expiresAt && new Date(st.expiresAt) < now && !(cfg.type === "membership" && inp.action === "redeem"))
     return { ok: false, error: "البطاقة منتهية الصلاحية" };
+  if (s.oncePerDay && isVisitStep(cfg.type, inp.action) && inp.lastVisitAt && sameDay(new Date(inp.lastVisitAt), now))
+    return { ok: false, error: "تم تسجيل زيارة لهذه البطاقة اليوم (زيارة واحدة في اليوم)" };
   if (inp.action === "add") {
-    if (s.oncePerDay && inp.lastVisitAt && sameDay(new Date(inp.lastVisitAt), now))
-      return { ok: false, error: "تم تسجيل زيارة لهذه البطاقة اليوم (زيارة واحدة في اليوم)" };
     if (s.requirePurchase && purchase <= 0 && cfg.type !== "gift") return { ok: false, error: "أدخل مبلغ الشراء" };
     if (s.requireComment && !String(inp.comment ?? "").trim()) return { ok: false, error: "أضف تعليقًا على العملية (إلزامي لهذه البطاقة)" };
   }

@@ -1,8 +1,11 @@
 "use client";
 import { useState } from "react";
 
-/** Dashboard strip while the e-mail is not confirmed (round 18): cards cannot go live until it is. */
-export function ConfirmEmailStrip({ email }: { email: string }) {
+/**
+ * Dashboard strip while the e-mail is not confirmed (round 18): cards cannot go live until it is. `failed`: the latest
+ * confirmation e-mail did not leave the provider, so the strip says so instead of «أرسلنا» (review 2026-12-21, ONB-2).
+ */
+export function ConfirmEmailStrip({ email, failed = false }: { email: string; failed?: boolean }) {
   const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle");
   const [msg, setMsg] = useState("");
   async function resend() {
@@ -25,7 +28,8 @@ export function ConfirmEmailStrip({ email }: { email: string }) {
   return (
     <div className="bg-amber px-4 py-2 text-center text-[13px] font-semibold leading-relaxed text-navy" data-testid="confirm-email-strip" role="status">
       <span>
-        أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك: أرسلنا الرابط إلى <span dir="ltr" className="en">{email}</span>.{" "}
+        أكّد بريدك الإلكتروني لتستطيع تفعيل بطاقاتك: {failed && state !== "sent" ? "تعذّر إرسال الرابط إلى" : "أرسلنا الرابط إلى"}{" "}
+        <span dir="ltr" className="en">{email}</span>.{" "}
       </span>
       {state === "sent" ? (
         <span>أرسلنا رابطًا جديدًا، وابحث في مجلد الرسائل غير المرغوب فيها إن لم تجده.</span>
